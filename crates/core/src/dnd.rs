@@ -5,9 +5,14 @@
 //! Feature. The first release therefore uses [`ManualDnd`]: the app reminds the
 //! user and opens the right Settings page.
 //!
+//! Pungkas does not pretend to be a game. Windows decides "when playing a game"
+//! from Xbox Game Bar's own list plus fullscreen/D3D heuristics, and it has no
+//! public setter. Writing `GameConfigStore` or faking fullscreen is rejected.
+//!
 //! A future Windows-only controller can implement [`DndController`] with the
-//! undocumented `QuietHoursSettings` COM API. [`DndSession`] already keeps the
-//! restore bookkeeping needed for that.
+//! undocumented `QuietHoursSettings` COM API or with a Microsoft-approved
+//! `FocusSessionManager` LAF token. [`DndSession`] already keeps the restore
+//! bookkeeping needed for that.
 
 use thiserror::Error;
 
