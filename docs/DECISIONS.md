@@ -159,7 +159,9 @@ Yang **ditolak**:
   mematikan toast, bukan DND. Butuh restart layanan/Explorer dan bisa menyembunyikan
   notifikasi penting.
 - Registry `CloudStore` Windows 11. Nilainya blob biner dan butuh restart
-  `WpnUserService`. Terlalu rapuh.
+  `WpnUserService`. Terlalu rapuh. `taskbar-focus` membuktikan jalur ini bisa
+  menyalakan DND, tetapi path-nya berganti antar versi dan indikator di shell
+  tidak ikut berubah.
 - `SendInput` untuk menekan Win+N. Merebut fokus, bergantung layout, dan mudah
   patah setelah update Windows.
 - `PresentationSettings.exe`. Itu mode presentasi, bukan DND.
