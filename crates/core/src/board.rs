@@ -162,6 +162,17 @@ impl Board {
         }
     }
 
+    /// True when starting `index` would pause another running timer.
+    ///
+    /// The UI asks this before [`Board::toggle`] so it can warn the user that
+    /// switching interrupts the current focus.
+    pub fn would_switch(&self, index: usize) -> bool {
+        if index >= SLOT_COUNT {
+            return false;
+        }
+        matches!(self.active_slot, Some(active) if active != index)
+    }
+
     /// Swap two slots. The category follows the position, so crossing a
     /// segment boundary changes the task's quadrant on purpose.
     pub fn swap(&mut self, a: usize, b: usize) -> bool {
@@ -347,6 +358,20 @@ mod tests {
     fn empty_idle_slot_cannot_be_completed() {
         let mut board = Board::default();
         assert!(board.complete(0, T0).is_none());
+    }
+
+    #[test]
+    fn would_switch_only_when_another_timer_runs() {
+        let mut board = Board::default();
+        assert!(!board.would_switch(1));
+
+        board.start(0, T0);
+        assert!(!board.would_switch(0));
+        assert!(board.would_switch(1));
+        assert!(!board.would_switch(SLOT_COUNT));
+
+        board.pause(0, T0 + 1000);
+        assert!(!board.would_switch(1));
     }
 
     #[test]

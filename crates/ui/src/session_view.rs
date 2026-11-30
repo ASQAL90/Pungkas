@@ -16,6 +16,17 @@ pub enum DndAction {
     OpenSettings,
 }
 
+/// What the focus-switch warning asks the app to do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SwitchAction {
+    #[default]
+    None,
+    /// The user accepts the interruption. The app starts the pending slot.
+    Confirm,
+    /// Keep the current timer running.
+    Cancel,
+}
+
 /// What the break banner asks the app to do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum BreakAction {
@@ -133,6 +144,63 @@ pub fn break_banner(
                     });
                 }
             });
+        });
+
+    action
+}
+
+/// Modal warning that starting another timer interrupts the current focus.
+///
+/// Switching is not forbidden, but it is a visible choice. The old timer keeps
+/// running until the user confirms.
+pub fn switch_dialog(
+    ui: &mut egui::Ui,
+    lang: Lang,
+    from_title: &str,
+    to_title: &str,
+) -> SwitchAction {
+    let strings = lang.strings();
+    let dark = ui.visuals().dark_mode;
+    let mut action = SwitchAction::None;
+
+    let from = if from_title.is_empty() {
+        strings.untitled_task
+    } else {
+        from_title
+    };
+    let to = if to_title.is_empty() {
+        strings.untitled_task
+    } else {
+        to_title
+    };
+    let body = strings
+        .switch_body
+        .replacen("{}", from, 1)
+        .replacen("{}", to, 1);
+
+    egui::Modal::new(egui::Id::unique("pungkas-switch"))
+        .backdrop_color(Color32::from_black_alpha(150))
+        .show(ui.ctx(), |ui| {
+            ui.set_width(300.0);
+            ui.label(
+                RichText::new(strings.switch_title)
+                    .size(17.0)
+                    .strong()
+                    .color(theme::ink(dark)),
+            );
+            ui.add_space(6.0);
+            ui.label(RichText::new(body).size(13.0).color(theme::ink(dark)));
+            ui.add_space(10.0);
+
+            let ink = theme::ink(dark);
+            let bg = theme::background(dark);
+            if wide_button(ui, strings.switch_cancel, Some(ink), bg).clicked() {
+                action = SwitchAction::Cancel;
+            }
+            ui.add_space(5.0);
+            if wide_button(ui, strings.switch_confirm, None, ink).clicked() {
+                action = SwitchAction::Confirm;
+            }
         });
 
     action
@@ -391,5 +459,52 @@ mod tests {
 
         let _ = harness.get_by_label("20 mnt");
         let _ = harness.get_by_label("30 mnt");
+    }
+
+    #[test]
+    fn switch_warning_names_both_tasks() {
+        let mut harness = Harness::new_ui(|ui| {
+            let _ = switch_dialog(ui, Lang::Id, "Tulis proposal", "Balas email");
+        });
+        harness.run();
+
+        let _ = harness.get_by_label("Pindah timer?");
+        let _ = harness.get_by_label(
+            "Timer \"Tulis proposal\" masih jalan. Kalau pindah ke \"Balas email\", fokus tugas pertama terputus.",
+        );
+        let _ = harness.get_by_label("Tetap di sini");
+        let _ = harness.get_by_label("Pindah");
+    }
+
+    #[test]
+    fn switch_warning_uses_a_placeholder_for_untitled_tasks() {
+        let mut harness = Harness::new_ui(|ui| {
+            let _ = switch_dialog(ui, Lang::Id, "", "");
+        });
+        harness.run();
+
+        let _ = harness.get_by_label(
+            "Timer \"(tanpa judul)\" masih jalan. Kalau pindah ke \"(tanpa judul)\", fokus tugas pertama terputus.",
+        );
+    }
+
+    #[test]
+    fn switch_buttons_report_confirm_and_cancel() {
+        let action = std::cell::Cell::new(SwitchAction::None);
+        let mut harness = Harness::new_ui(|ui| {
+            let next = switch_dialog(ui, Lang::Id, "Satu", "Dua");
+            if next != SwitchAction::None {
+                action.set(next);
+            }
+        });
+        harness.run();
+
+        harness.get_by_label("Pindah").click();
+        harness.run();
+        assert_eq!(action.get(), SwitchAction::Confirm);
+
+        harness.get_by_label("Tetap di sini").click();
+        harness.run();
+        assert_eq!(action.get(), SwitchAction::Cancel);
     }
 }

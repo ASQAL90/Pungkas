@@ -74,6 +74,11 @@ pub struct Strings {
     pub dnd_reminder: &'static str,
     pub open_settings: &'static str,
     pub dnd_shortcut_hint: &'static str,
+    pub switch_title: &'static str,
+    /// Contains two `{}` placeholders: the running task, then the new task.
+    pub switch_body: &'static str,
+    pub switch_confirm: &'static str,
+    pub switch_cancel: &'static str,
     pub history_empty: &'static str,
     pub help_lines: &'static [&'static str],
     pub philosophy_rows: &'static [(&'static str, &'static str)],
@@ -133,6 +138,10 @@ pub static ID: Strings = Strings {
     dnd_reminder: "Fokus jalan. Nyalakan DND dari pusat notifikasi.",
     open_settings: "Buka pengaturan",
     dnd_shortcut_hint: "Windows 11: Win + N. Windows 10: Win + A.",
+    switch_title: "Pindah timer?",
+    switch_body: "Timer \"{}\" masih jalan. Kalau pindah ke \"{}\", fokus tugas pertama terputus.",
+    switch_confirm: "Pindah",
+    switch_cancel: "Tetap di sini",
     history_empty: "Belum ada riwayat.",
     help_lines: &[
         "Mana yang dikerjakan dulu?",
@@ -212,6 +221,11 @@ pub static EN: Strings = Strings {
     dnd_reminder: "Focus is running. Turn on DND from the notification center.",
     open_settings: "Open settings",
     dnd_shortcut_hint: "Windows 11: Win + N. Windows 10: Win + A.",
+    switch_title: "Switch timer?",
+    switch_body:
+        "The timer for \"{}\" is still running. Switching to \"{}\" interrupts that focus.",
+    switch_confirm: "Switch",
+    switch_cancel: "Stay here",
     history_empty: "No history yet.",
     help_lines: &[
         "Which task comes first?",
@@ -269,6 +283,10 @@ mod tests {
             assert!(!strings.dnd_reminder.is_empty());
             assert!(!strings.open_settings.is_empty());
             assert!(!strings.dnd_shortcut_hint.is_empty());
+            assert!(!strings.switch_title.is_empty());
+            assert_eq!(strings.switch_body.matches("{}").count(), 2);
+            assert!(!strings.switch_confirm.is_empty());
+            assert!(!strings.switch_cancel.is_empty());
         }
     }
 }

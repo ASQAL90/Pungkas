@@ -5,7 +5,9 @@ mod windows_app {
     use eframe::egui::{self, ViewportBuilder};
     use pungkas_app::session::Session;
     use pungkas_core::{Clock, DndSession, ManualDnd, SystemClock};
-    use pungkas_ui::session_view::{self, BreakAction, BreakView, DndAction, ReviewAction};
+    use pungkas_ui::session_view::{
+        self, BreakAction, BreakView, DndAction, ReviewAction, SwitchAction,
+    };
     use pungkas_ui::{board_view, Lang};
 
     #[derive(Default)]
@@ -54,6 +56,10 @@ mod windows_app {
                 self.session.open_review(index, &day);
             }
 
+            if let Some(index) = response.switch_request {
+                self.session.request_switch(index);
+            }
+
             if response.dnd_action == DndAction::OpenSettings {
                 open_dnd_settings();
             }
@@ -76,6 +82,31 @@ mod windows_app {
                 ReviewAction::Break(minutes) => self.session.start_break(minutes, now),
                 ReviewAction::Later => self.session.dismiss_review(),
                 ReviewAction::None => {}
+            }
+
+            let switch_view = self.session.pending_switch().map(|target| {
+                let from = self
+                    .session
+                    .board
+                    .active_slot
+                    .and_then(|index| self.session.board.slots.get(index))
+                    .map(|slot| slot.title.clone())
+                    .unwrap_or_default();
+                let to = self
+                    .session
+                    .board
+                    .slots
+                    .get(target)
+                    .map(|slot| slot.title.clone())
+                    .unwrap_or_default();
+                (from, to)
+            });
+            if let Some((from, to)) = switch_view {
+                match session_view::switch_dialog(ui, self.lang, &from, &to) {
+                    SwitchAction::Confirm => self.session.confirm_switch(now),
+                    SwitchAction::Cancel => self.session.cancel_switch(),
+                    SwitchAction::None => {}
+                }
             }
 
             // Starting a focus timer is a clear signal to stop the break.
