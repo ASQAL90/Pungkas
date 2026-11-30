@@ -15,6 +15,10 @@ Kalau timer habis, Pungkas bertanya dulu: tugas ini sudah selesai? Tekan
 belum, ambil istirahat 10 menit untuk mengumpulkan niat. Dua timer habis untuk
 tugas yang sama di hari yang sama menawarkan istirahat 20 atau 30 menit.
 
+Saat timer fokus berjalan, banner kecil mengingatkan untuk menyalakan DND.
+Pungkas tidak mengubah pengaturan Windows; tombolnya membuka halaman Focus
+Assist / DND di Settings. Tidak ada registry yang ditulis.
+
 Prioritasnya sederhana:
 
 | Kotak | Arti | Yang dikerjakan |
@@ -47,7 +51,7 @@ cargo test --workspace
 ## Struktur
 
 ```text
-crates/core   logika murni: papan, timer, riwayat, pengaturan
+crates/core   logika murni: papan, timer, riwayat, pengaturan, DND
 crates/ui     tampilan egui dan teks Indonesia/Inggris
 crates/app    shell eframe untuk Windows
 docs/mock     mock HTML untuk melihat tampilan tanpa Windows
@@ -77,3 +81,7 @@ MIT. Lihat [LICENSE](LICENSE).
 Pungkas is a Windows focus board built with Rust and egui. It stores data
 locally and never uses the network. The interface is available in Indonesian
 and English.
+
+While a focus timer runs, a small banner reminds you to turn on DND. Pungkas
+does not change Windows settings; the button opens the Focus Assist / DND page.
+No registry values are written.

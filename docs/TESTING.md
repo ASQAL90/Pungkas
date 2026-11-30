@@ -33,8 +33,9 @@ CARGO_TARGET_DIR=$HOME/.cache/pungkas-target cargo clippy --workspace --all-targ
 | Riwayat | batas 5000, undo entri terbaru |
 | Selesai & istirahat | popup setelah timer habis, konfirmasi dua langkah, istirahat 10 menit, tawaran 20/30 menit setelah dua sesi gagal, reset per hari/judul, lanjut tugas, batal saat mulai tugas lain |
 | Pengaturan | default, clamp opasitas 60–100, round-trip JSON |
+| DND | manual tidak mengubah setting; fake controller enable/restore sekali; gagal enable jatuh ke manual; gagal restore bisa diulang |
 | i18n | toggle ID/EN, akronim PUNGKAS lengkap di dua bahasa |
-| Render | `egui_kittest` memastikan merek, Q1–Q4, popup selesai, tombol konfirmasi kedua, dan tawaran istirahat tergambar |
+| Render | `egui_kittest` memastikan merek, Q1–Q4, banner DND, tombol pengaturan, popup selesai, tombol konfirmasi kedua, dan tawaran istirahat tergambar |
 
 ## Gate per milestone
 
@@ -89,11 +90,20 @@ Belum dijalankan. Centang setelah aplikasi nyata bisa dibuka.
 
 ### DND
 
-- [ ] Default mati. Tidak ada perubahan registry sebelum pengguna menyalakannya.
-- [ ] Strategi A diuji di Windows 10 21H2+ dan 11: efek langsung, tanpa restart.
-- [ ] Nilai asli dipulihkan setelah selesai, jeda, ✓, keluar, dan crash.
-- [ ] Timer selesai saat DND aktif: toast "Fokus selesai" tetap muncul.
-- [ ] Pengguna yang sudah DND sebelum sesi tidak kehilangan DND-nya.
+- [ ] Default manual. Banner muncul hanya saat timer fokus berjalan.
+- [ ] Banner hilang saat jeda, selesai, timer habis, dan istirahat.
+- [ ] "Buka pengaturan" membuka halaman Focus Assist / DND di Settings.
+- [ ] Tidak ada registry atau `CloudStore` yang ditulis.
+- [ ] Windows 10: Win + A membuka Action Center. Windows 11: Win + N membuka
+      Notification Center.
+- [ ] (Eksperimental B) COM `QuietHoursSettings` diuji di Windows 10 22H2 dan
+      Windows 11 22H2/23H2/24H2: efek langsung, tanpa restart.
+- [ ] (Eksperimental B) Profil asli dipulihkan setelah selesai, jeda, ✓, keluar,
+      dan crash.
+- [ ] (Eksperimental B) Timer selesai saat DND aktif: toast "Fokus selesai" tetap
+      muncul.
+- [ ] (Eksperimental B) Pengguna yang sudah DND sebelum sesi tidak kehilangan
+      DND-nya.
 
 ### Ketahanan
 

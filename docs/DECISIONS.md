@@ -96,18 +96,22 @@ Karena itu DND adalah strategi di balik satu trait, bukan panggilan langsung:
 
 ```rust
 pub trait DndController {
-    fn is_supported(&self) -> bool;
+    fn capability(&self) -> DndCapability;
     fn enable(&mut self) -> Result<(), DndError>;
     fn restore(&mut self) -> Result<(), DndError>;
 }
 ```
 
+`DndSession` mencatat apakah aplikasi yang mengubah DND. Kalau `enable` gagal,
+banner manual tetap muncul. Kalau `restore` gagal, percobaan berikutnya mengulang.
+
 Urutan strategi:
 
-1. **A. Pengingat manual (default).** Selalu tersedia dan selalu jadi fallback:
-   "Nyalakan Do Not Disturb: Win + N, klik lonceng." Sediakan juga tombol yang
-   membuka `ms-settings:notifications`. Nggak ada efek samping, jalan di Windows
-   10 dan 11.
+1. **A. Pengingat manual (default).** Selalu tersedia dan selalu jadi fallback.
+   Banner muncul hanya saat timer fokus berjalan. Pusat notifikasi dibuka dengan
+   Win + N di Windows 11 atau Win + A di Windows 10. Tombol "Buka pengaturan"
+   membuka `ms-settings:quiethours`. Nggak ada efek samping dan nggak ada
+   registry yang ditulis.
 2. **B. `QuietHoursSettings` COM (eksperimental, opt-in).** Satu-satunya kandidat
    otomatis yang realistis. Pakai `CLSID_QuietHoursSettings`
    (`f53321fa-34f8-4b7f-b9a3-361877cb94cf`) dan
@@ -146,6 +150,9 @@ Aturan keselamatan:
 - Kalau pengguna sudah DND sebelum sesi, kembalikan ke kondisi asli; jangan
   mematikan DND mereka.
 - Pengaturan "Aktifkan DND otomatis saat fokus" default **mati**.
+
+Strategi A sudah diimplementasikan: banner hanya muncul saat timer fokus
+berjalan, dan tombolnya membuka Settings. Strategi B belum.
 
 Verifikasi nyata belum dilakukan karena pengembangan berjalan di Termux. Hasil
 uji Windows 10 22H2 dan Windows 11 22H2/23H2/24H2 harus dicatat di sini sebelum

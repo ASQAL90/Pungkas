@@ -8,6 +8,14 @@ use pungkas_core::{
 use crate::i18n::{Lang, Strings};
 use crate::theme;
 
+/// What the DND reminder asks the app to do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum DndAction {
+    #[default]
+    None,
+    OpenSettings,
+}
+
 /// What the break banner asks the app to do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum BreakAction {
@@ -39,6 +47,41 @@ pub enum ReviewAction {
     Break(u16),
     /// "Nanti" or "Lewati": close the popup, leave the task as it is.
     Later,
+}
+
+/// Compact reminder shown while a focus timer runs.
+///
+/// The app cannot enable DND on Windows 10/11 without an unsupported API, so
+/// this banner offers the official Settings page instead.
+pub fn dnd_banner(ui: &mut egui::Ui, strings: &Strings, dark: bool) -> DndAction {
+    let mut action = DndAction::None;
+
+    egui::Frame::new()
+        .fill(theme::quadrant(Quadrant::Q3, dark))
+        .corner_radius(CornerRadius::same(4))
+        .inner_margin(Margin::symmetric(8, 6))
+        .show(ui, |ui| {
+            ui.add(
+                egui::Label::new(
+                    RichText::new(strings.dnd_reminder)
+                        .size(12.0)
+                        .color(theme::ink(dark)),
+                )
+                .wrap(),
+            );
+            ui.add_space(3.0);
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                if ui
+                    .small_button(strings.open_settings)
+                    .on_hover_text(strings.dnd_shortcut_hint)
+                    .clicked()
+                {
+                    action = DndAction::OpenSettings;
+                }
+            });
+        });
+
+    action
 }
 
 /// Inline banner shown while a break runs, and after it ends.
@@ -272,6 +315,34 @@ mod tests {
             stage,
             offer,
         }
+    }
+
+    #[test]
+    fn dnd_reminder_shows_the_settings_button() {
+        let mut harness = Harness::new_ui(|ui| {
+            let _ = dnd_banner(ui, Lang::Id.strings(), false);
+        });
+        harness.run();
+
+        let _ = harness.get_by_label("Fokus jalan. Nyalakan DND dari pusat notifikasi.");
+        let _ = harness.get_by_label("Buka pengaturan");
+    }
+
+    #[test]
+    fn dnd_settings_button_reports_the_action() {
+        let action = std::cell::Cell::new(DndAction::None);
+        let mut harness = Harness::new_ui(|ui| {
+            let next = dnd_banner(ui, Lang::Id.strings(), false);
+            if next != DndAction::None {
+                action.set(next);
+            }
+        });
+        harness.run();
+
+        harness.get_by_label("Buka pengaturan").click();
+        harness.run();
+
+        assert_eq!(action.get(), DndAction::OpenSettings);
     }
 
     #[test]
