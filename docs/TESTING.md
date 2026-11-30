@@ -29,13 +29,14 @@ CARGO_TARGET_DIR=$HOME/.cache/pungkas-target cargo clippy --workspace --all-targ
 | Area | Tes |
 |------|-----|
 | Timer | mulai, jeda, lanjut, reset, selesai sekali, lompatan sleep, hitung waktu fokus |
-| Papan | 8 slot, kategori dari posisi, batas 60 karakter, durasi valid, satu timer, swap, selesai + kosongkan slot |
+| Papan | 8 slot, kategori dari posisi, batas 60 karakter, durasi valid, satu timer, deteksi pindah timer, swap, selesai + kosongkan slot |
 | Riwayat | batas 5000, undo entri terbaru |
 | Selesai & istirahat | popup setelah timer habis, konfirmasi dua langkah, istirahat 10 menit, tawaran 20/30 menit setelah dua sesi gagal, reset per hari/judul, lanjut tugas, batal saat mulai tugas lain |
+| Pindah timer | minta konfirmasi, timer lama tetap jalan sampai dikonfirmasi, batal tidak mengubah apa pun, timer habis membatalkan permintaan |
 | Pengaturan | default, clamp opasitas 60–100, round-trip JSON |
 | DND | manual tidak mengubah setting; fake controller enable/restore sekali; gagal enable jatuh ke manual; gagal restore bisa diulang |
 | i18n | toggle ID/EN, akronim PUNGKAS lengkap di dua bahasa |
-| Render | `egui_kittest` memastikan merek, Q1–Q4, banner DND, tombol pengaturan, popup selesai, tombol konfirmasi kedua, dan tawaran istirahat tergambar |
+| Render | `egui_kittest` memastikan merek, Q1–Q4, banner DND, tombol pengaturan, popup selesai, peringatan pindah timer, tombol konfirmasi kedua, dan tawaran istirahat tergambar |
 
 ## Gate per milestone
 
@@ -58,7 +59,12 @@ Belum dijalankan. Centang setelah aplikasi nyata bisa dibuka.
 - [ ] 8 baris, 4 kotak, warna dan label sesuai.
 - [ ] Judul >60 karakter terpotong, bukan error.
 - [ ] Durasi hanya 30–120 kelipatan 15; select terkunci saat Running.
-- [ ] Hanya satu timer berjalan; mulai slot lain menjeda yang lama.
+- [ ] Hanya satu timer berjalan; mulai slot lain memunculkan peringatan.
+- [ ] Peringatan pindah menampilkan judul tugas lama dan tugas baru.
+- [ ] "Tetap di sini" menutup peringatan; timer lama tetap jalan tanpa jeda.
+- [ ] "Pindah" memulai timer baru dan timer lama berhenti.
+- [ ] Peringatan terbuka saat timer lama habis: peringatan hilang, popup selesai
+      yang muncul.
 - [ ] Sleep 10 menit saat timer jalan; setelah bangun sisa waktu benar.
 - [ ] Timer selesai: bunyi, baris "Selesai" merah, tidak auto-hapus.
 - [ ] Timer habis membuka popup "Tugas ... sudah selesai?".

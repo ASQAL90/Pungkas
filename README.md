@@ -19,6 +19,10 @@ Saat timer fokus berjalan, banner kecil mengingatkan untuk menyalakan DND.
 Pungkas tidak mengubah pengaturan Windows; tombolnya membuka halaman Focus
 Assist / DND di Settings. Tidak ada registry yang ditulis.
 
+Menekan ▶ di slot lain saat satu timer berjalan memunculkan peringatan. Timer
+lama tetap jalan sampai perpindahan dikonfirmasi. Pindah timer dianggap
+distraksi, jadi itu harus jadi pilihan sadar.
+
 Prioritasnya sederhana:
 
 | Kotak | Arti | Yang dikerjakan |
@@ -36,10 +40,21 @@ Itu memang disengaja.
 Butuh Windows 10 (21H2+) atau Windows 11, Rust stable, dan Visual Studio Build
 Tools dengan komponen C++.
 
+Jalankan dari root repo di PowerShell:
+
 ```powershell
 rustup default stable
-cargo run -p pungkas-app --release
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+cargo build -p pungkas-app --release
 ```
+
+Hasilnya ada di `target\release\pungkas.exe`. Untuk melihat langsung tanpa
+langkah build terpisah, pakai `cargo run -p pungkas-app --release`.
+
+CI `windows-latest` menjalankan tes dan build yang sama, lalu mengunggah
+`pungkas.exe` sebagai artifact `pungkas-windows-x64`. Artifact bisa diunduh
+dari halaman run GitHub Actions setelah repo punya remote dan push.
 
 Di Linux, `pungkas-app` hanya mencetak pesan bahwa aplikasi ini khusus Windows.
 Logika dan UI tetap bisa dites:
@@ -85,3 +100,11 @@ and English.
 While a focus timer runs, a small banner reminds you to turn on DND. Pungkas
 does not change Windows settings; the button opens the Focus Assist / DND page.
 No registry values are written.
+
+Pressing ▶ on another slot while a timer runs shows a warning. The old timer
+keeps running until the switch is confirmed. Switching focus is treated as a
+distraction, so it must be a deliberate choice.
+
+On Windows, `cargo build -p pungkas-app --release` writes
+`target\release\pungkas.exe`. CI uploads the same binary as the
+`pungkas-windows-x64` artifact.

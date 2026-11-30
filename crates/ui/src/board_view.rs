@@ -11,6 +11,9 @@ pub struct BoardResponse {
     /// The user pressed ✓ on a slot whose timer already finished. The app
     /// should open the finish review instead of clearing the slot.
     pub review_request: Option<usize>,
+    /// The user pressed ▶ on another slot while a timer runs. The app should
+    /// ask for confirmation before switching.
+    pub switch_request: Option<usize>,
     pub break_action: BreakAction,
     pub dnd_action: DndAction,
 }
@@ -98,7 +101,7 @@ pub fn show(
                                 now_unix_ms,
                                 strings,
                                 dark,
-                                &mut response.review_request,
+                                &mut response,
                             );
                         }
                     });
@@ -155,7 +158,7 @@ fn slot_row(
     now_unix_ms: i64,
     strings: &Strings,
     dark: bool,
-    review_request: &mut Option<usize>,
+    response: &mut BoardResponse,
 ) {
     let running = board.slots[index].timer.is_running();
     let finished = board.slots[index].timer.is_finished();
@@ -219,12 +222,17 @@ fn slot_row(
         } else {
             strings.start
         };
-        if ui
+        let play = ui
             .add_sized(Vec2::new(26.0, 22.0), egui::Button::new(play_label))
-            .on_hover_text(play_hint)
-            .clicked()
-        {
-            board.toggle(index, now_unix_ms);
+            .on_hover_text(play_hint);
+        play.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, play_hint));
+        if play.clicked() {
+            if board.would_switch(index) {
+                // Do not pause the running timer until the user confirms.
+                response.switch_request = Some(index);
+            } else {
+                board.toggle(index, now_unix_ms);
+            }
         }
 
         ui.vertical(|ui| {
@@ -262,7 +270,7 @@ fn slot_row(
         {
             if finished {
                 // A finished timer must go through the two-step review.
-                *review_request = Some(index);
+                response.review_request = Some(index);
             } else {
                 board.complete(index, now_unix_ms);
             }
@@ -304,5 +312,33 @@ mod tests {
 
         let _ = harness.get_by_label("Fokus jalan. Nyalakan DND dari pusat notifikasi.");
         let _ = harness.get_by_label("Buka pengaturan");
+    }
+
+    #[test]
+    fn pressing_play_on_another_slot_asks_before_switching() {
+        use std::cell::{Cell, RefCell};
+
+        let board = RefCell::new(Board::default());
+        board.borrow_mut().start(0, 0);
+        let switch = Cell::new(None);
+        let mut lang = Lang::Id;
+        let mut harness = Harness::new_ui(|ui| {
+            let response = show(ui, &mut board.borrow_mut(), &mut lang, 0, false, None);
+            if response.switch_request.is_some() {
+                switch.set(response.switch_request);
+            }
+        });
+        harness.run();
+
+        {
+            let mut starts = harness.get_all_by_label("Mulai");
+            starts.next().expect("a start button").click();
+        }
+        harness.run();
+
+        assert_eq!(switch.get(), Some(1));
+        assert_eq!(board.borrow().active_slot, Some(0));
+        assert!(board.borrow().slots[0].timer.is_running());
+        assert!(!board.borrow().slots[1].timer.is_running());
     }
 }

@@ -24,7 +24,7 @@ body{
     repeating-linear-gradient(90deg,transparent 0 79px,rgba(127,127,127,.06) 79px 80px),
     repeating-linear-gradient(0deg,transparent 0 79px,rgba(127,127,127,.06) 79px 80px),
     var(--bg);
-  font-family:"Segoe Print","Bradley Hand","Comic Sans MS",cursive,sans-serif;
+  font-family:"Segoe UI Variable Text","Segoe UI","Noto Sans","Atkinson Hyperlegible",system-ui,sans-serif;
   display:grid;place-items:center;min-height:100vh;padding:20px;
 }
 button{font:inherit;cursor:pointer;border:0;background:var(--btn);color:var(--btnink);border-radius:4px}
@@ -255,6 +255,10 @@ select{
   <div class="modal" id="reviewModal" hidden role="dialog" aria-modal="true" aria-labelledby="rvTitle">
     <div class="mcard" id="rvCard"></div>
   </div>
+
+  <div class="modal" id="switchModal" hidden role="dialog" aria-modal="true" aria-labelledby="swTitle">
+    <div class="mcard" id="swCard"></div>
+  </div>
 </div>
 
 <script>
@@ -297,6 +301,12 @@ select{
       breakLabel: "Istirahat",
       breakDone: "Istirahat selesai.",
       resumeTask: "Lanjut tugas",
+      switchTitle: "Pindah timer?",
+      switchBody: function (from, to) {
+        return 'Timer "' + from + '" masih jalan. Kalau pindah ke "' + to + '", fokus tugas pertama terputus.';
+      },
+      switchConfirm: "Pindah",
+      switchCancel: "Tetap di sini",
       minLabel: function (m) { return m + " " + t("minutes"); },
       history: "Riwayat",
       historyEmpty: "Belum ada yang selesai.",
@@ -319,7 +329,7 @@ select{
       helpLines: [
         "Isi satu tugas per baris. Maks 60 karakter.",
         "Pilih durasi 30–120 menit. Tekan ▶ untuk mulai.",
-        "Hanya satu timer jalan. Mulai yang lain, yang lama otomatis jeda.",
+        "Hanya satu timer jalan. Mulai yang lain, ada peringatan dulu.",
         "Tekan ✓ kalau beres. Ada 5 detik untuk membatalkan.",
         "Timer habis? Konfirmasi selesai, atau istirahat 10 menit dulu.",
         "Dua timer habis untuk tugas yang sama: tawaran istirahat 20 atau 30 menit.",
@@ -387,6 +397,12 @@ select{
       breakLabel: "Break",
       breakDone: "Break is over.",
       resumeTask: "Resume task",
+      switchTitle: "Switch timer?",
+      switchBody: function (from, to) {
+        return 'The timer for "' + from + '" is still running. Switching to "' + to + '" interrupts that focus.';
+      },
+      switchConfirm: "Switch",
+      switchCancel: "Stay here",
       minLabel: function (m) { return m + " " + t("minutes"); },
       history: "History",
       historyEmpty: "Nothing completed yet.",
@@ -409,7 +425,7 @@ select{
       helpLines: [
         "Enter one task per row. Maximum 60 characters.",
         "Choose a duration from 30 to 120 minutes. Press ▶ to start.",
-        "Only one timer runs. Starting another pauses the previous one.",
+        "Only one timer runs. Starting another asks for confirmation first.",
         "Press ✓ when finished. You have 5 seconds to undo.",
         "Time is up? Confirm completion, or take a 10-minute break first.",
         "Two expired timers for the same task offer a 20 or 30 minute break.",
@@ -462,6 +478,7 @@ select{
   var streak = { day: "", title: "", count: 0 };
   var brk = null;
   var brkTimer = null;
+  var pendingSwitch = -1;
 
   var $ = function (id) { return document.getElementById(id); };
   var board = $("board");
@@ -652,6 +669,8 @@ select{
       clearInterval(ticker);
       ticker = null;
       active = -1;
+      pendingSwitch = -1;
+      renderSwitch();
       beep();
       save();
       render();
@@ -662,11 +681,23 @@ select{
   }
 
   function start(i) {
-    var task = tasks[i];
     if (active === i) { pause(); return; }
+    // Another timer is running. Warn before interrupting that focus session.
+    if (active > -1) {
+      pendingSwitch = i;
+      renderSwitch();
+      return;
+    }
+    beginTask(i);
+  }
+
+  function beginTask(i) {
+    var task = tasks[i];
     if (brk) dismissBreak();
     if (active > -1) {
       tick();
+      // The old timer may have expired during the warning. That review wins.
+      if (active === -1) return;
       clearInterval(ticker);
       ticker = null;
       active = -1;
@@ -677,6 +708,27 @@ select{
     clearInterval(ticker);
     ticker = setInterval(tick, 250);
     render();
+  }
+
+  function renderSwitch() {
+    var modal = $("switchModal");
+    if (pendingSwitch < 0) {
+      modal.hidden = true;
+      $("swCard").innerHTML = "";
+      return;
+    }
+
+    var s = t;
+    var fromTask = tasks[active];
+    var toTask = tasks[pendingSwitch];
+    var from = fromTask && fromTask.text !== "" ? fromTask.text : s("untitled");
+    var to = toTask && toTask.text !== "" ? toTask.text : s("untitled");
+
+    modal.hidden = false;
+    $("swCard").innerHTML = '<h3 id="swTitle">' + esc(s("switchTitle")) + "</h3>" +
+      "<p>" + esc(s("switchBody")(from, to)) + "</p>" +
+      '<button class="rvbtn" data-action="switchcancel">' + esc(s("switchCancel")) + "</button>" +
+      '<button class="rvbtn ghost" data-action="switchok">' + esc(s("switchConfirm")) + "</button>";
   }
 
   function pause() {
@@ -1053,6 +1105,7 @@ select{
     applyStatic();
     render();
     renderReview();
+    renderSwitch();
     renderBreak();
     if (!overlay.hidden) renderOverlay();
   });
@@ -1096,12 +1149,27 @@ select{
     else if (action === "resumetask") resumeTask();
   });
 
+  $("swCard").addEventListener("click", function (event) {
+    var button = event.target.closest("button[data-action]");
+    if (!button || pendingSwitch < 0) return;
+    var action = button.getAttribute("data-action");
+    var target = pendingSwitch;
+    pendingSwitch = -1;
+    renderSwitch();
+    if (action === "switchok") beginTask(target);
+  });
+
   overlay.addEventListener("click", function (event) {
     if (event.target === overlay) closeOverlay();
   });
 
   document.addEventListener("keydown", function (event) {
     if (event.key !== "Escape") return;
+    if (pendingSwitch >= 0) {
+      pendingSwitch = -1;
+      renderSwitch();
+      return;
+    }
     if (review) { closeReview(); return; }
     if (!overlay.hidden) closeOverlay();
   });

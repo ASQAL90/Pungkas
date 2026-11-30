@@ -58,6 +58,12 @@ Permintaan pengguna menambah alur setelah timer habis. PRD belum mengaturnya.
   penuh. Memulai tugas lain membatalkan istirahat.
 - Durasi istirahat dikunci oleh jenis tawaran: tawaran pendek selalu 10 menit;
   tawaran panjang hanya menerima 20 atau 30 menit.
+- **Pindah timer butuh peringatan.** Menekan ▶ di slot lain saat satu timer
+  berjalan membuka dialog yang menyebut tugas lama dan tugas baru. Timer lama
+  tetap berjalan sampai pengguna memilih "Pindah". "Tetap di sini" tidak
+  mengubah apa pun. Pindah timer adalah sinyal distraksi, jadi tidak boleh
+  terjadi diam-diam. Kalau timer lama habis, permintaan pindah dibatalkan dan
+  alur selesai yang menang.
 
 ## Bahasa
 
@@ -163,7 +169,9 @@ strategi B diaktifkan.
 GUI Windows tidak bisa dijalankan di Termux. Karena itu:
 
 - `docs/mock/index.html` adalah mock HTML mandiri untuk melihat tata letak,
-  warna, timer, riwayat, undo, dan overlay dalam dua bahasa.
+  warna, timer, riwayat, undo, dan overlay dalam dua bahasa. Body memakai
+  tumpukan font UI yang mudah dibaca (`Segoe UI Variable Text`, `Segoe UI`,
+  `Noto Sans`, `Atkinson Hyperlegible`), bukan font tulis tangan.
 - Mock bukan sumber kebenaran. Tes UI Rust tetap memakai `egui_kittest`.
 - Verifikasi akhir: `windows-latest` di CI untuk kompilasi, lalu checklist manual
   di Windows 10 dan 11 (lihat `docs/TESTING.md`).

@@ -21,6 +21,9 @@ pub struct Session {
     pub review: Option<ReviewDialog>,
     tracker: FinishTracker,
     break_state: Option<BreakState>,
+    /// Slot the user wants to start while another timer runs. The switch only
+    /// happens after the warning is confirmed.
+    pending_switch: Option<usize>,
 }
 
 impl Session {
@@ -29,6 +32,9 @@ impl Session {
         let Some(index) = self.board.poll(now_unix_ms) else {
             return;
         };
+        // The warning is about interrupting a running timer. Once that timer
+        // expires there is nothing left to interrupt.
+        self.pending_switch = None;
         let title = self.board.slots[index].title.clone();
         let offer = self.tracker.record_expiry(day, &title);
         if self.review.is_none() {
@@ -152,6 +158,34 @@ impl Session {
         if self.break_state.is_some() && self.board.active_slot.is_some() {
             self.break_state = None;
         }
+    }
+
+    /// Ask to start `index`. Returns `true` when another timer is running and
+    /// the caller must confirm the switch first.
+    pub fn request_switch(&mut self, index: usize) -> bool {
+        if !self.board.would_switch(index) {
+            return false;
+        }
+        self.pending_switch = Some(index);
+        true
+    }
+
+    pub fn pending_switch(&self) -> Option<usize> {
+        self.pending_switch
+    }
+
+    /// Keep the current timer running.
+    pub fn cancel_switch(&mut self) {
+        self.pending_switch = None;
+    }
+
+    /// Confirm the switch: start the pending slot, which pauses the old timer.
+    pub fn confirm_switch(&mut self, now_unix_ms: i64) {
+        let Some(index) = self.pending_switch.take() else {
+            return;
+        };
+        self.board.start(index, now_unix_ms);
+        self.cancel_break_when_working();
     }
 
     pub fn needs_repaint(&self) -> bool {
@@ -327,5 +361,57 @@ mod tests {
 
         assert!(!session.break_active());
         assert_eq!(session.board.active_slot, Some(3));
+    }
+
+    #[test]
+    fn switching_waits_for_confirmation_and_keeps_the_old_timer_running() {
+        let mut session = Session::default();
+        session.board.set_title(0, "Tulis proposal");
+        session.board.set_title(1, "Balas email");
+        session.board.start(0, T0);
+
+        assert!(session.request_switch(1));
+        assert_eq!(session.pending_switch(), Some(1));
+        assert_eq!(session.board.active_slot, Some(0));
+        assert!(session.board.slots[0].timer.is_running());
+        assert!(!session.board.slots[1].timer.is_running());
+
+        session.confirm_switch(T0 + 60_000);
+        assert_eq!(session.pending_switch(), None);
+        assert_eq!(session.board.active_slot, Some(1));
+        assert!(!session.board.slots[0].timer.is_running());
+        assert!(session.board.slots[1].timer.is_running());
+    }
+
+    #[test]
+    fn cancelling_the_switch_leaves_the_current_timer_alone() {
+        let mut session = Session::default();
+        session.board.start(0, T0);
+
+        assert!(session.request_switch(2));
+        session.cancel_switch();
+
+        assert_eq!(session.pending_switch(), None);
+        assert_eq!(session.board.active_slot, Some(0));
+        assert!(session.board.slots[0].timer.is_running());
+    }
+
+    #[test]
+    fn request_switch_is_ignored_when_no_other_timer_runs() {
+        let mut session = Session::default();
+        assert!(!session.request_switch(1));
+        assert_eq!(session.pending_switch(), None);
+    }
+
+    #[test]
+    fn expiry_clears_a_pending_switch() {
+        let mut session = Session::default();
+        session.board.start(0, T0);
+        assert!(session.request_switch(1));
+
+        session.poll(T0 + THIRTY_MIN, DAY);
+
+        assert_eq!(session.pending_switch(), None);
+        assert!(session.review.is_some());
     }
 }

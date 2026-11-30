@@ -37,5 +37,13 @@ jobs:
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca  # dtolnay/rust-toolchain@stable
         with:
           toolchain: stable
+      - name: Test
+        run: cargo test --workspace --locked
       - name: Build
         run: cargo build -p pungkas-app --release --locked
+      - name: Upload EXE
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # actions/upload-artifact@v4
+        with:
+          name: pungkas-windows-x64
+          path: target/release/pungkas.exe
+          if-no-files-found: error
