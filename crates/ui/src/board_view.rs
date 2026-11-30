@@ -2,7 +2,7 @@ use egui::{Align, Color32, CornerRadius, Layout, Margin, RichText, Vec2};
 use pungkas_core::{Board, Quadrant, DURATIONS, MAX_TITLE_CHARS, SLOT_COUNT};
 
 use crate::i18n::{Lang, Strings};
-use crate::session_view::{self, BreakAction, BreakView};
+use crate::session_view::{self, BreakAction, BreakView, DndAction};
 use crate::theme;
 
 /// What the board asks the app to do after this frame.
@@ -12,6 +12,7 @@ pub struct BoardResponse {
     /// should open the finish review instead of clearing the slot.
     pub review_request: Option<usize>,
     pub break_action: BreakAction,
+    pub dnd_action: DndAction,
 }
 
 /// Draw the whole board inside the provided root `Ui`.
@@ -20,6 +21,7 @@ pub fn show(
     board: &mut Board,
     lang: &mut Lang,
     now_unix_ms: i64,
+    show_dnd_reminder: bool,
     break_view: Option<BreakView>,
 ) -> BoardResponse {
     let dark = ui.visuals().dark_mode;
@@ -49,6 +51,11 @@ pub fn show(
     });
 
     ui.add_space(4.0);
+
+    if show_dnd_reminder {
+        response.dnd_action = session_view::dnd_banner(ui, strings, dark);
+        ui.add_space(4.0);
+    }
 
     if let Some(view) = break_view {
         response.break_action = session_view::break_banner(ui, strings, dark, view);
@@ -277,12 +284,25 @@ mod tests {
         let mut board = Board::default();
         let mut lang = Lang::Id;
         let mut harness = Harness::new_ui(|ui| {
-            let _ = show(ui, &mut board, &mut lang, 0, None);
+            let _ = show(ui, &mut board, &mut lang, 0, false, None);
         });
         harness.run();
 
         let _ = harness.get_by_label("Pungkas");
         let _ = harness.get_by_label("Lakukan sekarang");
         let _ = harness.get_by_label("Hapus / tunda");
+    }
+
+    #[test]
+    fn manual_dnd_reminder_is_visible_while_focusing() {
+        let mut board = Board::default();
+        let mut lang = Lang::Id;
+        let mut harness = Harness::new_ui(|ui| {
+            let _ = show(ui, &mut board, &mut lang, 0, true, None);
+        });
+        harness.run();
+
+        let _ = harness.get_by_label("Fokus jalan. Nyalakan DND dari pusat notifikasi.");
+        let _ = harness.get_by_label("Buka pengaturan");
     }
 }

@@ -6,6 +6,7 @@
 
 pub mod board;
 pub mod clock;
+pub mod dnd;
 pub mod history;
 pub mod session;
 pub mod settings;
@@ -13,6 +14,7 @@ pub mod timer;
 
 pub use board::{Board, CompletedTask, Quadrant, Slot, MAX_TITLE_CHARS, SLOT_COUNT};
 pub use clock::{Clock, ManualClock, SystemClock};
+pub use dnd::{DndBegin, DndCapability, DndController, DndError, DndSession, ManualDnd};
 pub use history::{History, HistoryEntry, MAX_HISTORY};
 pub use session::{
     BreakOffer, BreakSession, FinishTracker, ReviewDialog, ReviewStage, LONG_BREAK_AFTER,

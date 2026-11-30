@@ -4,14 +4,16 @@ mod windows_app {
 
     use eframe::egui::{self, ViewportBuilder};
     use pungkas_app::session::Session;
-    use pungkas_core::{Clock, SystemClock};
-    use pungkas_ui::session_view::{self, BreakAction, BreakView, ReviewAction};
+    use pungkas_core::{Clock, DndSession, ManualDnd, SystemClock};
+    use pungkas_ui::session_view::{self, BreakAction, BreakView, DndAction, ReviewAction};
     use pungkas_ui::{board_view, Lang};
 
     #[derive(Default)]
     pub struct PungkasApp {
         session: Session,
         lang: Lang,
+        dnd: DndSession<ManualDnd>,
+        dnd_running: bool,
     }
 
     impl eframe::App for PungkasApp {
@@ -19,6 +21,17 @@ mod windows_app {
             let now = SystemClock.now_unix_ms();
             let day = local_day(now);
             self.session.poll(now, &day);
+
+            let focus_running = self.session.board.active_slot.is_some();
+            if focus_running != self.dnd_running {
+                if focus_running {
+                    let _ = self.dnd.begin_focus();
+                } else {
+                    let _ = self.dnd.end_focus();
+                }
+                self.dnd_running = focus_running;
+            }
+            let show_dnd_reminder = focus_running && self.dnd.needs_manual_reminder();
 
             let break_view = self
                 .session
@@ -28,11 +41,21 @@ mod windows_app {
                     finished,
                 });
 
-            let response =
-                board_view::show(ui, &mut self.session.board, &mut self.lang, now, break_view);
+            let response = board_view::show(
+                ui,
+                &mut self.session.board,
+                &mut self.lang,
+                now,
+                show_dnd_reminder,
+                break_view,
+            );
 
             if let Some(index) = response.review_request {
                 self.session.open_review(index, &day);
+            }
+
+            if response.dnd_action == DndAction::OpenSettings {
+                open_dnd_settings();
             }
 
             match response.break_action {
@@ -64,6 +87,14 @@ mod windows_app {
         }
     }
 
+    impl Drop for PungkasApp {
+        fn drop(&mut self) {
+            // Best effort for a future automatic controller. Manual mode is a
+            // no-op and never changes Windows settings.
+            let _ = self.dnd.end_focus();
+        }
+    }
+
     /// Local calendar day, used to reset the long-break streak at midnight.
     fn local_day(now_unix_ms: i64) -> String {
         use chrono::{Local, TimeZone};
@@ -72,6 +103,17 @@ mod windows_app {
             .single()
             .map(|time| time.format("%Y-%m-%d").to_string())
             .unwrap_or_default()
+    }
+
+    /// Open the DND/Focus Assist page in Windows Settings.
+    fn open_dnd_settings() {
+        use std::os::windows::process::CommandExt;
+
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let _ = std::process::Command::new("explorer.exe")
+            .arg("ms-settings:quiethours")
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn();
     }
 
     pub fn run() -> eframe::Result<()> {

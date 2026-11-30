@@ -71,6 +71,9 @@ pub struct Strings {
     pub break_label: &'static str,
     pub break_done: &'static str,
     pub resume_task: &'static str,
+    pub dnd_reminder: &'static str,
+    pub open_settings: &'static str,
+    pub dnd_shortcut_hint: &'static str,
     pub history_empty: &'static str,
     pub help_lines: &'static [&'static str],
     pub philosophy_rows: &'static [(&'static str, &'static str)],
@@ -127,6 +130,9 @@ pub static ID: Strings = Strings {
     break_label: "Istirahat",
     break_done: "Istirahat selesai.",
     resume_task: "Lanjut tugas",
+    dnd_reminder: "Fokus jalan. Nyalakan DND dari pusat notifikasi.",
+    open_settings: "Buka pengaturan",
+    dnd_shortcut_hint: "Windows 11: Win + N. Windows 10: Win + A.",
     history_empty: "Belum ada riwayat.",
     help_lines: &[
         "Mana yang dikerjakan dulu?",
@@ -203,6 +209,9 @@ pub static EN: Strings = Strings {
     break_label: "Break",
     break_done: "Break is over.",
     resume_task: "Resume task",
+    dnd_reminder: "Focus is running. Turn on DND from the notification center.",
+    open_settings: "Open settings",
+    dnd_shortcut_hint: "Windows 11: Win + N. Windows 10: Win + A.",
     history_empty: "No history yet.",
     help_lines: &[
         "Which task comes first?",
@@ -257,6 +266,9 @@ mod tests {
             assert_eq!(acronym, "PUNGKAS");
             assert_eq!(strings.categories.len(), 4);
             assert_eq!(strings.category_details.len(), 4);
+            assert!(!strings.dnd_reminder.is_empty());
+            assert!(!strings.open_settings.is_empty());
+            assert!(!strings.dnd_shortcut_hint.is_empty());
         }
     }
 }
