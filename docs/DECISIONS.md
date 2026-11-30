@@ -86,7 +86,12 @@ Permintaan pengguna menambah alur setelah timer habis. PRD belum mengaturnya.
 
 ## Do Not Disturb (DND)
 
-Windows **tidak punya API publik resmi** untuk menyalakan Focus Assist / DND.
+Windows **tidak punya API publik resmi** untuk menyalakan Focus Assist / DND di
+Windows 10. Windows 11 punya `Windows.UI.Shell.FocusSessionManager` untuk membaca
+`IsFocusActive`, tetapi `TryStartFocusSession` dan `DeactivateFocus` adalah
+**Limited Access Feature**. Keduanya butuh persetujuan dan unlock token dari
+Microsoft. Jadi bukan opsi untuk Pungkas.
+
 Karena itu DND adalah strategi di balik satu trait, bukan panggilan langsung:
 
 ```rust
@@ -99,21 +104,42 @@ pub trait DndController {
 
 Urutan strategi:
 
-1. **A. Registry notifikasi.** Kandidat
-   `HKCU\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\NOC_GLOBAL_SETTING_TOASTS_ENABLED`
-   atau `...\PushNotifications\ToastEnabled`. Status: **belum diverifikasi**.
-   Harus diuji di Windows 10 21H2+ dan Windows 11: apakah efeknya langsung tanpa
-   restart Explorer/logoff, dan nilai mana yang benar-benar memblokir toast.
-   Jangan jadikan default sebelum lolos uji itu.
-2. **B. WNF (eksperimental).** Di balik feature flag `experimental-dnd`, default
-   mati. Hanya kalau A gagal. Pengguna diberi tahu bahwa ini tidak resmi.
-3. **C. Pengingat manual.** Selalu tersedia: "Nyalakan Do Not Disturb: Win + N,
-   klik lonceng." Ini yang dipakai sampai A atau B terbukti.
+1. **A. Pengingat manual (default).** Selalu tersedia dan selalu jadi fallback:
+   "Nyalakan Do Not Disturb: Win + N, klik lonceng." Sediakan juga tombol yang
+   membuka `ms-settings:notifications`. Nggak ada efek samping, jalan di Windows
+   10 dan 11.
+2. **B. `QuietHoursSettings` COM (eksperimental, opt-in).** Satu-satunya kandidat
+   otomatis yang realistis. Pakai `CLSID_QuietHoursSettings`
+   (`f53321fa-34f8-4b7f-b9a3-361877cb94cf`) dan
+   `IQuietHoursSettings::UserSelectedProfile`, lalu set
+   `Microsoft.QuietHoursProfile.PriorityOnly` atau
+   `Microsoft.QuietHoursProfile.Unrestricted`. Per-user, tanpa admin. Proyek lain
+   melaporkan ini jalan di Windows 10 dan 11, tetapi API-nya tidak resmi dan bisa
+   berubah. Default mati. Baru aktif setelah lolos uji Windows.
+3. **C. WNF (jangan dipakai dulu).** `WNF_SHEL_QUIET_MOMENT_SHELL_MODE_CHANGED`
+   hanya memicu aturan otomatis "saat aplikasi fullscreen", bukan DND langsung.
+   Hasilnya bergantung pada setting pengguna dan mudah patah. Simpan sebagai
+   catatan riset, bukan implementasi.
+
+Yang **ditolak**:
+
+- Registry toast (`NOC_GLOBAL_SETTING_TOASTS_ENABLED`, `ToastEnabled`). Ini cuma
+  mematikan toast, bukan DND. Butuh restart layanan/Explorer dan bisa menyembunyikan
+  notifikasi penting.
+- Registry `CloudStore` Windows 11. Nilainya blob biner dan butuh restart
+  `WpnUserService`. Terlalu rapuh.
+- `SendInput` untuk menekan Win+N. Merebut fokus, bergantung layout, dan mudah
+  patah setelah update Windows.
+- `PresentationSettings.exe`. Itu mode presentasi, bukan DND.
 
 Aturan keselamatan:
 
-- Simpan nilai asli sebelum mengubah. Tulis `dnd_modified_by_app = true` dan nilai
-  asli ke state.
+- Baca dan simpan profil asli sebelum mengubah. Tulis `dnd_modified_by_app = true`
+  dan profil asli ke state.
+- Set `PriorityOnly`, lalu baca ulang untuk memastikan perubahan benar-benar terjadi.
+  Jangan anggap sukses hanya karena panggilan COM mengembalikan `S_OK`.
+- Saat memulihkan, baca profil sekarang. Pulihkan hanya kalau masih
+  `PriorityOnly`. Kalau pengguna sudah mengubahnya sendiri, jangan ditimpa.
 - Pulihkan saat timer selesai, jeda, ✓, keluar dari tray, `Drop`, dan panic hook.
 - Saat start, jika flag masih `true` (crash sebelumnya), pulihkan dulu.
 - Saat timer selesai: pulihkan DND **sebelum** mengirim toast "Fokus selesai".
@@ -122,7 +148,8 @@ Aturan keselamatan:
 - Pengaturan "Aktifkan DND otomatis saat fokus" default **mati**.
 
 Verifikasi nyata belum dilakukan karena pengembangan berjalan di Termux. Hasil
-uji Windows harus dicatat di sini sebelum strategi A diaktifkan.
+uji Windows 10 22H2 dan Windows 11 22H2/23H2/24H2 harus dicatat di sini sebelum
+strategi B diaktifkan.
 
 ## Mock dan verifikasi visual
 
