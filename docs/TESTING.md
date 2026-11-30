@@ -99,6 +99,17 @@ Belum dijalankan. Centang setelah aplikasi nyata bisa dibuka.
 - [ ] Default manual. Banner muncul hanya saat timer fokus berjalan.
 - [ ] Banner hilang saat jeda, selesai, timer habis, dan istirahat.
 - [ ] "Buka pengaturan" membuka halaman Focus Assist / DND di Settings.
+- [ ] Windows 11: halaman yang terbuka adalah **System > Focus** (atau Focus
+      assist di build lama).
+- [ ] Aturan "When using an app in full-screen mode" memicu DND untuk aplikasi
+      fullscreen. Pungkas sebagai widget 420x640 tidak memicunya; ini memang
+      batas Windows, bukan bug.
+- [ ] Pungkas tidak muncul sebagai game dan tidak menulis
+      `HKCU\System\GameConfigStore`. Aturan "When playing a game" tidak
+      diharapkan aktif hanya karena Pungkas berjalan.
+- [ ] (Masa depan) `FocusSessionManager.IsFocusActive` terbaca benar tanpa LAF.
+- [ ] (Masa depan C, butuh token LAF) `TryStartFocusSession` dan
+      `DeactivateFocus` sinkron dengan timer Pungkas.
 - [ ] Tidak ada registry atau `CloudStore` yang ditulis.
 - [ ] Windows 10: Win + A membuka Action Center. Windows 11: Win + N membuka
       Notification Center.

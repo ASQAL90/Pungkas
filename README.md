@@ -19,6 +19,13 @@ Saat timer fokus berjalan, banner kecil mengingatkan untuk menyalakan DND.
 Pungkas tidak mengubah pengaturan Windows; tombolnya membuka halaman Focus
 Assist / DND di Settings. Tidak ada registry yang ditulis.
 
+Windows menentukan "sedang bermain game" lewat daftar Xbox Game Bar dan deteksi
+fullscreen/Direct3D. Tidak ada API resmi untuk mengaku sebagai game, jadi
+Pungkas tidak memalsukan status itu. Jalur resmi ke Settings > System > Focus
+adalah `FocusSessionManager`, tetapi memulai sesi Focus butuh token Limited
+Access dari Microsoft. Analisis lengkap ada di
+[`docs/WINDOWS_FOCUS.md`](docs/WINDOWS_FOCUS.md).
+
 Menekan ▶ di slot lain saat satu timer berjalan memunculkan peringatan. Timer
 lama tetap jalan sampai perpindahan dikonfirmasi. Pindah timer dianggap
 distraksi, jadi itu harus jadi pilihan sadar.
@@ -100,6 +107,13 @@ and English.
 While a focus timer runs, a small banner reminds you to turn on DND. Pungkas
 does not change Windows settings; the button opens the Focus Assist / DND page.
 No registry values are written.
+
+Windows decides "when playing a game" from the Xbox Game Bar list plus
+fullscreen/Direct3D heuristics. There is no public API for an app to declare
+itself a game, so Pungkas does not fake that state. The supported route into
+Settings > System > Focus is `FocusSessionManager`, but starting a session
+requires a Limited Access token from Microsoft. See
+[`docs/WINDOWS_FOCUS.md`](docs/WINDOWS_FOCUS.md).
 
 Pressing ▶ on another slot while a timer runs shows a warning. The old timer
 keeps running until the switch is confirmed. Switching focus is treated as a

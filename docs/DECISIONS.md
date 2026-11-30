@@ -96,7 +96,7 @@ Windows **tidak punya API publik resmi** untuk menyalakan Focus Assist / DND di
 Windows 10. Windows 11 punya `Windows.UI.Shell.FocusSessionManager` untuk membaca
 `IsFocusActive`, tetapi `TryStartFocusSession` dan `DeactivateFocus` adalah
 **Limited Access Feature**. Keduanya butuh persetujuan dan unlock token dari
-Microsoft. Jadi bukan opsi untuk Pungkas.
+Microsoft. Tanpa token, otomatisasi DND belum bisa diandalkan.
 
 Karena itu DND adalah strategi di balik satu trait, bukan panggilan langsung:
 
@@ -118,20 +118,42 @@ Urutan strategi:
    Win + N di Windows 11 atau Win + A di Windows 10. Tombol "Buka pengaturan"
    membuka `ms-settings:quiethours`. Nggak ada efek samping dan nggak ada
    registry yang ditulis.
-2. **B. `QuietHoursSettings` COM (eksperimental, opt-in).** Satu-satunya kandidat
-   otomatis yang realistis. Pakai `CLSID_QuietHoursSettings`
+2. **B. `QuietHoursSettings` COM (eksperimental, opt-in).** Kandidat otomatis
+   yang tidak butuh izin Microsoft dan bisa jalan di Windows 10 maupun 11. Pakai
+   `CLSID_QuietHoursSettings`
    (`f53321fa-34f8-4b7f-b9a3-361877cb94cf`) dan
    `IQuietHoursSettings::UserSelectedProfile`, lalu set
    `Microsoft.QuietHoursProfile.PriorityOnly` atau
    `Microsoft.QuietHoursProfile.Unrestricted`. Per-user, tanpa admin. Proyek lain
    melaporkan ini jalan di Windows 10 dan 11, tetapi API-nya tidak resmi dan bisa
    berubah. Default mati. Baru aktif setelah lolos uji Windows.
-3. **C. WNF (jangan dipakai dulu).** `WNF_SHEL_QUIET_MOMENT_SHELL_MODE_CHANGED`
+3. **C. `FocusSessionManager` + token LAF (masa depan).** Jalur resmi ke
+   Settings > System > Focus di Windows 11 22H2+. Baca `IsFocusActive` boleh
+   tanpa izin. Untuk `TryStartFocusSession`, `DeactivateFocus`, dan
+   `FocusSession.End`, Pungkas harus punya feature ID, token, dan attestation
+   dari Microsoft. Belum diimplementasikan karena token belum ada.
+4. **D. WNF (jangan dipakai dulu).** `WNF_SHEL_QUIET_MOMENT_SHELL_MODE_CHANGED`
    hanya memicu aturan otomatis "saat aplikasi fullscreen", bukan DND langsung.
    Hasilnya bergantung pada setting pengguna dan mudah patah. Simpan sebagai
    catatan riset, bukan implementasi.
 
+**Game dan Settings > System > Focus.** Windows tidak punya API publik untuk
+mengaku sebagai game. Aturan "When playing a game" memakai daftar Xbox Game Bar
+(`HKCU\System\GameConfigStore\Children`) dan heuristik fullscreen/Direct3D
+(`SHQueryUserNotificationState`). Menulis daftar itu atau memalsukan fullscreen
+bukan jalur yang stabil. Jalur resmi ke Focus adalah
+`Windows.UI.Shell.FocusSessionManager`: `IsFocusActive` boleh dibaca, tetapi
+`TryStartFocusSession` dan `DeactivateFocus` adalah Limited Access Feature yang
+butuh token Microsoft. Detail dan tabel opsi ada di
+[`WINDOWS_FOCUS.md`](WINDOWS_FOCUS.md).
+
 Yang **ditolak**:
+
+- Mengaku sebagai game lewat `GameConfigStore`, Game Bar, atau fullscreen palsu.
+  Tidak ada API resmi, rapuh setelah update Windows, dan bisa mengacaukan Auto HDR
+  atau Game Bar pengguna.
+- Memakai `FocusSessionManager.TryStartFocusSession` tanpa token LAF. Panggilan
+  bisa gagal atau tidak stabil, jadi tidak boleh dijadikan default.
 
 - Registry toast (`NOC_GLOBAL_SETTING_TOASTS_ENABLED`, `ToastEnabled`). Ini cuma
   mematikan toast, bukan DND. Butuh restart layanan/Explorer dan bisa menyembunyikan
