@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Pungkas — mock</title>
+<style>
+:root{
+  --bg:#d9d2c3;--ink:#2b2620;--muted:#6b6254;--edge:rgba(43,38,32,.22);
+  --shadow:rgba(43,38,32,.30);--q1:#ffd9d2;--q2:#fff0a8;--q3:#cfe8ff;--q4:#dcdcd6;
+  --btn:#2b2620;--btnink:#fff7e6;--accent:#b3261e;--panel:#efe9dd;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#1f1c18;--ink:#f3ead9;--muted:#b3a893;--edge:rgba(243,234,217,.25);
+  --shadow:rgba(0,0,0,.5);--q1:#5a2f2a;--q2:#5a4e1c;--q3:#26435c;--q4:#3a3935;
+  --btn:#f3ead9;--btnink:#1f1c18;--accent:#ff8a80;--panel:#2a2620;
+}}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;color:var(--ink);background:
+    radial-gradient(900px 500px at 20% 0%,rgba(127,127,127,.18),transparent 70%),
+    repeating-linear-gradient(90deg,transparent 0 79px,rgba(127,127,127,.06) 79px 80px),
+    repeating-linear-gradient(0deg,transparent 0 79px,rgba(127,127,127,.06) 79px 80px),
+    var(--bg);
+  font-family:"Segoe Print","Bradley Hand","Comic Sans MS",cursive,sans-serif;
+  display:grid;place-items:center;min-height:100vh;padding:20px;
+}
+button{font:inherit;cursor:pointer;border:0;background:var(--btn);color:var(--btnink);border-radius:4px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+button:disabled{opacity:.3;cursor:default}
+[hidden]{display:none !important}
+
+.widget{
+  position:relative;width:420px;max-width:100%;height:640px;display:flex;flex-direction:column;
+  padding:0 10px 10px;background:var(--bg);border-radius:10px;overflow:hidden;
+  box-shadow:0 24px 60px -24px var(--shadow),0 4px 0 rgba(0,0,0,.08);
+}
+.titlebar{display:flex;align-items:center;height:40px;padding:0 2px;gap:4px;flex:none}
+.drag{display:flex;gap:3px;margin-right:6px}
+.drag i{width:5px;height:5px;border-radius:50%;background:var(--edge)}
+.brand{font:700 18px/1 "Space Grotesk","Segoe UI",system-ui,sans-serif;letter-spacing:.2px}
+.tagline{font-size:13px;color:var(--muted);margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.titlebtns{margin-left:auto;display:flex;gap:4px;flex:none}
+.tbtn{
+  width:26px;height:26px;padding:0;display:grid;place-items:center;font-size:13px;
+  background:transparent;color:var(--ink);border:1.5px solid var(--edge);border-radius:5px;
+}
+.tbtn:hover{background:var(--ink);color:var(--bg)}
+.tbtn.lang{width:auto;padding:0 6px;font:700 11px "Space Grotesk","Segoe UI",system-ui,sans-serif}
+.sub{font-size:13px;color:var(--muted);margin:1px 4px 7px;flex:none}
+
+.dnd{
+  display:none;flex:none;margin:0 0 7px;padding:5px 8px;border:1.5px dashed var(--ink);
+  border-radius:5px;font-size:12.5px;line-height:1.25;
+}
+.dnd.on{display:block}
+
+.head{
+  display:grid;grid-template-columns:minmax(0,1fr) 68px 24px 30px;gap:5px;flex:none;
+  margin:0 0 4px 31px;font:500 10.5px "Space Grotesk","Segoe UI",system-ui,sans-serif;
+  letter-spacing:.4px;text-transform:uppercase;color:var(--muted);
+}
+.head span:nth-child(n+2){text-align:center}
+
+.board{flex:1;display:grid;grid-template-rows:repeat(4,minmax(0,1fr));gap:7px;min-height:0}
+.q{
+  display:grid;grid-template-columns:24px minmax(0,1fr);gap:5px;min-height:0;
+  padding:5px;border-radius:3px;background:var(--c);
+  box-shadow:0 5px 0 -3px var(--shadow),0 8px 14px -7px var(--shadow);
+}
+.q:nth-of-type(odd){transform:rotate(-.25deg)}
+.q:nth-of-type(even){transform:rotate(.25deg)}
+.lab{
+  writing-mode:vertical-rl;transform:rotate(180deg);display:flex;align-items:center;justify-content:center;
+  border-right:1.5px solid var(--edge);padding-left:3px;font:700 11px "Space Grotesk","Segoe UI",system-ui,sans-serif;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:100%;
+}
+.rows{display:grid;grid-template-rows:1fr 1fr;min-height:0}
+.row{
+  display:grid;grid-template-columns:minmax(0,1fr) 68px 24px 30px;gap:5px;align-items:center;
+  padding:2px 0;min-height:0;
+}
+.row + .row{border-top:1.5px dashed var(--edge)}
+.task{
+  width:100%;min-width:0;background:transparent;border:0;border-bottom:1.5px solid var(--edge);
+  color:var(--ink);font:inherit;font-size:14.5px;padding:3px 2px;border-radius:0;
+}
+.task::placeholder{color:var(--muted);opacity:.72}
+.tm{display:flex;flex-direction:column;gap:2px;min-width:0}
+select{
+  width:100%;font:inherit;font-size:11.5px;line-height:1.2;padding:0 1px;border-radius:3px;
+  background:transparent;color:var(--ink);border:1.5px solid var(--edge);
+}
+.clock{display:flex;align-items:center;gap:3px;min-width:0}
+.t{
+  flex:1;font:700 13px "Space Grotesk",ui-monospace,"Cascadia Mono",monospace;
+  font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap;
+}
+.go{width:24px;height:21px;padding:0;font-size:10px;flex:none;background:var(--btn);color:var(--btnink)}
+.go.run{outline:2px solid var(--ink);outline-offset:1px}
+.pr{display:flex;flex-direction:column;gap:2px}
+.pr button{width:24px;height:15px;padding:0;font-size:8px;line-height:1;background:transparent;color:var(--ink);border:1.5px solid var(--edge);border-radius:3px}
+.pr button:hover:not(:disabled){background:var(--ink);color:var(--bg)}
+.done{
+  width:30px;height:30px;padding:0;font-size:15px;background:transparent;color:var(--ink);
+  border:2px solid var(--ink);border-radius:50%;
+}
+.done:hover:not(:disabled){background:var(--ink);color:var(--bg)}
+.row.fin .t{color:var(--accent);font-weight:700}
+
+/* Finish review modal, drawn inside the widget. */
+.modal{
+  position:absolute;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;
+  padding:14px;background:rgba(0,0,0,.45);
+}
+.mcard{
+  width:100%;max-width:320px;background:var(--panel);color:var(--ink);border-radius:8px;
+  border:2px solid var(--edge);box-shadow:0 18px 40px -18px var(--shadow);padding:12px;
+}
+.mcard h3{font:700 16px "Space Grotesk","Segoe UI",system-ui,sans-serif;margin:0 0 6px}
+.mcard p{margin:0 0 9px;font-size:13.5px;line-height:1.35;overflow-wrap:anywhere}
+.mcard .hint{font-size:11.5px;color:var(--muted);margin:-3px 0 8px}
+.rvbtn{
+  display:block;width:100%;padding:7px 9px;margin:0 0 5px;font-size:13.5px;border-radius:4px;
+  background:var(--btn);color:var(--btnink);border:1.5px solid var(--btn);
+}
+.rvbtn.ghost{background:transparent;color:var(--ink);border-color:var(--edge)}
+.rvbtn.armed{background:var(--accent);border-color:var(--accent);color:var(--btnink)}
+.rvrow{display:flex;gap:6px;margin:0 0 5px}
+.rvrow .rvbtn{margin:0}
+.rvlink{display:block;width:100%;padding:3px;background:transparent;color:var(--muted);font-size:12px}
+
+/* Break banner above the board. */
+.breakbar{
+  flex:none;display:flex;align-items:center;gap:6px;margin:0 0 7px;padding:6px 8px;
+  border-radius:5px;background:var(--q2);font-size:13px;font-weight:600;
+}
+.breakbar.done{background:var(--q3)}
+.breakbar .brklabel{
+  flex:1;min-width:0;font-family:"Space Grotesk",ui-monospace,monospace;
+  font-variant-numeric:tabular-nums;
+}
+.breakbar button{
+  padding:2px 8px;font-size:12px;background:transparent;color:var(--ink);
+  border:1.5px solid var(--edge);border-radius:4px;
+}
+.breakbar button.solid{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+
+/* Toast for done + undo, 5 seconds. */
+.toast{
+  position:absolute;left:10px;right:10px;bottom:10px;z-index:6;display:flex;align-items:center;gap:8px;
+  padding:7px 9px;background:var(--btn);color:var(--btnink);border-radius:6px;
+  box-shadow:0 10px 24px -10px var(--shadow);font-size:14px;overflow:hidden;
+}
+.toast .msg{flex:1;min-width:0}
+.toast .undo{background:transparent;color:var(--btnink);border:1.5px solid currentColor;padding:2px 8px;font-size:13px;flex:none}
+.toast .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--btnink);animation:shrink 5s linear forwards}
+@keyframes shrink{from{width:100%}to{width:0}}
+
+/* Overlays live inside the widget, never open a second window. */
+.overlay{
+  position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;
+  background:var(--bg);padding:12px 12px 10px;
+  box-shadow:inset 0 0 0 1px var(--edge);
+}
+.ovhead{display:flex;align-items:center;gap:8px;flex:none;margin-bottom:6px}
+.ovhead h2{font:700 16px "Space Grotesk","Segoe UI",system-ui,sans-serif;margin:0;letter-spacing:.2px}
+.ovhead .x{margin-left:auto;width:26px;height:26px;padding:0;background:transparent;color:var(--ink);border:1.5px solid var(--edge);font-size:15px;line-height:1}
+.ovhead .x:hover{background:var(--ink);color:var(--bg)}
+.ovmeta{font-size:12.5px;color:var(--muted);margin:-2px 0 8px;flex:none}
+.tabs{display:flex;gap:5px;flex:none;margin-bottom:8px}
+.tabs button{padding:3px 10px;font-size:12.5px;background:transparent;color:var(--ink);border:1.5px solid var(--edge)}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ovbody{flex:1;overflow:auto;min-height:0;padding-right:4px}
+.ovbody::-webkit-scrollbar{width:8px}
+.ovbody::-webkit-scrollbar-thumb{background:var(--edge);border-radius:4px}
+
+.hitem{display:grid;gap:2px;padding:7px 2px;border-bottom:1.5px dashed var(--edge)}
+.hitem .ht{font-size:14.5px;line-height:1.25;overflow-wrap:anywhere}
+.hitem .hm{font-size:11.5px;color:var(--muted);font-family:"Space Grotesk","Segoe UI",system-ui,sans-serif}
+.empty{font-size:14px;color:var(--muted);padding:14px 2px}
+
+.helpcard{border:1.5px solid var(--edge);border-radius:5px;padding:7px 9px;margin:0 0 7px;background:var(--panel)}
+.helpcard b{display:block;font:700 13px "Space Grotesk","Segoe UI",system-ui,sans-serif;margin-bottom:1px}
+.helpcard span{font-size:12.5px;color:var(--muted)}
+.helplist{margin:0;padding-left:18px;font-size:13px;line-height:1.45}
+.helplist li{margin:1px 0}
+
+.phil{display:grid;grid-template-columns:26px 1fr;gap:6px 8px;align-items:start;padding:5px 2px;border-bottom:1.5px dashed var(--edge)}
+.phil:last-child{border-bottom:0}
+.phil .letter{font:700 17px "Space Grotesk","Segoe UI",system-ui,sans-serif;text-align:center;line-height:1.1}
+.phil .pl{font:700 12.5px "Space Grotesk","Segoe UI",system-ui,sans-serif;line-height:1.2}
+.phil .pd{font-size:12px;color:var(--muted);line-height:1.3;margin-top:1px}
+
+.credits{font-size:13.5px;line-height:1.5}
+.credits p{margin:0 0 4px}
+.credits .big{font:700 14px "Space Grotesk","Segoe UI",system-ui,sans-serif}
+.credits a{color:var(--ink);text-underline-offset:2px}
+.licenses{margin-top:10px;border-top:1.5px dashed var(--edge);padding-top:8px}
+.licenses summary{cursor:pointer;font:700 12.5px "Space Grotesk","Segoe UI",system-ui,sans-serif}
+.licensebox{max-height:190px;overflow:auto;margin-top:6px;padding:7px 8px;border:1.5px solid var(--edge);border-radius:4px;background:var(--panel)}
+.licensebox ul{margin:0;padding-left:16px;font-size:11.5px;line-height:1.5}
+.licensebox code{font-family:ui-monospace,"Cascadia Mono",monospace;font-size:11px}
+
+@media (max-width:380px){
+  .tagline{display:none}
+  .head{margin-left:29px;grid-template-columns:minmax(0,1fr) 62px 22px 28px}
+  .row{grid-template-columns:minmax(0,1fr) 62px 22px 28px}
+  .q{grid-template-columns:22px minmax(0,1fr)}
+  .lab{font-size:10px}
+  .pr button{width:22px}
+  .done{width:28px;height:28px}
+}
+</style>
+</head>
+<body>
+<div class="widget" id="widget">
+  <div class="titlebar">
+    <div class="drag" aria-hidden="true"><i></i><i></i><i></i></div>
+    <span class="brand">Pungkas</span>
+    <span class="tagline" id="tagline">Papan fokus</span>
+    <div class="titlebtns">
+      <button class="tbtn lang" id="langBtn" title="Switch to English" aria-label="Switch to English">EN</button>
+      <button class="tbtn" id="historyBtn" title="Riwayat" aria-label="Riwayat">◷</button>
+      <button class="tbtn" id="helpBtn" title="Bantuan" aria-label="Bantuan">?</button>
+    </div>
+  </div>
+
+  <p class="sub" id="sub">Isi tugas, pilih durasi, tekan ▶. Beres? Tekan ✓.</p>
+  <div class="dnd" id="dnd"></div>
+  <div class="breakbar" id="breakbar" hidden></div>
+
+  <div class="head" id="head" aria-hidden="true">
+    <span>Tugas</span><span>Timer</span><span>Prio</span><span>Status</span>
+  </div>
+
+  <div class="board" id="board"></div>
+
+  <div class="toast" id="toast" hidden role="status">
+    <span class="msg" id="toastMsg"></span>
+    <button class="undo" id="undoBtn">Batalkan</button>
+    <span class="bar" id="toastBar" aria-hidden="true"></span>
+  </div>
+
+  <div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="ovTitle">
+    <div class="ovhead">
+      <h2 id="ovTitle">Riwayat</h2>
+      <button class="x" id="ovClose" aria-label="Tutup">×</button>
+    </div>
+    <div id="ovContent"></div>
+  </div>
+
+  <div class="modal" id="reviewModal" hidden role="dialog" aria-modal="true" aria-labelledby="rvTitle">
+    <div class="mcard" id="rvCard"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var DUR = [30, 45, 60, 75, 90, 105, 120];
+  var KEY = "pungkas-mock-v1";
+  var MAX_HISTORY = 5000;
+
+  var STR = {
+    id: {
+      tagline: "Papan fokus",
+      sub: "Isi tugas, pilih durasi, tekan ▶. Beres? Tekan ✓.",
+      dnd: "Fokus jalan. Nyalakan Do Not Disturb: Win + N, klik lonceng.",
+      heads: ["Tugas", "Timer", "Prio", "Status"],
+      task: function (n) { return "Tugas " + n; },
+      minutes: "mnt",
+      start: "Mulai",
+      pause: "Jeda",
+      up: "Naikkan prioritas",
+      down: "Turunkan prioritas",
+      done: "Selesai",
+      finished: "Selesai",
+      doneToast: "Tugas selesai.",
+      undo: "Batalkan",
+      undone: "Tugas kembali.",
+      timerUp: "Timer habis",
+      finishQ: function (title) { return 'Tugas "' + title + '" sudah selesai?'; },
+      untitled: "(tanpa judul)",
+      yesFinished: "Sudah selesai",
+      confirmAgain: "Tekan lagi untuk konfirmasi",
+      confirmHint: "Tugas belum dihapus. Tekan sekali lagi untuk mengakhiri.",
+      notYet: "Belum selesai",
+      later: "Nanti",
+      shortBreakBody: "Istirahat 10 menit. Kumpulkan niat, lalu lanjut lagi.",
+      longBreakBody: "Timer habis dua kali untuk tugas ini. Istirahat lebih panjang dulu.",
+      startBreak: function (m) { return "Mulai istirahat (" + m + " " + t("minutes") + ")"; },
+      skipBreak: "Lewati",
+      breakLabel: "Istirahat",
+      breakDone: "Istirahat selesai.",
+      resumeTask: "Lanjut tugas",
+      minLabel: function (m) { return m + " " + t("minutes"); },
+      history: "Riwayat",
+      historyEmpty: "Belum ada yang selesai.",
+      historyHint: "Terbaru di atas.",
+      historyCount: function (n) { return n + " tugas selesai"; },
+      planned: function (m) { return m + " mnt direncanakan"; },
+      focused: function (m) { return m + " mnt fokus"; },
+      help: "Bantuan",
+      philosophy: "Filosofi",
+      credits: "Kredit",
+      close: "Tutup",
+      helpIntro: "Mana yang dikerjakan dulu? Lihat empat kotak.",
+      helpCategories: [
+        ["Lakukan sekarang", "Penting + mendesak. Ada dampak, ada tenggat."],
+        ["Jadwalkan", "Penting, nggak mendesak. Beri waktu sendiri."],
+        ["Delegasikan", "Nggak penting, mendesak. Cari yang bisa bantu."],
+        ["Hapus / tunda", "Nggak penting, nggak mendesak. Buang."]
+      ],
+      helpTitle: "Cara pakai",
+      helpLines: [
+        "Isi satu tugas per baris. Maks 60 karakter.",
+        "Pilih durasi 30–120 menit. Tekan ▶ untuk mulai.",
+        "Hanya satu timer jalan. Mulai yang lain, yang lama otomatis jeda.",
+        "Tekan ✓ kalau beres. Ada 5 detik untuk membatalkan.",
+        "Timer habis? Konfirmasi selesai, atau istirahat 10 menit dulu.",
+        "Dua timer habis untuk tugas yang sama: tawaran istirahat 20 atau 30 menit.",
+        "▲ ▼ menukar posisi. Pindah kotak berarti ganti prioritas."
+      ],
+      philosophyIntro: "PUNGKAS: tujuh langkah singkat.",
+      philosophyRows: [
+        ["P", "Pilih satu", "Satu tugas dulu. Jangan buka semuanya."],
+        ["U", "Utamakan", "Yang paling berdampak, kerjakan lebih dulu."],
+        ["N", "Niatkan", "Tulis hasil yang jelas. Bukan cuma \u201ckerja\u201d."],
+        ["G", "Garap", "Mulai timer. Kerjakan sampai bunyi."],
+        ["K", "Kurangi gangguan", "Tutup tab, matikan notifikasi."],
+        ["A", "Akhiri", "Kalau cukup, hentikan. Jangan tambah."],
+        ["S", "Syukuri", "Selesai satu. Berhenti sebentar, hargai itu."]
+      ],
+      creditsCreatedBy: "Dibuat oleh",
+      creditsName: "Muhammad Nashiruddin Al-Asqalani",
+      creditsTech: "Rust + egui. Tanpa WebView.",
+      creditsData: "Data disimpan di komputer ini. Tanpa telemetri, tanpa jaringan.",
+      creditsThanks: "Terima kasih: Eisenhower, Pomodoro (Francesco Cirillo), egui.",
+      creditsLicense: "Lisensi MIT. © 2026 Muhammad Nashiruddin Al-Asqalani.",
+      licenses: "Lisensi pihak ketiga",
+      licensesIntro: "Teks lengkap ada di LICENSE dan THIRD_PARTY_NOTICES di repositori.",
+      licenseItems: [
+        ["egui / eframe / epaint", "MIT OR Apache-2.0"],
+        ["serde / serde_json", "MIT OR Apache-2.0"],
+        ["chrono", "MIT OR Apache-2.0"],
+        ["thiserror", "MIT OR Apache-2.0"],
+        ["tray-icon", "MIT OR Apache-2.0"],
+        ["global-hotkey", "MIT OR Apache-2.0"],
+        ["Rust standard library", "MIT OR Apache-2.0"]
+      ],
+      language: "Ganti bahasa",
+      historyLabel: "Riwayat",
+      helpLabel: "Bantuan"
+    },
+    en: {
+      tagline: "Focus board",
+      sub: "Enter a task, choose a duration, press ▶. Finished? Press ✓.",
+      dnd: "Focus is running. Turn on Do Not Disturb: Win + N, then click the bell.",
+      heads: ["Task", "Timer", "Prio", "Status"],
+      task: function (n) { return "Task " + n; },
+      minutes: "min",
+      start: "Start",
+      pause: "Pause",
+      up: "Move up",
+      down: "Move down",
+      done: "Done",
+      finished: "Done",
+      doneToast: "Task completed.",
+      undo: "Undo",
+      undone: "Task restored.",
+      timerUp: "Time is up",
+      finishQ: function (title) { return 'Is the task "' + title + '" finished?'; },
+      untitled: "(untitled)",
+      yesFinished: "Yes, finished",
+      confirmAgain: "Press again to confirm",
+      confirmHint: "The task has not been removed. Press once more to finish it.",
+      notYet: "Not yet",
+      later: "Later",
+      shortBreakBody: "Take a 10-minute break. Gather your intention, then continue.",
+      longBreakBody: "The timer ran out twice for this task. Take a longer break first.",
+      startBreak: function (m) { return "Start break (" + m + " " + t("minutes") + ")"; },
+      skipBreak: "Skip",
+      breakLabel: "Break",
+      breakDone: "Break is over.",
+      resumeTask: "Resume task",
+      minLabel: function (m) { return m + " " + t("minutes"); },
+      history: "History",
+      historyEmpty: "Nothing completed yet.",
+      historyHint: "Most recent first.",
+      historyCount: function (n) { return n + (n === 1 ? " task completed" : " tasks completed"); },
+      planned: function (m) { return m + " min planned"; },
+      focused: function (m) { return m + " min focused"; },
+      help: "Help",
+      philosophy: "Philosophy",
+      credits: "Credits",
+      close: "Close",
+      helpIntro: "Which task comes first? Look at the four boxes.",
+      helpCategories: [
+        ["Do now", "Important and urgent. It has impact and a deadline."],
+        ["Schedule", "Important, not urgent. Give it its own time."],
+        ["Delegate", "Not important, urgent. Find someone who can help."],
+        ["Delete / defer", "Not important, not urgent. Drop it."]
+      ],
+      helpTitle: "How to use",
+      helpLines: [
+        "Enter one task per row. Maximum 60 characters.",
+        "Choose a duration from 30 to 120 minutes. Press ▶ to start.",
+        "Only one timer runs. Starting another pauses the previous one.",
+        "Press ✓ when finished. You have 5 seconds to undo.",
+        "Time is up? Confirm completion, or take a 10-minute break first.",
+        "Two expired timers for the same task offer a 20 or 30 minute break.",
+        "▲ ▼ swap positions. Crossing a box changes the priority."
+      ],
+      philosophyIntro: "PUNGKAS: seven short steps.",
+      philosophyRows: [
+        ["P", "Pick one", "Choose a single task. Do not open everything."],
+        ["U", "Understand what matters most", "Do the task with the greatest impact first."],
+        ["N", "Name the outcome", "Write a clear result, not merely \u201cwork\u201d."],
+        ["G", "Give it full attention", "Start the timer. Work until it rings."],
+        ["K", "Keep distractions away", "Close tabs and silence notifications."],
+        ["A", "Attain the goal", "When it is enough, stop. Do not add more."],
+        ["S", "Show gratitude", "One task is done. Pause and acknowledge it."]
+      ],
+      creditsCreatedBy: "Created by",
+      creditsName: "Muhammad Nashiruddin Al-Asqalani",
+      creditsTech: "Rust + egui. No WebView.",
+      creditsData: "Data is stored on this computer. No telemetry, no network.",
+      creditsThanks: "Acknowledgements: Eisenhower, Pomodoro (Francesco Cirillo), egui.",
+      creditsLicense: "MIT License. © 2026 Muhammad Nashiruddin Al-Asqalani.",
+      licenses: "Third-party licenses",
+      licensesIntro: "Full texts are in LICENSE and THIRD_PARTY_NOTICES in the repository.",
+      licenseItems: [
+        ["egui / eframe / epaint", "MIT OR Apache-2.0"],
+        ["serde / serde_json", "MIT OR Apache-2.0"],
+        ["chrono", "MIT OR Apache-2.0"],
+        ["thiserror", "MIT OR Apache-2.0"],
+        ["tray-icon", "MIT OR Apache-2.0"],
+        ["global-hotkey", "MIT OR Apache-2.0"],
+        ["Rust standard library", "MIT OR Apache-2.0"]
+      ],
+      language: "Switch language",
+      historyLabel: "History",
+      helpLabel: "Help"
+    }
+  };
+
+  var lang = "id";
+  var tasks = [];
+  var history = [];
+  var active = -1;
+  var endAt = 0;
+  var ticker = null;
+  var toastTimer = null;
+  var flashTimer = null;
+  var lastDone = null;
+  var overlayTab = null;
+  var review = null;
+  var streak = { day: "", title: "", count: 0 };
+  var brk = null;
+  var brkTimer = null;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var board = $("board");
+  var overlay = $("overlay");
+
+  function t(key) { return STR[lang][key]; }
+  function esc(value) {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+  function blank() { return { text: "", mins: 30, left: 1800 }; }
+  function fmt(sec) {
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+  }
+  function isDuration(value) { return DUR.indexOf(value) > -1; }
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+
+  // Local calendar day, so the long-break streak resets at midnight.
+  function localDay() {
+    var d = new Date();
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  }
+
+  // One expired focus session, not completed. Two in a row mean a long break.
+  function recordExpiry(title) {
+    var day = localDay();
+    if (streak.day !== day || streak.title !== title) {
+      streak.day = day;
+      streak.title = title;
+      streak.count = 0;
+    }
+    streak.count += 1;
+    return streak.count >= 2 ? "long" : "short";
+  }
+
+  function offerFor(title) {
+    var day = localDay();
+    return streak.day === day && streak.title === title && streak.count >= 2 ? "long" : "short";
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ lang: lang, tasks: tasks, history: history }));
+    } catch (e) { /* private mode: the mock still works in memory */ }
+  }
+
+  function load() {
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { saved = null; }
+
+    if (saved && (saved.lang === "id" || saved.lang === "en")) lang = saved.lang;
+
+    if (saved && Array.isArray(saved.tasks) && saved.tasks.length === 8) {
+      tasks = saved.tasks.map(function (raw) {
+        var mins = raw && isDuration(raw.mins) ? raw.mins : 30;
+        var left = raw && typeof raw.left === "number" ? raw.left : mins * 60;
+        left = Math.max(0, Math.min(mins * 60, Math.round(left)));
+        return {
+          text: raw && typeof raw.text === "string" ? raw.text.slice(0, 60) : "",
+          mins: mins,
+          left: left
+        };
+      });
+    } else {
+      tasks = [];
+      for (var i = 0; i < 8; i++) tasks.push(blank());
+    }
+
+    if (saved && Array.isArray(saved.history)) {
+      history = saved.history
+        .filter(function (e) {
+          return e && typeof e.title === "string" && typeof e.at === "number" &&
+            isDuration(e.planned) && typeof e.focused === "number";
+        })
+        .slice(-MAX_HISTORY);
+    } else {
+      history = [];
+    }
+  }
+
+  function applyStatic() {
+    var s = t;
+    document.documentElement.lang = lang;
+    $("tagline").textContent = s("tagline");
+    $("sub").textContent = s("sub");
+    $("dnd").textContent = s("dnd");
+
+    var heads = $("head").children;
+    for (var i = 0; i < heads.length; i++) heads[i].textContent = s("heads")[i];
+
+    var langBtn = $("langBtn");
+    langBtn.textContent = lang === "id" ? "EN" : "ID";
+    var langLabel = lang === "id" ? "Switch to English" : "Ganti ke bahasa Indonesia";
+    langBtn.title = langLabel;
+    langBtn.setAttribute("aria-label", langLabel);
+
+    $("historyBtn").title = s("historyLabel");
+    $("historyBtn").setAttribute("aria-label", s("historyLabel"));
+    $("helpBtn").title = s("helpLabel");
+    $("helpBtn").setAttribute("aria-label", s("helpLabel"));
+    $("undoBtn").textContent = s("undo");
+    $("ovClose").setAttribute("aria-label", s("close"));
+  }
+
+  function render() {
+    var s = t;
+    var html = "";
+    var groups = [0, 1, 2, 3];
+
+    groups.forEach(function (q) {
+      var color = "--q" + (q + 1);
+      html += '<section class="q" style="--c:var(' + color + ')" aria-label="' +
+        esc(s("helpCategories")[q][0]) + '">';
+      html += '<div class="lab">' + esc(s("helpCategories")[q][0]) + '</div><div class="rows">';
+
+      for (var r = 0; r < 2; r++) {
+        var i = q * 2 + r;
+        var task = tasks[i];
+        var running = active === i;
+        var finished = task.left === 0;
+        var canDone = task.text !== "" || running;
+
+        html += '<div class="row' + (finished ? " fin" : "") + '" data-i="' + i + '">';
+        html += '<input class="task" maxlength="60" value="' + esc(task.text) + '" placeholder="' +
+          esc(s("task")(i + 1)) + '" aria-label="' + esc(s("task")(i + 1) + ", " + s("helpCategories")[q][1]) + '">';
+
+        html += '<div class="tm"><select aria-label="' + esc(s("minutes")) + '"' +
+          (running ? " disabled" : "") + '>';
+        DUR.forEach(function (d) {
+          html += '<option value="' + d + '"' + (d === task.mins ? " selected" : "") + '>' +
+            d + " " + s("minutes") + '</option>';
+        });
+        html += '</select><div class="clock"><span class="t" id="t' + i + '">' +
+          (finished ? s("finished") : fmt(task.left)) + '</span>';
+        html += '<button class="go' + (running ? " run" : "") + '" aria-label="' +
+          esc(running ? s("pause") : s("start")) + '" title="' +
+          esc(running ? s("pause") : s("start")) + '">' + (running ? "❚❚" : "▶") + '</button></div></div>';
+
+        html += '<div class="pr">';
+        html += '<button class="up" aria-label="' + esc(s("up")) + '" title="' + esc(s("up")) + '"' +
+          (i === 0 ? " disabled" : "") + '>▲</button>';
+        html += '<button class="dn" aria-label="' + esc(s("down")) + '" title="' + esc(s("down")) + '"' +
+          (i === 7 ? " disabled" : "") + '>▼</button>';
+        html += '</div>';
+
+        html += '<button class="done" aria-label="' + esc(s("done")) + '" title="' + esc(s("done")) + '"' +
+          (canDone ? "" : " disabled") + '>✓</button>';
+        html += "</div>";
+      }
+
+      html += "</div></section>";
+    });
+
+    board.innerHTML = html;
+    $("dnd").classList.toggle("on", active > -1);
+  }
+
+  function beep() {
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      var ctx = new Ctx();
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.frequency.value = 880;
+      gain.gain.value = 0.12;
+      osc.start();
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.1);
+      osc.stop(ctx.currentTime + 1.1);
+    } catch (e) { /* audio is optional */ }
+  }
+
+  function tick() {
+    if (active < 0) return;
+    var i = active;
+    var task = tasks[i];
+    var left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+    task.left = left;
+
+    var el = $("t" + i);
+    if (left === 0) {
+      clearInterval(ticker);
+      ticker = null;
+      active = -1;
+      beep();
+      save();
+      render();
+      openReview(i, true);
+    } else if (el) {
+      el.textContent = fmt(left);
+    }
+  }
+
+  function start(i) {
+    var task = tasks[i];
+    if (active === i) { pause(); return; }
+    if (brk) dismissBreak();
+    if (active > -1) {
+      tick();
+      clearInterval(ticker);
+      ticker = null;
+      active = -1;
+    }
+    if (task.left === 0) task.left = task.mins * 60;
+    endAt = Date.now() + task.left * 1000;
+    active = i;
+    clearInterval(ticker);
+    ticker = setInterval(tick, 250);
+    render();
+  }
+
+  function pause() {
+    if (active < 0) return;
+    tick();
+    clearInterval(ticker);
+    ticker = null;
+    active = -1;
+    save();
+    render();
+  }
+
+  function swap(a, b) {
+    if (a < 0 || b < 0 || a > 7 || b > 7) return;
+    if (active === a) active = b;
+    else if (active === b) active = a;
+    var tmp = tasks[a];
+    tasks[a] = tasks[b];
+    tasks[b] = tmp;
+    save();
+    render();
+  }
+
+  function hideToast() {
+    clearTimeout(toastTimer);
+    toastTimer = null;
+    $("toast").hidden = true;
+  }
+
+  function showToast(text, canUndo) {
+    clearTimeout(toastTimer);
+    clearTimeout(flashTimer);
+    flashTimer = null;
+    $("toastMsg").textContent = text;
+    $("undoBtn").hidden = !canUndo;
+    $("toastBar").hidden = !canUndo;
+    $("toast").hidden = false;
+
+    // Restart the 5-second progress bar.
+    var bar = $("toastBar");
+    bar.style.animation = "none";
+    void bar.offsetWidth;
+    bar.style.animation = "";
+
+    toastTimer = setTimeout(hideToast, 5000);
+  }
+
+  function flash(text) {
+    hideToast();
+    $("toastMsg").textContent = text;
+    $("undoBtn").hidden = true;
+    $("toastBar").hidden = true;
+    $("toast").hidden = false;
+    flashTimer = setTimeout(hideToast, 1800);
+  }
+
+  function finishTask(i) {
+    var task = tasks[i];
+    var running = active === i;
+    if (running) {
+      clearInterval(ticker);
+      ticker = null;
+      active = -1;
+    }
+
+    var entry = {
+      at: Date.now(),
+      title: task.text,
+      planned: task.mins,
+      focused: Math.max(0, Math.floor((task.mins * 60 - task.left) / 60))
+    };
+
+    history.push(entry);
+    if (history.length > MAX_HISTORY) history.splice(0, history.length - MAX_HISTORY);
+
+    lastDone = { index: i, task: { text: task.text, mins: task.mins, left: task.left }, at: entry.at };
+    tasks[i] = blank();
+    streak.count = 0;
+    streak.title = "";
+
+    save();
+    render();
+    showToast(t("doneToast"), true);
+  }
+
+  function complete(i) {
+    var task = tasks[i];
+    if (task.text === "" && active !== i) return;
+    // A finished timer goes through the review, not straight to history.
+    if (task.left === 0 && active !== i) {
+      openReview(i, false);
+      return;
+    }
+    finishTask(i);
+  }
+
+  function openReview(i, expired) {
+    if (review) return;
+    var task = tasks[i];
+    if (!task) return;
+    if (task.text === "" && active !== i) return;
+    var offer = expired ? recordExpiry(task.text) : offerFor(task.text);
+    review = { index: i, title: task.text, confirm: false, stage: "ask", offer: offer };
+    renderReview();
+  }
+
+  function closeReview() {
+    review = null;
+    renderReview();
+  }
+
+  function renderReview() {
+    var modal = $("reviewModal");
+    if (!review) {
+      modal.hidden = true;
+      $("rvCard").innerHTML = "";
+      return;
+    }
+
+    modal.hidden = false;
+    var s = t;
+    var title = review.title === "" ? s("untitled") : review.title;
+    var html = '<h3 id="rvTitle">' + esc(s("timerUp")) + "</h3>";
+
+    if (review.stage === "ask") {
+      html += "<p>" + esc(s("finishQ")(title)) + "</p>";
+      html += '<button class="rvbtn' + (review.confirm ? " armed" : "") + '" data-action="confirm">' +
+        esc(review.confirm ? s("confirmAgain") : s("yesFinished")) + "</button>";
+      if (review.confirm) html += '<div class="hint">' + esc(s("confirmHint")) + "</div>";
+      html += '<button class="rvbtn ghost" data-action="notyet">' + esc(s("notYet")) + "</button>";
+      html += '<button class="rvlink" data-action="later">' + esc(s("later")) + "</button>";
+    } else {
+      var long = review.offer === "long";
+      html += "<p>" + esc(long ? s("longBreakBody") : s("shortBreakBody")) + "</p>";
+      if (long) {
+        html += '<div class="rvrow">' +
+          '<button class="rvbtn" data-action="break" data-min="20">' +
+          esc(s("minLabel")(20)) + "</button>" +
+          '<button class="rvbtn" data-action="break" data-min="30">' +
+          esc(s("minLabel")(30)) + "</button>" +
+          "</div>";
+      } else {
+        html += '<button class="rvbtn" data-action="break" data-min="10">' +
+          esc(s("startBreak")(10)) + "</button>";
+      }
+      html += '<button class="rvbtn ghost" data-action="skip">' + esc(s("skipBreak")) + "</button>";
+    }
+
+    $("rvCard").innerHTML = html;
+  }
+
+  function startBreak(minutes) {
+    if (!review) return;
+    var r = review;
+    review = null;
+    renderReview();
+    if (!(minutes > 0)) return;
+
+    stopBreakTimer();
+    brk = {
+      index: r.index,
+      title: r.title,
+      minutes: minutes,
+      offer: r.offer,
+      endAt: Date.now() + minutes * 60000,
+      done: false
+    };
+    brkTimer = setInterval(breakTick, 500);
+    renderBreak();
+  }
+
+  function stopBreakTimer() {
+    if (brkTimer) clearInterval(brkTimer);
+    brkTimer = null;
+  }
+
+  function dismissBreak() {
+    brk = null;
+    stopBreakTimer();
+    renderBreak();
+  }
+
+  function breakTick() {
+    if (!brk || brk.done) return;
+    var left = Math.max(0, Math.ceil((brk.endAt - Date.now()) / 1000));
+    if (left === 0) {
+      brk.done = true;
+      stopBreakTimer();
+      beep();
+      renderBreak();
+      return;
+    }
+    var label = $("brkLabel");
+    if (label) label.textContent = t("breakLabel") + " " + fmt(left);
+  }
+
+  function renderBreak() {
+    var bar = $("breakbar");
+    if (!brk) {
+      bar.hidden = true;
+      bar.classList.remove("done");
+      bar.innerHTML = "";
+      return;
+    }
+
+    var s = t;
+    bar.hidden = false;
+    bar.classList.toggle("done", brk.done);
+    if (brk.done) {
+      bar.innerHTML = '<span class="brklabel">' + esc(s("breakDone")) + "</span>" +
+        '<button data-action="dismissbreak">' + esc(s("close")) + "</button>" +
+        '<button class="solid" data-action="resumetask">' + esc(s("resumeTask")) + "</button>";
+    } else {
+      var left = Math.max(0, Math.ceil((brk.endAt - Date.now()) / 1000));
+      bar.innerHTML = '<span class="brklabel" id="brkLabel">' +
+        esc(s("breakLabel") + " " + fmt(left)) + "</span>" +
+        '<button data-action="skipbreak">' + esc(s("skipBreak")) + "</button>";
+    }
+  }
+
+  function resumeTask() {
+    if (!brk) return;
+    var b = brk;
+    dismissBreak();
+
+    var i = b.index;
+    if (!tasks[i] || tasks[i].text !== b.title) {
+      for (var k = 0; k < 8; k++) {
+        if (tasks[k].text === b.title) { i = k; break; }
+      }
+    }
+    if (!tasks[i] || tasks[i].text === "") return;
+
+    tasks[i].left = tasks[i].mins * 60;
+    start(i);
+  }
+
+  function undo() {
+    if (!lastDone) return;
+    for (var i = history.length - 1; i >= 0; i--) {
+      if (history[i].at === lastDone.at) {
+        history.splice(i, 1);
+        break;
+      }
+    }
+    tasks[lastDone.index] = lastDone.task;
+    lastDone = null;
+    save();
+    render();
+    flash(t("undone"));
+  }
+
+  function localTime(ms) {
+    try {
+      return new Intl.DateTimeFormat(lang === "id" ? "id-ID" : "en-GB", {
+        dateStyle: "medium", timeStyle: "short"
+      }).format(new Date(ms));
+    } catch (e) {
+      return new Date(ms).toLocaleString();
+    }
+  }
+
+  function openOverlay(kind) {
+    overlayTab = kind;
+    overlay.hidden = false;
+    renderOverlay();
+    $("ovClose").focus();
+  }
+
+  function closeOverlay() {
+    overlay.hidden = true;
+    overlayTab = null;
+    overlay.innerHTML = '<div class="ovhead"><h2 id="ovTitle"></h2>' +
+      '<button class="x" id="ovClose" aria-label="Tutup">×</button></div><div id="ovContent"></div>';
+    // Replacements lose their listener; attach it again.
+    $("ovClose").addEventListener("click", closeOverlay);
+    $("ovClose").setAttribute("aria-label", t("close"));
+    $("historyBtn").focus();
+  }
+
+  function renderOverlay() {
+    if (overlayTab === "history") return renderHistory();
+    if (overlayTab === "help") return renderHelp(overlayTab);
+    return renderHelp("help");
+  }
+
+  function renderHistory() {
+    var s = t;
+    $("ovTitle").textContent = s("history");
+    var html = '<div class="ovmeta">' + esc(s("historyCount")(history.length)) +
+      (history.length ? " · " + esc(s("historyHint")) : "") + "</div>";
+    html += '<div class="ovbody">';
+
+    if (!history.length) {
+      html += '<div class="empty">' + esc(s("historyEmpty")) + "</div>";
+    } else {
+      for (var i = history.length - 1; i >= 0; i--) {
+        var e = history[i];
+        var title = e.title === "" ? "—" : e.title;
+        html += '<div class="hitem"><div class="ht">' + esc(title) + "</div>";
+        html += '<div class="hm">' + esc(localTime(e.at) + " · " + s("planned")(e.planned) +
+          " · " + s("focused")(e.focused)) + "</div></div>";
+      }
+    }
+
+    html += "</div>";
+    $("ovContent").innerHTML = html;
+    $("ovClose").setAttribute("aria-label", s("close"));
+  }
+
+  function renderHelp(tab) {
+    var s = t;
+    var title = tab === "philosophy" ? s("philosophy") : tab === "credits" ? s("credits") : s("help");
+    $("ovTitle").textContent = title;
+
+    var html = '<div class="tabs" role="tablist">';
+    ["help", "philosophy", "credits"].forEach(function (key) {
+      var label = key === "help" ? s("help") : key === "philosophy" ? s("philosophy") : s("credits");
+      html += '<button role="tab" data-tab="' + key + '" aria-selected="' +
+        (key === tab ? "true" : "false") + '">' + esc(label) + "</button>";
+    });
+    html += '</div><div class="ovbody">';
+
+    if (tab === "help") {
+      html += '<div class="ovmeta">' + esc(s("helpIntro")) + "</div>";
+      s("helpCategories").forEach(function (row) {
+        html += '<div class="helpcard"><b>' + esc(row[0]) + "</b><span>" + esc(row[1]) + "</span></div>";
+      });
+      html += '<div class="helpcard"><b>' + esc(s("helpTitle")) + "</b><ul class=\"helplist\">";
+      s("helpLines").forEach(function (line) { html += "<li>" + esc(line) + "</li>"; });
+      html += "</ul></div>";
+    } else if (tab === "philosophy") {
+      html += '<div class="ovmeta">' + esc(s("philosophyIntro")) + "</div>";
+      s("philosophyRows").forEach(function (row) {
+        html += '<div class="phil"><div class="letter">' + esc(row[0]) + "</div><div>" +
+          '<div class="pl">' + esc(row[1]) + '</div><div class="pd">' + esc(row[2]) + "</div></div></div>";
+      });
+    } else {
+      html += '<div class="credits">';
+      html += "<p>" + esc(s("creditsCreatedBy")) + "</p>";
+      html += '<p class="big">' + esc(s("creditsName")) + "</p>";
+      html += "<p>" + esc(s("creditsTech")) + "</p>";
+      html += "<p>" + esc(s("creditsData")) + "</p>";
+      html += "<p>" + esc(s("creditsThanks")) + "</p>";
+      html += '<p><a href="https://github.com/ASQAL90/Pungkas" rel="noreferrer noopener" target="_blank">' +
+        "github.com/ASQAL90/Pungkas</a></p>";
+      html += "<p>" + esc(s("creditsLicense")) + "</p>";
+      html += '<details class="licenses"><summary>' + esc(s("licenses")) + "</summary>";
+      html += '<div class="licensebox"><div>' + esc(s("licensesIntro")) + "</div><ul>";
+      s("licenseItems").forEach(function (item) {
+        html += "<li>" + esc(item[0]) + " — <code>" + esc(item[1]) + "</code></li>";
+      });
+      html += "</ul></div></details>";
+      html += "</div>";
+    }
+
+    html += "</div>";
+    $("ovContent").innerHTML = html;
+    $("ovClose").setAttribute("aria-label", s("close"));
+
+    var tabs = $("ovContent").querySelectorAll(".tabs button");
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].addEventListener("click", function (event) {
+        renderHelp(event.currentTarget.getAttribute("data-tab"));
+      });
+    }
+  }
+
+  /* ---- Events ---- */
+
+  $("langBtn").addEventListener("click", function () {
+    lang = lang === "id" ? "en" : "id";
+    save();
+    applyStatic();
+    render();
+    renderReview();
+    renderBreak();
+    if (!overlay.hidden) renderOverlay();
+  });
+
+  $("historyBtn").addEventListener("click", function () { openOverlay("history"); });
+  $("helpBtn").addEventListener("click", function () { openOverlay("help"); });
+  $("ovClose").addEventListener("click", closeOverlay);
+  $("undoBtn").addEventListener("click", undo);
+
+  $("rvCard").addEventListener("click", function (event) {
+    var button = event.target.closest("button[data-action]");
+    if (!button || !review) return;
+    var action = button.getAttribute("data-action");
+
+    if (action === "confirm") {
+      if (!review.confirm) {
+        review.confirm = true;
+        renderReview();
+        return;
+      }
+      var index = review.index;
+      review = null;
+      renderReview();
+      finishTask(index);
+    } else if (action === "notyet") {
+      review.stage = "offer";
+      review.confirm = false;
+      renderReview();
+    } else if (action === "later" || action === "skip") {
+      closeReview();
+    } else if (action === "break") {
+      startBreak(Number(button.getAttribute("data-min")));
+    }
+  });
+
+  $("breakbar").addEventListener("click", function (event) {
+    var button = event.target.closest("button[data-action]");
+    if (!button) return;
+    var action = button.getAttribute("data-action");
+    if (action === "skipbreak" || action === "dismissbreak") dismissBreak();
+    else if (action === "resumetask") resumeTask();
+  });
+
+  overlay.addEventListener("click", function (event) {
+    if (event.target === overlay) closeOverlay();
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== "Escape") return;
+    if (review) { closeReview(); return; }
+    if (!overlay.hidden) closeOverlay();
+  });
+
+  board.addEventListener("input", function (event) {
+    var input = event.target.closest(".task");
+    if (!input) return;
+    var row = input.closest(".row");
+    var i = Number(row.getAttribute("data-i"));
+    tasks[i].text = input.value.slice(0, 60);
+    row.querySelector(".done").disabled = !(tasks[i].text !== "" || active === i);
+    save();
+  });
+
+  board.addEventListener("keydown", function (event) {
+    if (event.key === "Enter" && event.target.classList.contains("task")) {
+      event.target.blur();
+    }
+  });
+
+  board.addEventListener("change", function (event) {
+    var select = event.target.closest("select");
+    if (!select) return;
+    var row = select.closest(".row");
+    var i = Number(row.getAttribute("data-i"));
+    var mins = Number(select.value);
+    if (!isDuration(mins)) return;
+    var task = tasks[i];
+    task.mins = mins;
+    task.left = mins * 60;
+    row.classList.remove("fin");
+    var time = $("t" + i);
+    if (time) time.textContent = fmt(task.left);
+    save();
+    render();
+  });
+
+  board.addEventListener("click", function (event) {
+    var button = event.target.closest("button");
+    if (!button) return;
+    var row = button.closest(".row");
+    var i = Number(row.getAttribute("data-i"));
+
+    if (button.classList.contains("go")) start(i);
+    else if (button.classList.contains("up")) swap(i, i - 1);
+    else if (button.classList.contains("dn")) swap(i, i + 1);
+    else if (button.classList.contains("done")) complete(i);
+  });
+
+  /* ---- Start ---- */
+  load();
+  applyStatic();
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+[package]
+name = "pungkas-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Windows desktop shell for Pungkas."
+
+[[bin]]
+name = "pungkas"
+path = "src/main.rs"
+
+[dependencies]
+pungkas-core = { path = "../core" }
+pungkas-ui = { path = "../ui" }
+
+[target.'cfg(windows)'.dependencies]
+eframe.workspace = true
+chrono.workspace = true

@@ -1,0 +1,155 @@
+# Catatan keputusan
+
+Dokumen ini mencatat keputusan yang menyimpang dari PRD atau yang PRD serahkan
+ke implementasi. Ditulis singkat supaya bisa dicek lagi nanti.
+
+## Stack dan versi
+
+- **eframe / egui 0.37.0** (rilis stabil terbaru saat scaffold). API 0.37
+  memakai `eframe::App::ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame)`,
+  bukan `update`. Tes headless memakai `egui::Context::run_ui` /
+  `egui_kittest::Harness::new_ui`.
+- **Rust edition 2021**, stable. `egui_kittest 0.37.0` menarik `kittest 0.5.0`
+  untuk tes UI tanpa jendela.
+- **Tiga crate**: `pungkas-core` (murni), `pungkas-ui` (egui), `pungkas-app`
+  (shell eframe). `eframe` hanya dependency `cfg(windows)`; di OS lain
+  `pungkas-app` mencetak pesan dan keluar. CI Linux tetap bisa menguji core + UI.
+- Dependensi tray/hotkey/notifikasi belum ditambahkan. Versi yang dicek:
+  `tray-icon 0.27.0`, `global-hotkey 0.10.0`. Akan masuk di milestone jendela.
+
+## Data dan waktu
+
+- **Lokasi data:** `%APPDATA%\Pungkas\`, bukan `FocusBoard` seperti contoh PRD.
+  Nama aplikasi sudah final, jadi folder mengikuti nama aplikasi.
+- **Timer disimpan sebagai timestamp akhir** (`ends_at_unix_ms`), bukan jumlah
+  tick. Sisa waktu dihitung dari `ends_at - now`, lalu di-clamp ke nol. Ini
+  memperbaiki sleep/wake dan frame yang terlewat. Tes `long_sleep_jump_*`
+  mengunci perilaku ini.
+- **Satu timer berjalan.** Mulai timer lain menjeda timer sebelumnya. Timer yang
+  dijeda tetap di slotnya.
+- **Fokus dihitung dari durasi rencana dikurangi sisa**, dibulatkan ke bawah per
+  menit. Timer `Idle` dihitung 0 menit.
+- **Riwayat dikerjakan sekarang**, bukan milestone terpisah. Permintaan pengguna
+  mengalahkan urutan PRD §15.4. Batas 5000 entri; undo 5 detik menghapus entri
+  riwayat terbaru, bukan hanya mengembalikan slot.
+- **Undo hanya untuk tugas terakhir.** Menyelesaikan tugas lain mengganti target
+  undo. Ini mencegah penghapusan entri riwayat yang salah.
+- **Judul kosong** boleh punya timer, tetapi ✓ nonaktif jika judul kosong dan
+  tidak ada timer berjalan (mengikuti PRD §5.1).
+
+## Alur selesai dan istirahat
+
+Permintaan pengguna menambah alur setelah timer habis. PRD belum mengaturnya.
+
+- **Timer habis tidak menghapus tugas.** Timer berhenti di nol, baris tetap
+  "Selesai", lalu popup bertanya apakah tugas itu sudah selesai.
+- **Selesai butuh dua tekanan.** Tekanan pertama hanya mengubah tombol menjadi
+  warna aksen dan menampilkan petunjuk. Tekanan kedua mengakhiri tugas, mencatat
+  riwayat, dan mengosongkan slot. Tugas tidak hilang di antara dua tekanan.
+- **✓ pada timer yang sudah habis membuka popup yang sama**, bukan langsung
+  menghapus. ✓ pada tugas idle/berjalan tetap menyelesaikan langsung.
+- **Belum selesai berarti istirahat 10 menit.** Tujuannya mengumpulkan niat dan
+  fokus sebelum melanjutkan tugas yang sama.
+- **Dua sesi habis berturut-turut untuk tugas yang sama di hari lokal yang sama**
+  menawarkan istirahat 20 atau 30 menit. Hitungan disimpan per hari + judul tugas;
+  selesai, ganti judul, atau ganti hari mereset hitungan.
+- **Istirahat adalah timer global**, bukan slot kesembilan, dan tampil sebagai
+  banner di atas papan. "Lanjut tugas" memulai ulang tugas yang sama dari durasi
+  penuh. Memulai tugas lain membatalkan istirahat.
+- Durasi istirahat dikunci oleh jenis tawaran: tawaran pendek selalu 10 menit;
+  tawaran panjang hanya menerima 20 atau 30 menit.
+
+## Bahasa
+
+- Indonesia default, Inggris opsional, satu tombol toggle. Tidak ada bahasa
+  ketiga.
+- Indonesia memakai "nggak", tanpa "Anda", kalimat pendek.
+- Inggris formal: tanpa kontraksi, tanpa seru.
+- Akronim PUNGKAS berbeda isi tetapi sama huruf:
+  - ID: Pilih satu, Utamakan, Niatkan, Garap, Kurangi gangguan, Akhiri, Syukuri.
+  - EN: Pick one, Understand what matters most, Name the outcome, Give it full
+    attention, Keep distractions away, Attain the goal, Show gratitude.
+- Istilah papan memakai istilah PRD apa adanya: Lakukan sekarang, Jadwalkan,
+  Delegasikan, Hapus / tunda.
+
+## Jendela dan z-order
+
+- Target: widget di atas wallpaper, **di bawah jendela lain**, tidak topmost,
+  tidak muncul di taskbar/Alt+Tab secara default.
+- Rencana: `WindowLevel::AlwaysOnBottom` + `decorations(false)`, lalu Win32
+  `WS_EX_TOOLWINDOW` dan `SetWindowPos(HWND_BOTTOM, SWP_NOACTIVATE)`.
+- Saat widget kehilangan fokus, turunkan lagi ke bawah. Jika subclassing
+  `WM_ACTIVATE` terlalu rapuh, fallback memeriksa z-order tiap 500 ms saat tidak
+  fokus.
+- "Show Desktop" (Win+D) adalah best effort. Kalau z-order saja tidak cukup,
+  evaluasi parent ke `WorkerW`. Jangan pernah memakai topmost sebagai solusi.
+
+## Do Not Disturb (DND)
+
+Windows **tidak punya API publik resmi** untuk menyalakan Focus Assist / DND.
+Karena itu DND adalah strategi di balik satu trait, bukan panggilan langsung:
+
+```rust
+pub trait DndController {
+    fn is_supported(&self) -> bool;
+    fn enable(&mut self) -> Result<(), DndError>;
+    fn restore(&mut self) -> Result<(), DndError>;
+}
+```
+
+Urutan strategi:
+
+1. **A. Registry notifikasi.** Kandidat
+   `HKCU\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\NOC_GLOBAL_SETTING_TOASTS_ENABLED`
+   atau `...\PushNotifications\ToastEnabled`. Status: **belum diverifikasi**.
+   Harus diuji di Windows 10 21H2+ dan Windows 11: apakah efeknya langsung tanpa
+   restart Explorer/logoff, dan nilai mana yang benar-benar memblokir toast.
+   Jangan jadikan default sebelum lolos uji itu.
+2. **B. WNF (eksperimental).** Di balik feature flag `experimental-dnd`, default
+   mati. Hanya kalau A gagal. Pengguna diberi tahu bahwa ini tidak resmi.
+3. **C. Pengingat manual.** Selalu tersedia: "Nyalakan Do Not Disturb: Win + N,
+   klik lonceng." Ini yang dipakai sampai A atau B terbukti.
+
+Aturan keselamatan:
+
+- Simpan nilai asli sebelum mengubah. Tulis `dnd_modified_by_app = true` dan nilai
+  asli ke state.
+- Pulihkan saat timer selesai, jeda, ✓, keluar dari tray, `Drop`, dan panic hook.
+- Saat start, jika flag masih `true` (crash sebelumnya), pulihkan dulu.
+- Saat timer selesai: pulihkan DND **sebelum** mengirim toast "Fokus selesai".
+- Kalau pengguna sudah DND sebelum sesi, kembalikan ke kondisi asli; jangan
+  mematikan DND mereka.
+- Pengaturan "Aktifkan DND otomatis saat fokus" default **mati**.
+
+Verifikasi nyata belum dilakukan karena pengembangan berjalan di Termux. Hasil
+uji Windows harus dicatat di sini sebelum strategi A diaktifkan.
+
+## Mock dan verifikasi visual
+
+GUI Windows tidak bisa dijalankan di Termux. Karena itu:
+
+- `docs/mock/index.html` adalah mock HTML mandiri untuk melihat tata letak,
+  warna, timer, riwayat, undo, dan overlay dalam dua bahasa.
+- Mock bukan sumber kebenaran. Tes UI Rust tetap memakai `egui_kittest`.
+- Verifikasi akhir: `windows-latest` di CI untuk kompilasi, lalu checklist manual
+  di Windows 10 dan 11 (lihat `docs/TESTING.md`).
+
+## Build lokal di Termux
+
+`/storage/emulated/0` di-mount `noexec`, jadi build script Cargo gagal dengan
+`Permission denied (os error 13)`. Semua build lokal memakai target dir di home:
+
+```sh
+CARGO_TARGET_DIR=$HOME/.cache/pungkas-target cargo test --workspace
+```
+
+Ini hanya alat pengembangan lokal; pengguna Windows memakai `cargo` biasa.
+
+## Lain-lain
+
+- Tidak ada telemetri, iklan, atau jaringan. Tidak ada pemeriksaan versi.
+- Single instance lewat named mutex Win32, bukan file lock.
+- Penulisan JSON atomik: file sementara + rename. File rusak di-rename ke
+  `.bak`, aplikasi mulai kosong, dan kejadiannya dicatat di log.
+- Nama Pungkas dipilih karena berarti "selesai" dan akronimnya pas dalam dua
+  bahasa.

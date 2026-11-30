@@ -1,0 +1,8 @@
+//! egui views and copy for Pungkas.
+
+pub mod board_view;
+pub mod i18n;
+pub mod session_view;
+pub mod theme;
+
+pub use i18n::{Lang, Strings};

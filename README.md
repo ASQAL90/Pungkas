@@ -1,0 +1,79 @@
+# Pungkas
+
+Papan fokus untuk Windows. Delapan slot, empat kotak prioritas, satu timer.
+Dibuat dengan Rust dan egui. Tanpa WebView, tanpa Electron, tanpa jaringan.
+
+**Status:** awal pengembangan. Belum ada rilis.
+
+## Kenapa
+
+Papan tulis kecil di desktop. Isi tugas, pilih durasi, tekan ▶. Selesai satu,
+tekan ✓. Pungkas berarti selesai.
+
+Kalau timer habis, Pungkas bertanya dulu: tugas ini sudah selesai? Tekan
+"Sudah selesai" sekali untuk bersiap, lalu sekali lagi untuk mengakhiri. Kalau
+belum, ambil istirahat 10 menit untuk mengumpulkan niat. Dua timer habis untuk
+tugas yang sama di hari yang sama menawarkan istirahat 20 atau 30 menit.
+
+Prioritasnya sederhana:
+
+| Kotak | Arti | Yang dikerjakan |
+|-------|------|-----------------|
+| Q1 | Penting + mendesak | Sekarang |
+| Q2 | Penting, tidak mendesak | Dijadwalkan |
+| Q3 | Tidak penting, mendesak | Didelegasikan |
+| Q4 | Tidak penting, tidak mendesak | Dibuang atau ditunda |
+
+Pindah baris dengan ▲ ▼. Kalau melewati batas kotak, prioritasnya ikut berubah.
+Itu memang disengaja.
+
+## Jalankan
+
+Butuh Windows 10 (21H2+) atau Windows 11, Rust stable, dan Visual Studio Build
+Tools dengan komponen C++.
+
+```powershell
+rustup default stable
+cargo run -p pungkas-app --release
+```
+
+Di Linux, `pungkas-app` hanya mencetak pesan bahwa aplikasi ini khusus Windows.
+Logika dan UI tetap bisa dites:
+
+```sh
+cargo test --workspace
+```
+
+## Struktur
+
+```text
+crates/core   logika murni: papan, timer, riwayat, pengaturan
+crates/ui     tampilan egui dan teks Indonesia/Inggris
+crates/app    shell eframe untuk Windows
+docs/mock     mock HTML untuk melihat tampilan tanpa Windows
+```
+
+`pungkas-core` tidak tahu soal GUI, Win32, filesystem, atau jaringan. Waktu
+masuk lewat `trait Clock`, jadi tes timer tidak bergantung jam asli.
+
+## Data
+
+Semua data lokal di `%APPDATA%\Pungkas\`. Tidak ada telemetri dan tidak ada
+permintaan jaringan. Lihat [PRIVACY.md](PRIVACY.md).
+
+## Mock
+
+Buka `docs/mock/index.html` di browser. Mock ini meniru jendela 420×640:
+papan, timer, popup selesai dua langkah, istirahat 10/20/30 menit, riwayat,
+undo 5 detik, dan overlay Bantuan / Filosofi / Kredit dalam dua bahasa. Mock
+bukan aplikasi sebenarnya.
+
+## Lisensi
+
+MIT. Lihat [LICENSE](LICENSE).
+
+---
+
+Pungkas is a Windows focus board built with Rust and egui. It stores data
+locally and never uses the network. The interface is available in Indonesian
+and English.

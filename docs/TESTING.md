@@ -1,0 +1,103 @@
+# Testing
+
+## Perintah
+
+Semua perintah dijalankan dari root repo.
+
+```sh
+cargo test --workspace
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo build -p pungkas-app --release
+```
+
+`cargo build -p pungkas-app` hanya menghasilkan aplikasi di Windows. Di Linux,
+crate itu menjadi stub yang mencetak pesan.
+
+### Di Termux
+
+`/storage/emulated/0` tidak bisa mengeksekusi build script. Arahkan target ke
+home:
+
+```sh
+CARGO_TARGET_DIR=$HOME/.cache/pungkas-target cargo test --workspace
+CARGO_TARGET_DIR=$HOME/.cache/pungkas-target cargo clippy --workspace --all-targets -- -D warnings
+```
+
+## Yang sudah ditest otomatis
+
+| Area | Tes |
+|------|-----|
+| Timer | mulai, jeda, lanjut, reset, selesai sekali, lompatan sleep, hitung waktu fokus |
+| Papan | 8 slot, kategori dari posisi, batas 60 karakter, durasi valid, satu timer, swap, selesai + kosongkan slot |
+| Riwayat | batas 5000, undo entri terbaru |
+| Selesai & istirahat | popup setelah timer habis, konfirmasi dua langkah, istirahat 10 menit, tawaran 20/30 menit setelah dua sesi gagal, reset per hari/judul, lanjut tugas, batal saat mulai tugas lain |
+| Pengaturan | default, clamp opasitas 60–100, round-trip JSON |
+| i18n | toggle ID/EN, akronim PUNGKAS lengkap di dua bahasa |
+| Render | `egui_kittest` memastikan merek, Q1–Q4, popup selesai, tombol konfirmasi kedua, dan tawaran istirahat tergambar |
+
+## Gate per milestone
+
+Setiap milestone harus lolos, berurutan:
+
+1. `cargo fmt --all --check`
+2. `cargo clippy --workspace --all-targets -- -D warnings`
+3. `cargo test --workspace`
+4. Build Windows di CI (`windows-latest`)
+5. Checklist manual di Windows 10 dan 11 untuk milestone yang menyentuh jendela
+
+Jangan lanjut milestone kalau salah satu gagal.
+
+## Checklist manual Windows
+
+Belum dijalankan. Centang setelah aplikasi nyata bisa dibuka.
+
+### Papan dan timer
+
+- [ ] 8 baris, 4 kotak, warna dan label sesuai.
+- [ ] Judul >60 karakter terpotong, bukan error.
+- [ ] Durasi hanya 30–120 kelipatan 15; select terkunci saat Running.
+- [ ] Hanya satu timer berjalan; mulai slot lain menjeda yang lama.
+- [ ] Sleep 10 menit saat timer jalan; setelah bangun sisa waktu benar.
+- [ ] Timer selesai: bunyi, baris "Selesai" merah, tidak auto-hapus.
+- [ ] Timer habis membuka popup "Tugas ... sudah selesai?".
+- [ ] Tekanan pertama pada "Sudah selesai" hanya mengubah warna tombol dan
+      menampilkan petunjuk; tugas masih ada.
+- [ ] Tekanan kedua mengakhiri tugas, mencatat riwayat, lalu mengosongkan slot.
+- [ ] "Nanti" menutup popup; ✓ pada baris yang sudah habis membuka popup lagi.
+- [ ] "Belum selesai" menawarkan istirahat 10 menit.
+- [ ] Istirahat tampil sebagai banner, hitung mundur benar, dan "Lewati" menutupnya.
+- [ ] Setelah istirahat, "Lanjut tugas" memulai tugas yang sama dari durasi penuh.
+- [ ] Memulai tugas lain saat istirahat membatalkan istirahat.
+- [ ] Dua timer habis untuk tugas yang sama di hari yang sama menawarkan 20 atau
+      30 menit; ganti hari atau ganti judul mengembalikan tawaran 10 menit.
+- [ ] ✓ mengosongkan slot; toast undo 5 detik; undo mengembalikan tugas dan
+      menghapus entri riwayat terbaru.
+- [ ] Riwayat menyimpan waktu lokal dan bertahan setelah restart.
+
+### Jendela
+
+- [ ] Widget di bawah jendela lain, tidak pernah topmost.
+- [ ] Klik widget, lalu klik aplikasi lain: widget turun lagi.
+- [ ] Tidak muncul di taskbar dan Alt+Tab (default).
+- [ ] Win+D: widget tetap terlihat (best effort).
+- [ ] Pindah monitor, cabut monitor, ubah DPI 100/125/150%: posisi dan skala wajar.
+- [ ] Restart: posisi, ukuran, dan isi papan kembali.
+- [ ] Klik dua kali aplikasi: hanya satu instance.
+- [ ] Tray: sembunyikan, tampilkan, keluar; repaint berhenti saat disembunyikan.
+- [ ] Hotkey `Ctrl+Alt+F`; saat bentrok muncul peringatan, tidak crash.
+
+### DND
+
+- [ ] Default mati. Tidak ada perubahan registry sebelum pengguna menyalakannya.
+- [ ] Strategi A diuji di Windows 10 21H2+ dan 11: efek langsung, tanpa restart.
+- [ ] Nilai asli dipulihkan setelah selesai, jeda, ✓, keluar, dan crash.
+- [ ] Timer selesai saat DND aktif: toast "Fokus selesai" tetap muncul.
+- [ ] Pengguna yang sudah DND sebelum sesi tidak kehilangan DND-nya.
+
+### Ketahanan
+
+- [ ] `state.json` rusak: di-rename ke `.bak`, aplikasi mulai kosong, tidak crash.
+- [ ] Disk penuh atau file read-only: muncul pesan, tidak crash.
+- [ ] Timer jalan 24 jam: tidak ada kebocoran memori.
+- [ ] Tanpa jaringan: semua fitur tetap jalan.
