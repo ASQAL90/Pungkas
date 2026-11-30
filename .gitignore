@@ -1,0 +1,19 @@
+/target
+**/*.rs.bk
+*.pdb
+*.exe
+*.msi
+*.msix
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+
+# Local test output
+/docs/mock/*.png
+/coverage/

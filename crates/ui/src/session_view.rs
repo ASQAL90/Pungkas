@@ -1,0 +1,324 @@
+//! Popups and inline banner for the finish review and breaks.
+
+use egui::{Align, Color32, CornerRadius, Layout, Margin, RichText, Vec2};
+use pungkas_core::{
+    BreakOffer, Quadrant, ReviewDialog, ReviewStage, LONG_BREAK_CHOICES, SHORT_BREAK_MINUTES,
+};
+
+use crate::i18n::{Lang, Strings};
+use crate::theme;
+
+/// What the break banner asks the app to do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum BreakAction {
+    #[default]
+    None,
+    Skip,
+    Resume,
+    Dismiss,
+}
+
+/// Data the banner needs. The timer itself stays in the app.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BreakView {
+    pub remaining_secs: u32,
+    pub finished: bool,
+}
+
+/// What the review popup asks the app to do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ReviewAction {
+    #[default]
+    None,
+    /// Primary button. The app arms it on the first press and completes on the
+    /// second.
+    Confirm,
+    /// "Belum selesai": switch the popup to the break offer.
+    NotYet,
+    /// Start a break of this many minutes.
+    Break(u16),
+    /// "Nanti" or "Lewati": close the popup, leave the task as it is.
+    Later,
+}
+
+/// Inline banner shown while a break runs, and after it ends.
+pub fn break_banner(
+    ui: &mut egui::Ui,
+    strings: &Strings,
+    dark: bool,
+    view: BreakView,
+) -> BreakAction {
+    let mut action = BreakAction::None;
+
+    egui::Frame::new()
+        .fill(theme::quadrant(Quadrant::Q2, dark))
+        .corner_radius(CornerRadius::same(4))
+        .inner_margin(Margin::symmetric(8, 6))
+        .show(ui, |ui| {
+            ui.horizontal(|ui| {
+                if view.finished {
+                    ui.label(
+                        RichText::new(strings.break_done)
+                            .size(13.0)
+                            .strong()
+                            .color(theme::ink(dark)),
+                    );
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if ui.button(strings.close).clicked() {
+                            action = BreakAction::Dismiss;
+                        }
+                        if ui.button(strings.resume_task).clicked() {
+                            action = BreakAction::Resume;
+                        }
+                    });
+                } else {
+                    ui.label(
+                        RichText::new(format!(
+                            "{} {}",
+                            strings.break_label,
+                            format_time(view.remaining_secs)
+                        ))
+                        .monospace()
+                        .size(13.0)
+                        .strong()
+                        .color(theme::ink(dark)),
+                    );
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if ui.button(strings.skip_break).clicked() {
+                            action = BreakAction::Skip;
+                        }
+                    });
+                }
+            });
+        });
+
+    action
+}
+
+/// Modal asking whether the task finished, then offering a break.
+pub fn review_dialog(ui: &mut egui::Ui, lang: Lang, dialog: &ReviewDialog) -> ReviewAction {
+    let strings = lang.strings();
+    let dark = ui.visuals().dark_mode;
+    let mut action = ReviewAction::None;
+
+    egui::Modal::new(egui::Id::unique("pungkas-review"))
+        .backdrop_color(Color32::from_black_alpha(150))
+        .show(ui.ctx(), |ui| {
+            ui.set_width(300.0);
+            ui.label(
+                RichText::new(strings.timer_up)
+                    .size(17.0)
+                    .strong()
+                    .color(theme::ink(dark)),
+            );
+            ui.add_space(6.0);
+
+            let title = if dialog.title.is_empty() {
+                strings.untitled_task
+            } else {
+                dialog.title.as_str()
+            };
+
+            match dialog.stage {
+                ReviewStage::Ask => ask_step(ui, strings, dark, dialog, title, &mut action),
+                ReviewStage::OfferBreak => {
+                    offer_step(ui, strings, dark, dialog.offer, &mut action);
+                }
+            }
+        });
+
+    action
+}
+
+fn ask_step(
+    ui: &mut egui::Ui,
+    strings: &Strings,
+    dark: bool,
+    dialog: &ReviewDialog,
+    title: &str,
+    action: &mut ReviewAction,
+) {
+    ui.label(
+        RichText::new(strings.finish_question.replace("{}", title))
+            .size(13.0)
+            .color(theme::ink(dark)),
+    );
+    ui.add_space(9.0);
+
+    let (label, fill, fg) = if dialog.confirm {
+        (
+            strings.confirm_again,
+            theme::finished(dark),
+            if dark {
+                Color32::from_rgb(0x1f, 0x1c, 0x18)
+            } else {
+                Color32::WHITE
+            },
+        )
+    } else {
+        (
+            strings.yes_finished,
+            theme::ink(dark),
+            theme::background(dark),
+        )
+    };
+
+    if wide_button(ui, label, Some(fill), fg).clicked() {
+        *action = ReviewAction::Confirm;
+    }
+    if dialog.confirm {
+        ui.label(
+            RichText::new(strings.confirm_hint)
+                .size(11.0)
+                .color(theme::muted(dark)),
+        );
+    }
+
+    ui.add_space(5.0);
+    if wide_button(ui, strings.not_yet, None, theme::ink(dark)).clicked() {
+        *action = ReviewAction::NotYet;
+    }
+    ui.add_space(2.0);
+    if ui
+        .add(
+            egui::Button::new(
+                RichText::new(strings.later)
+                    .size(12.0)
+                    .color(theme::muted(dark)),
+            )
+            .frame(false),
+        )
+        .clicked()
+    {
+        *action = ReviewAction::Later;
+    }
+}
+
+fn offer_step(
+    ui: &mut egui::Ui,
+    strings: &Strings,
+    dark: bool,
+    offer: BreakOffer,
+    action: &mut ReviewAction,
+) {
+    ui.label(
+        RichText::new(if offer.is_long() {
+            strings.long_break_body
+        } else {
+            strings.short_break_body
+        })
+        .size(13.0)
+        .color(theme::ink(dark)),
+    );
+    ui.add_space(9.0);
+
+    let ink = theme::ink(dark);
+    let bg = theme::background(dark);
+
+    if offer.is_long() {
+        ui.columns(2, |columns| {
+            for (column, minutes) in columns.iter_mut().zip(LONG_BREAK_CHOICES) {
+                let label = format!("{minutes} {}", strings.minutes);
+                if wide_button(column, &label, Some(ink), bg).clicked() {
+                    *action = ReviewAction::Break(minutes);
+                }
+            }
+        });
+    } else {
+        let label = format!(
+            "{} ({} {})",
+            strings.start_break, SHORT_BREAK_MINUTES, strings.minutes
+        );
+        if wide_button(ui, &label, Some(ink), bg).clicked() {
+            *action = ReviewAction::Break(SHORT_BREAK_MINUTES);
+        }
+    }
+
+    ui.add_space(5.0);
+    if wide_button(ui, strings.skip_break, None, ink).clicked() {
+        *action = ReviewAction::Later;
+    }
+}
+
+fn wide_button(
+    ui: &mut egui::Ui,
+    text: &str,
+    fill: Option<Color32>,
+    fg: Color32,
+) -> egui::Response {
+    let button = egui::Button::new(RichText::new(text).size(13.0).color(fg))
+        .min_size(Vec2::new(ui.available_width(), 30.0));
+    let button = match fill {
+        Some(fill) => button.fill(fill),
+        None => button,
+    };
+    ui.add(button)
+}
+
+fn format_time(seconds: u32) -> String {
+    format!("{:02}:{:02}", seconds / 60, seconds % 60)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use egui_kittest::{kittest::Queryable, Harness};
+
+    fn dialog(stage: ReviewStage, confirm: bool, offer: BreakOffer) -> ReviewDialog {
+        ReviewDialog {
+            slot: 0,
+            title: "Tulis proposal".to_owned(),
+            confirm,
+            stage,
+            offer,
+        }
+    }
+
+    #[test]
+    fn ask_step_renders_both_choices() {
+        let dialog = dialog(ReviewStage::Ask, false, BreakOffer::Short);
+        let mut harness = Harness::new_ui(|ui| {
+            let _ = review_dialog(ui, Lang::Id, &dialog);
+        });
+        harness.run();
+
+        let _ = harness.get_by_label("Timer habis");
+        let _ = harness.get_by_label("Sudah selesai");
+        let _ = harness.get_by_label("Belum selesai");
+    }
+
+    #[test]
+    fn armed_button_asks_for_a_second_press() {
+        let dialog = dialog(ReviewStage::Ask, true, BreakOffer::Short);
+        let mut harness = Harness::new_ui(|ui| {
+            let _ = review_dialog(ui, Lang::Id, &dialog);
+        });
+        harness.run();
+
+        let _ = harness.get_by_label("Tekan lagi untuk konfirmasi");
+    }
+
+    #[test]
+    fn short_break_offer_renders_ten_minutes() {
+        let dialog = dialog(ReviewStage::OfferBreak, false, BreakOffer::Short);
+        let mut harness = Harness::new_ui(|ui| {
+            let _ = review_dialog(ui, Lang::Id, &dialog);
+        });
+        harness.run();
+
+        let _ = harness.get_by_label("Mulai istirahat (10 mnt)");
+        let _ = harness.get_by_label("Lewati");
+    }
+
+    #[test]
+    fn long_break_offer_renders_both_choices() {
+        let dialog = dialog(ReviewStage::OfferBreak, false, BreakOffer::Long);
+        let mut harness = Harness::new_ui(|ui| {
+            let _ = review_dialog(ui, Lang::Id, &dialog);
+        });
+        harness.run();
+
+        let _ = harness.get_by_label("20 mnt");
+        let _ = harness.get_by_label("30 mnt");
+    }
+}

@@ -1,0 +1,22 @@
+//! Domain logic for Pungkas.
+//!
+//! This crate is pure Rust: no GUI, no Win32, no filesystem, no network.
+//! Time is injected through [`Clock`] so timer behavior can be tested
+//! deterministically.
+
+pub mod board;
+pub mod clock;
+pub mod history;
+pub mod session;
+pub mod settings;
+pub mod timer;
+
+pub use board::{Board, CompletedTask, Quadrant, Slot, MAX_TITLE_CHARS, SLOT_COUNT};
+pub use clock::{Clock, ManualClock, SystemClock};
+pub use history::{History, HistoryEntry, MAX_HISTORY};
+pub use session::{
+    BreakOffer, BreakSession, FinishTracker, ReviewDialog, ReviewStage, LONG_BREAK_AFTER,
+    LONG_BREAK_CHOICES, SHORT_BREAK_MINUTES,
+};
+pub use settings::{Language, Settings, Theme};
+pub use timer::{is_valid_minutes, TimerState, DEFAULT_MINUTES, DURATIONS};
