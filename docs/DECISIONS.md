@@ -241,9 +241,10 @@ strategi B diaktifkan.
   veil-nya naik satu tingkat seperti di mock.
 - **Mock dipakai penuh untuk tampilan.** Padding 10 px, title bar 40 px dengan
   tiga titik seret, header kolom huruf kapital, chip 24 px, jarak kotak 7 px,
-  dan padding kotak 5 px mengikuti `docs/mock/index.html`. Rotasi kotak ±0.25°
-  tidak ditiru karena membuat teks kurang tajam di DPI pecahan; warna, ukuran,
-  dan susunannya tetap sama.
+  dan padding kotak 5 px mengikuti `docs/mock/index.html`. Delapan baris berbagi
+  sisa tinggi jendela seperti `1fr` di mock, jadi tidak ada ruang kosong di
+  bawah papan pada 420×640. Rotasi kotak ±0.25° tidak ditiru karena membuat
+  teks kurang tajam di DPI pecahan; warna, ukuran, dan susunannya tetap sama.
 - **Bantuan / Filosofi / Kredit adalah modal di dalam jendela utama**, bukan
   jendela kedua. Tiga tab, bisa digulir, dan bisa ditutup dengan tombol × atau
   Escape. Tidak ada permintaan jaringan; tautan repositori hanya hyperlink.
