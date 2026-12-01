@@ -1,4 +1,6 @@
-use egui::{Align, Color32, CornerRadius, Layout, Margin, RichText, Stroke, Vec2};
+use egui::{
+    pos2, Align, Align2, Color32, CornerRadius, FontId, Layout, Margin, RichText, Stroke, Vec2,
+};
 use pungkas_core::{
     BackgroundStyle, Board, CompletedTask, Quadrant, DURATIONS, MAX_TITLE_CHARS, SLOT_COUNT,
 };
@@ -23,16 +25,67 @@ pub struct BoardResponse {
     /// The user pressed ✓ on a slot that was still running or idle. The app
     /// should record the task and offer the 5-second undo.
     pub completed: Option<CompletedSlot>,
-    /// The user pressed ▶ on another slot while a timer runs. The app should
-    /// ask for confirmation before switching.
+    /// The user pressed ▶ on another slot while a timer runs.
     pub switch_request: Option<usize>,
-    pub break_action: BreakAction,
-    pub dnd_action: DndAction,
     pub theme_toggle: bool,
     pub background_toggle: bool,
     pub help_request: bool,
     pub history_request: bool,
+    pub settings_request: bool,
+    pub hide_request: bool,
+    pub dnd_action: DndAction,
+    pub break_action: BreakAction,
 }
+
+/// Fixed widths for the slot columns, shared by the header and every row.
+#[derive(Debug, Clone, Copy)]
+struct RowMetrics {
+    title: f32,
+    timer: f32,
+    prio: f32,
+    done: f32,
+}
+
+impl RowMetrics {
+    const GAP: f32 = 5.0;
+    const TIMER: f32 = 68.0;
+    const PRIO: f32 = 24.0;
+    const DONE: f32 = 30.0;
+
+    fn for_width(content_width: f32) -> Self {
+        let fixed = Self::TIMER + Self::PRIO + Self::DONE + Self::GAP * 3.0;
+        Self {
+            title: (content_width - fixed).max(64.0),
+            timer: Self::TIMER,
+            prio: Self::PRIO,
+            done: Self::DONE,
+        }
+    }
+
+    fn total(&self) -> f32 {
+        self.title + self.timer + self.prio + self.done + Self::GAP * 3.0
+    }
+}
+
+/// The mock keeps the whole widget inset from the window edge.
+const PAD_X: f32 = 10.0;
+const PAD_BOTTOM: f32 = 10.0;
+/// Title bar height, matching the mock.
+const TITLE_HEIGHT: f32 = 40.0;
+/// Square header chip size and the gap between chips.
+const CHIP: f32 = 24.0;
+const LANG_CHIP: f32 = 30.0;
+const CHIP_GAP: f32 = 3.0;
+/// Gap between quadrants.
+const QUADRANT_GAP: f32 = 7.0;
+/// Gap between the two rows inside a quadrant.
+const ROW_GAP: f32 = 4.0;
+/// Distance from the board edge to a slot row's content: the quadrant frame's
+/// margin plus the slot frame's own margin.
+const LABEL_INDENT: f32 = 8.0;
+/// Width reserved for both slot frame margins, with a little slack so the
+/// finish button never clips.
+const ROW_INSET: f32 = 18.0;
 
 /// Draw the whole board inside the provided root `Ui`.
 #[allow(clippy::too_many_arguments)]
@@ -44,258 +97,430 @@ pub fn show(
     background: BackgroundStyle,
     dnd_view: Option<DndView>,
     break_view: Option<BreakView>,
+    icon: Option<&egui::TextureHandle>,
+) -> BoardResponse {
+    let dark = ui.visuals().dark_mode;
+    theme::paint_background(ui.painter(), ui.max_rect(), dark, background);
+
+    // The mock has a 10 px side padding and 10 px at the bottom. eframe hands
+    // us a Ui without any margin, so inset the content explicitly while the
+    // artwork stays full-bleed behind it.
+    let inner = egui::Rect::from_min_max(
+        ui.max_rect().min + Vec2::new(PAD_X, 0.0),
+        ui.max_rect().max - Vec2::new(PAD_X, PAD_BOTTOM),
+    );
+    ui.scope_builder(
+        egui::UiBuilder::new()
+            .max_rect(inner)
+            .layout(Layout::top_down(Align::Min)),
+        |ui| {
+            show_content(
+                ui,
+                board,
+                lang,
+                now_unix_ms,
+                background,
+                dnd_view,
+                break_view,
+                icon,
+            )
+        },
+    )
+    .inner
+}
+
+#[allow(clippy::too_many_arguments)]
+fn show_content(
+    ui: &mut egui::Ui,
+    board: &mut Board,
+    lang: &mut Lang,
+    now_unix_ms: i64,
+    background: BackgroundStyle,
+    dnd_view: Option<DndView>,
+    break_view: Option<BreakView>,
+    icon: Option<&egui::TextureHandle>,
 ) -> BoardResponse {
     let dark = ui.visuals().dark_mode;
     let strings = lang.strings();
     let mut response = BoardResponse::default();
 
-    theme::paint_background(ui.painter(), ui.max_rect(), dark, background);
-    ui.add_space(4.0);
+    titlebar(ui, strings, lang, dark, background, icon, &mut response);
 
     ui.horizontal(|ui| {
-        ui.label(
-            RichText::new(strings.app_name)
-                .size(17.0)
-                .strong()
-                .color(theme::ink(dark)),
+        ui.add_space(4.0);
+        ui.add(
+            egui::Label::new(
+                RichText::new(strings.board_sub)
+                    .size(13.0)
+                    .color(theme::muted(dark)),
+            )
+            .truncate(),
         );
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            if ui.small_button("?").on_hover_text(strings.help).clicked() {
-                response.help_request = true;
-            }
-
-            if history_button(ui, dark, strings.history).clicked() {
-                response.history_request = true;
-            }
-
-            let theme_hint = if dark {
-                strings.theme_light
-            } else {
-                strings.theme_dark
-            };
-            if theme_button(ui, dark, theme_hint).clicked() {
-                response.theme_toggle = true;
-            }
-
-            let (bg_short, bg_hint) = match background {
-                BackgroundStyle::Desk => (strings.bg_desk_short, strings.bg_arc),
-                BackgroundStyle::Arc => (strings.bg_arc_short, strings.bg_desk),
-            };
-            if ui.small_button(bg_short).on_hover_text(bg_hint).clicked() {
-                response.background_toggle = true;
-            }
-
-            if ui
-                .small_button(lang.button_label())
-                .on_hover_text(strings.language)
-                .clicked()
-            {
-                *lang = lang.toggle();
-            }
-        });
     });
-
-    ui.add_space(4.0);
+    ui.add_space(7.0);
 
     if let Some(view) = dnd_view {
         response.dnd_action = session_view::dnd_banner(ui, strings, dark, view);
-        ui.add_space(4.0);
+        ui.add_space(7.0);
     }
 
     if let Some(view) = break_view {
         response.break_action = session_view::break_banner(ui, strings, dark, view);
-        ui.add_space(4.0);
+        ui.add_space(7.0);
     }
 
-    let gap = 8.0;
-    let available = ui.available_height();
-    let available = if available.is_finite() && available > 0.0 {
-        available
-    } else {
-        520.0
-    };
-    let segment_height = ((available - gap * 3.0) / 4.0).max(84.0);
+    // The board scrolls when the window is shorter than the eight slots need.
+    // Each slot keeps a compact fixed height, so all four categories render
+    // instead of the first one taking all the room and clipping the rest.
+    egui::ScrollArea::vertical()
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            let content_width = ui.available_width();
+            let metrics = RowMetrics::for_width(content_width - ROW_INSET);
+            column_header(ui, &metrics, strings, dark);
+            ui.add_space(4.0);
 
-    for quadrant_index in 0..4 {
-        let quadrant = Quadrant::from_slot(quadrant_index * 2);
-        let color = theme::quadrant(quadrant, dark);
-        let accent = theme::quadrant_accent(quadrant, dark);
-        let border = Color32::from_rgba_unmultiplied(accent.r(), accent.g(), accent.b(), 70);
-        egui::Frame::new()
-            .fill(color)
-            .stroke(Stroke::new(1.0, border))
-            .corner_radius(CornerRadius::same(4))
-            .inner_margin(Margin::symmetric(6, 6))
-            .show(ui, |ui| {
-                ui.set_min_height((segment_height - 12.0).max(64.0));
-                ui.horizontal_top(|ui| {
-                    let label_height = ui.available_height();
-                    vertical_label(
-                        ui,
-                        strings.categories[quadrant_index],
-                        theme::ink(dark),
-                        label_height,
-                        quadrant,
-                        dark,
-                    )
-                    .on_hover_text(strings.category_details[quadrant_index]);
-                    ui.add_space(2.0);
-                    ui.vertical(|ui| {
-                        for row_index in 0..2 {
-                            slot_row(
-                                ui,
-                                board,
-                                quadrant_index * 2 + row_index,
-                                now_unix_ms,
-                                strings,
-                                dark,
-                                quadrant,
-                                &mut response,
-                            );
-                        }
+            for quadrant_index in 0..4 {
+                let quadrant = Quadrant::from_slot(quadrant_index * 2);
+                let color = theme::quadrant(quadrant, dark);
+                let accent = theme::quadrant_accent(quadrant, dark);
+                let border =
+                    Color32::from_rgba_unmultiplied(accent.r(), accent.g(), accent.b(), 70);
+                egui::Frame::new()
+                    .fill(color)
+                    .stroke(Stroke::new(1.0, border))
+                    .corner_radius(CornerRadius::same(4))
+                    .inner_margin(Margin::same(5))
+                    .show(ui, |ui| {
+                        ui.spacing_mut().item_spacing.y = ROW_GAP;
+                        category_header(ui, strings.categories[quadrant_index], quadrant, dark)
+                            .on_hover_text(strings.category_details[quadrant_index]);
+                        ui.vertical(|ui| {
+                            ui.spacing_mut().item_spacing.y = ROW_GAP;
+                            for row_index in 0..2 {
+                                slot_row(
+                                    ui,
+                                    board,
+                                    quadrant_index * 2 + row_index,
+                                    now_unix_ms,
+                                    strings,
+                                    dark,
+                                    quadrant,
+                                    &metrics,
+                                    &mut response,
+                                );
+                            }
+                        });
                     });
-                });
-            });
-        if quadrant_index < 3 {
-            ui.add_space(gap);
-        }
-    }
+                if quadrant_index < 3 {
+                    ui.add_space(QUADRANT_GAP);
+                }
+            }
+        });
 
     response
 }
 
-/// Category label, drawn bottom-to-top along the left edge of a sticky note.
-///
-/// It is one widget with one accessible name, so screen readers and UI tests
-/// see "Lakukan sekarang" instead of a pile of single letters.
-/// A small drawn light/dark toggle.
-///
-/// The bundled egui font has no sun or moon glyph, and a missing glyph would
-/// render as tofu. The icon is painted with shapes instead, so it looks the
-/// same on every Windows install.
-fn theme_button(ui: &mut egui::Ui, dark: bool, hint: &str) -> egui::Response {
-    let (rect, response) = ui.allocate_exact_size(Vec2::new(26.0, 22.0), egui::Sense::click());
-    let bg = theme::background(dark);
-    let edge = if response.hovered() {
-        theme::quadrant_accent(Quadrant::Q2, dark)
+/// Title bar: drag dots, app icon, brand, tagline, then the action chips.
+fn titlebar(
+    ui: &mut egui::Ui,
+    strings: &Strings,
+    lang: &mut Lang,
+    dark: bool,
+    background: BackgroundStyle,
+    icon: Option<&egui::TextureHandle>,
+    response: &mut BoardResponse,
+) {
+    let width = ui.available_width();
+    ui.allocate_ui_with_layout(
+        Vec2::new(width, TITLE_HEIGHT),
+        Layout::left_to_right(Align::Center),
+        |ui| {
+            ui.spacing_mut().item_spacing.x = 4.0;
+
+            if drag_dots(ui, dark).drag_started() {
+                ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
+            }
+
+            if let Some(texture) = icon {
+                ui.add(egui::Image::new((texture.id(), Vec2::splat(22.0))));
+            }
+
+            let brand = ui.add(
+                egui::Label::new(
+                    RichText::new(strings.app_name)
+                        .size(18.0)
+                        .strong()
+                        .color(theme::ink(dark)),
+                )
+                .sense(egui::Sense::drag()),
+            );
+            if brand.drag_started() {
+                ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
+            }
+
+            // Keep room for the chips, then let the tagline take what is left
+            // and ellipsize instead of pushing the buttons off the window.
+            let chips = CHIP * 6.0 + LANG_CHIP + CHIP_GAP * 6.0;
+            let tagline_width = (ui.available_width() - chips - 4.0).max(0.0);
+            if tagline_width > 28.0 {
+                let tagline = ui.add_sized(
+                    Vec2::new(tagline_width, 18.0),
+                    egui::Label::new(
+                        RichText::new(strings.tagline)
+                            .size(13.0)
+                            .color(theme::muted(dark)),
+                    )
+                    .truncate()
+                    .sense(egui::Sense::drag()),
+                );
+                if tagline.drag_started() {
+                    ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
+                }
+            }
+
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                ui.spacing_mut().item_spacing.x = CHIP_GAP;
+
+                if text_chip(ui, dark, "×", strings.close, CHIP, 15.0).clicked() {
+                    response.hide_request = true;
+                }
+                if settings_chip(ui, dark, strings.settings).clicked() {
+                    response.settings_request = true;
+                }
+                if text_chip(ui, dark, "?", strings.help, CHIP, 13.0).clicked() {
+                    response.help_request = true;
+                }
+                if history_chip(ui, dark, strings.history).clicked() {
+                    response.history_request = true;
+                }
+                if text_chip(
+                    ui,
+                    dark,
+                    lang.button_label(),
+                    strings.language,
+                    LANG_CHIP,
+                    11.0,
+                )
+                .clicked()
+                {
+                    *lang = lang.toggle();
+                }
+
+                let (bg_short, bg_hint) = match background {
+                    BackgroundStyle::Desk => (strings.bg_desk_short, strings.bg_arc),
+                    BackgroundStyle::Arc => (strings.bg_arc_short, strings.bg_desk),
+                };
+                if text_chip(ui, dark, bg_short, bg_hint, CHIP, 13.0).clicked() {
+                    response.background_toggle = true;
+                }
+
+                let theme_hint = if dark {
+                    strings.theme_light
+                } else {
+                    strings.theme_dark
+                };
+                if theme_chip(ui, dark, theme_hint).clicked() {
+                    response.theme_toggle = true;
+                }
+            });
+        },
+    );
+}
+
+/// Column labels above the board. They line up with the slot rows and name the
+/// task field, the timer dropdown and start key, the priority arrows, and the
+/// finish button.
+fn column_header(ui: &mut egui::Ui, metrics: &RowMetrics, strings: &Strings, dark: bool) {
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = RowMetrics::GAP;
+        ui.add_space(LABEL_INDENT);
+        header_cell(ui, metrics.title, strings.task, dark);
+        header_cell(ui, metrics.timer, strings.timer, dark);
+        header_cell(ui, metrics.prio, strings.priority, dark);
+        header_cell(ui, metrics.done, strings.status, dark);
+    });
+}
+
+fn header_cell(ui: &mut egui::Ui, width: f32, text: &str, dark: bool) -> egui::Response {
+    let (rect, response) = ui.allocate_exact_size(Vec2::new(width, 14.0), egui::Sense::hover());
+    if rect.is_positive() {
+        ui.painter().text(
+            rect.center(),
+            Align2::CENTER_CENTER,
+            text.to_uppercase(),
+            FontId::proportional(10.5),
+            theme::muted(dark),
+        );
+    }
+    // Announce the original case; only the painted label is upper case.
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, text));
+    response
+}
+
+/// Horizontal category title above a quadrant. Reading it does not require
+/// tilting the head; a short accent bar carries the quadrant colour.
+fn category_header(
+    ui: &mut egui::Ui,
+    text: &str,
+    quadrant: Quadrant,
+    dark: bool,
+) -> egui::Response {
+    let accent = theme::quadrant_accent(quadrant, dark);
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 5.0;
+        let (bar, _) = ui.allocate_exact_size(Vec2::new(3.0, 11.0), egui::Sense::hover());
+        ui.painter().rect_filled(bar, CornerRadius::same(2), accent);
+        ui.add(
+            egui::Label::new(
+                RichText::new(text)
+                    .size(11.0)
+                    .strong()
+                    .color(theme::ink(dark)),
+            )
+            .sense(egui::Sense::hover()),
+        )
+    })
+    .inner
+}
+
+/// Three drag dots, like the mock title bar.
+fn drag_dots(ui: &mut egui::Ui, dark: bool) -> egui::Response {
+    let (rect, response) = ui.allocate_exact_size(Vec2::new(21.0, 22.0), egui::Sense::drag());
+    let centre = rect.center();
+    for offset in [-8.0_f32, 0.0, 8.0] {
+        ui.painter()
+            .circle_filled(centre + Vec2::new(offset, 0.0), 2.5, theme::edge(dark));
+    }
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, "Drag window"));
+    response
+}
+
+/// Paints the chip shell and reports whether the pointer is over it.
+fn chip_shell(ui: &mut egui::Ui, dark: bool, size: Vec2) -> (egui::Rect, egui::Response, bool) {
+    let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click());
+    let hovered = response.hovered();
+    let fill = if hovered {
+        theme::ink(dark)
     } else {
-        theme::edge(dark)
+        Color32::TRANSPARENT
     };
     let painter = ui.painter();
-    painter.rect_filled(rect, CornerRadius::same(5), bg);
+    painter.rect_filled(rect, CornerRadius::same(5), fill);
     painter.rect_stroke(
         rect,
         CornerRadius::same(5),
-        Stroke::new(1.0, edge),
+        Stroke::new(1.5, theme::edge(dark)),
         egui::StrokeKind::Inside,
     );
+    (rect, response, hovered)
+}
 
-    let center = rect.center();
-    let ink = theme::ink(dark);
+fn text_chip(
+    ui: &mut egui::Ui,
+    dark: bool,
+    label: &str,
+    hint: &str,
+    width: f32,
+    size: f32,
+) -> egui::Response {
+    let (rect, response, hovered) = chip_shell(ui, dark, Vec2::new(width, CHIP));
+    let fg = if hovered {
+        theme::background(dark)
+    } else {
+        theme::ink(dark)
+    };
+    ui.painter().text(
+        rect.center(),
+        Align2::CENTER_CENTER,
+        label,
+        FontId::proportional(size),
+        fg,
+    );
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+    response.on_hover_text(hint)
+}
+
+/// Theme chip: a moon in light mode, a sun in dark mode.
+fn theme_chip(ui: &mut egui::Ui, dark: bool, hint: &str) -> egui::Response {
+    let (rect, response, hovered) = chip_shell(ui, dark, Vec2::splat(CHIP));
+    let fg = if hovered {
+        theme::background(dark)
+    } else {
+        theme::ink(dark)
+    };
+    let bite = if hovered {
+        theme::ink(dark)
+    } else {
+        theme::background(dark)
+    };
+    let centre = rect.center();
+    let painter = ui.painter();
     if dark {
         // Sun: circle and eight rays, the target when the UI is dark.
-        painter.circle_stroke(center, 4.0, Stroke::new(1.4, ink));
+        painter.circle_stroke(centre, 3.6, Stroke::new(1.3, fg));
         for step in 0..8 {
             let angle = step as f32 * std::f32::consts::TAU / 8.0;
             let dir = Vec2::new(angle.cos(), angle.sin());
             painter.line_segment(
-                [center + dir * 6.2, center + dir * 8.2],
-                Stroke::new(1.4, ink),
+                [centre + dir * 5.2, centre + dir * 7.0],
+                Stroke::new(1.3, fg),
             );
         }
     } else {
-        // Moon: an ink disc with a bite taken out of it. The bite is painted
-        // with the opaque button fill, so it blends with the chip.
-        painter.circle_filled(center, 5.6, ink);
-        painter.circle_filled(center + Vec2::new(2.6, -1.8), 5.0, bg);
+        // Moon: an ink disc with a bite taken out of it.
+        painter.circle_filled(centre, 5.0, fg);
+        painter.circle_filled(centre + Vec2::new(2.4, -1.7), 4.4, bite);
     }
-
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, hint));
     response.on_hover_text(hint)
 }
 
-/// A small drawn history chip: a clock face.
-fn history_button(ui: &mut egui::Ui, dark: bool, hint: &str) -> egui::Response {
-    let (rect, response) = ui.allocate_exact_size(Vec2::new(26.0, 22.0), egui::Sense::click());
-    let bg = theme::background(dark);
-    let edge = if response.hovered() {
-        theme::quadrant_accent(Quadrant::Q3, dark)
+/// History chip: a small clock face.
+fn history_chip(ui: &mut egui::Ui, dark: bool, hint: &str) -> egui::Response {
+    let (rect, response, hovered) = chip_shell(ui, dark, Vec2::splat(CHIP));
+    let fg = if hovered {
+        theme::background(dark)
     } else {
-        theme::edge(dark)
+        theme::ink(dark)
     };
-    let painter = ui.painter();
-    painter.rect_filled(rect, CornerRadius::same(5), bg);
-    painter.rect_stroke(
-        rect,
-        CornerRadius::same(5),
-        Stroke::new(1.0, edge),
-        egui::StrokeKind::Inside,
-    );
-
     let centre = rect.center();
-    let ink = theme::ink(dark);
-    painter.circle_stroke(centre, 5.4, Stroke::new(1.4, ink));
+    let painter = ui.painter();
+    painter.circle_stroke(centre, 5.2, Stroke::new(1.3, fg));
     painter.line_segment(
-        [centre, centre + Vec2::new(0.0, -3.6)],
-        Stroke::new(1.4, ink),
+        [centre, centre + Vec2::new(0.0, -3.0)],
+        Stroke::new(1.3, fg),
     );
-    painter.line_segment(
-        [centre, centre + Vec2::new(2.8, 1.4)],
-        Stroke::new(1.4, ink),
-    );
-
+    painter.line_segment([centre, centre + Vec2::new(2.6, 1.3)], Stroke::new(1.3, fg));
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, hint));
     response.on_hover_text(hint)
 }
 
-fn vertical_label(
-    ui: &mut egui::Ui,
-    text: &str,
-    color: Color32,
-    height: f32,
-    quadrant: Quadrant,
-    dark: bool,
-) -> egui::Response {
-    let (rect, response) =
-        ui.allocate_exact_size(Vec2::new(18.0, height.max(24.0)), egui::Sense::hover());
-
-    if rect.is_positive() {
-        ui.painter()
-            .rect_filled(rect, CornerRadius::same(4), theme::label_strip(dark));
-        let bar = egui::Rect::from_min_size(rect.min, Vec2::new(3.0, rect.height()));
-        ui.painter().rect_filled(
-            bar,
-            CornerRadius::same(2),
-            theme::quadrant_accent(quadrant, dark),
+/// Settings chip: three sliders.
+fn settings_chip(ui: &mut egui::Ui, dark: bool, hint: &str) -> egui::Response {
+    let (rect, response, hovered) = chip_shell(ui, dark, Vec2::splat(CHIP));
+    let fg = if hovered {
+        theme::background(dark)
+    } else {
+        theme::ink(dark)
+    };
+    let centre = rect.center();
+    let painter = ui.painter();
+    for (dy, knob) in [(-4.0_f32, 1.8_f32), (0.0, -1.8), (4.0, 0.9)] {
+        let y = centre.y + dy;
+        painter.line_segment(
+            [pos2(centre.x - 5.0, y), pos2(centre.x + 5.0, y)],
+            Stroke::new(1.2, fg),
+        );
+        painter.circle_filled(pos2(centre.x + knob, y), 1.8, fg);
+        painter.circle_filled(
+            pos2(centre.x + knob, y),
+            0.6,
+            if hovered { fg } else { theme::background(dark) },
         );
     }
-
-    let room = (rect.height() - 4.0).max(8.0);
-    let mut font_size = 11.0_f32;
-    let mut galley = ui.painter().layout_no_wrap(
-        text.to_owned(),
-        egui::FontId::proportional(font_size),
-        color,
-    );
-    if galley.size().x > room {
-        font_size = (font_size * room / galley.size().x).clamp(7.5, 11.0);
-        galley = ui.painter().layout_no_wrap(
-            text.to_owned(),
-            egui::FontId::proportional(font_size),
-            color,
-        );
-    }
-
-    if rect.is_positive() {
-        let angle = -std::f32::consts::FRAC_PI_2;
-        let center_offset = egui::emath::Rot2::from_angle(angle) * galley.rect.center().to_vec2();
-        let shape = egui::epaint::TextShape::new(rect.center() - center_offset, galley, color)
-            .with_angle(angle);
-        ui.painter().add(shape);
-    }
-
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, text));
-    response
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, hint));
+    response.on_hover_text(hint)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -307,6 +532,7 @@ fn slot_row(
     strings: &Strings,
     dark: bool,
     quadrant: Quadrant,
+    metrics: &RowMetrics,
     response: &mut BoardResponse,
 ) {
     let running = board.slots[index].timer.is_running();
@@ -320,125 +546,171 @@ fn slot_row(
         theme::row_veil(dark)
     };
     let stroke = if running {
-        Stroke::new(1.0, accent)
+        Stroke::new(1.5, accent)
     } else {
         Stroke::NONE
     };
 
+    // Reserve the row background so it can still change to the hover veil
+    // once the pointer state is known.
+    let background = ui.painter().add(egui::Shape::Noop);
     let frame = egui::Frame::new()
-        .fill(fill)
         .stroke(stroke)
         .corner_radius(CornerRadius::same(4))
-        .inner_margin(Margin::symmetric(3, 1))
+        .inner_margin(Margin::symmetric(3, 2))
         .show(ui, |ui| {
+            ui.set_width(metrics.total());
             ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 3.0;
+                ui.spacing_mut().item_spacing.x = RowMetrics::GAP;
 
-                ui.add(
+                // Task field: transparent with a single underline, like the mock.
+                let task = ui.add_sized(
+                    Vec2::new(metrics.title, 24.0),
                     egui::TextEdit::singleline(&mut board.slots[index].title)
+                        .frame(egui::Frame::NONE)
+                        .margin(Margin::symmetric(2, 3))
+                        .font(FontId::proportional(14.5))
                         .hint_text(format!("{} {}", strings.task, index + 1))
-                        .char_limit(MAX_TITLE_CHARS)
-                        .desired_width(110.0),
+                        .char_limit(MAX_TITLE_CHARS),
+                );
+                let line = if task.has_focus() {
+                    accent
+                } else {
+                    theme::edge(dark)
+                };
+                ui.painter().line_segment(
+                    [
+                        pos2(task.rect.left(), task.rect.bottom()),
+                        pos2(task.rect.right(), task.rect.bottom()),
+                    ],
+                    Stroke::new(1.5, line),
                 );
 
-                let current_minutes = board.slots[index].focus_minutes;
-                let mut selected_minutes = current_minutes;
-                let combo = egui::ComboBox::from_id_salt(("minutes", index))
-                    .selected_text(format!("{current_minutes}"))
-                    .width(42.0)
-                    .show_ui(ui, |ui| {
-                        for duration in DURATIONS {
-                            ui.selectable_value(
-                                &mut selected_minutes,
-                                duration,
-                                format!("{duration}"),
-                            );
+                // Timer column: duration dropdown above the clock and start key.
+                ui.allocate_ui_with_layout(
+                    Vec2::new(metrics.timer, 41.0),
+                    Layout::top_down(Align::Min),
+                    |ui| {
+                        ui.spacing_mut().item_spacing.y = 2.0;
+
+                        let current_minutes = board.slots[index].focus_minutes;
+                        let mut selected_minutes = current_minutes;
+                        let combo = ui
+                            .scope(|ui| {
+                                let mut style = (**ui.style()).clone();
+                                let widgets = &mut style.visuals.widgets;
+                                widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
+                                widgets.inactive.bg_stroke = Stroke::new(1.5, theme::edge(dark));
+                                widgets.inactive.corner_radius = CornerRadius::same(3);
+                                widgets.inactive.fg_stroke = Stroke::new(1.0, theme::ink(dark));
+                                widgets.hovered.weak_bg_fill = Color32::TRANSPARENT;
+                                widgets.hovered.bg_stroke = Stroke::new(1.5, accent);
+                                widgets.hovered.corner_radius = CornerRadius::same(3);
+                                widgets.hovered.fg_stroke = Stroke::new(1.0, theme::ink(dark));
+                                widgets.active.weak_bg_fill = Color32::TRANSPARENT;
+                                widgets.active.bg_stroke = Stroke::new(1.5, accent);
+                                widgets.active.corner_radius = CornerRadius::same(3);
+                                widgets.active.fg_stroke = Stroke::new(1.0, theme::ink(dark));
+                                style.spacing.button_padding = Vec2::new(2.0, 1.0);
+                                style
+                                    .text_styles
+                                    .insert(egui::TextStyle::Button, FontId::proportional(11.5));
+                                ui.set_style(style);
+                                egui::ComboBox::from_id_salt(("minutes", index))
+                                    .selected_text(
+                                        RichText::new(format!(
+                                            "{} {}",
+                                            current_minutes, strings.minutes
+                                        ))
+                                        .size(11.5),
+                                    )
+                                    .width(metrics.timer)
+                                    .show_ui(ui, |ui| {
+                                        for duration in DURATIONS {
+                                            ui.selectable_value(
+                                                &mut selected_minutes,
+                                                duration,
+                                                format!("{duration} {}", strings.minutes),
+                                            );
+                                        }
+                                    })
+                            })
+                            .inner;
+                        // ComboBox only sets its current value, not a name. Give screen readers
+                        // and the UI test something to announce ("mnt 1").
+                        combo.response.widget_info(|| {
+                            let mut info = egui::WidgetInfo::new(egui::Role::ComboBox);
+                            info.label = Some(format!("{} {}", strings.minutes, index + 1));
+                            info.current_text_value = Some(current_minutes.to_string());
+                            info
+                        });
+                        if selected_minutes != current_minutes {
+                            board.set_minutes(index, selected_minutes);
                         }
-                    });
-                // ComboBox only sets its current value, not a name. Give screen readers
-                // and the UI test something to announce ("mnt 1").
-                combo.response.widget_info(|| {
-                    let mut info = egui::WidgetInfo::new(egui::Role::ComboBox);
-                    info.label = Some(format!("{} {}", strings.minutes, index + 1));
-                    info.current_text_value = Some(current_minutes.to_string());
-                    info
-                });
-                if selected_minutes != current_minutes {
-                    board.set_minutes(index, selected_minutes);
-                }
 
-                let time_text = if finished {
-                    strings.finished.to_owned()
-                } else {
-                    format_time(remaining)
-                };
-                let time_color = if finished {
-                    theme::finished(dark)
-                } else {
-                    theme::ink(dark)
-                };
-                ui.add_sized(
-                    Vec2::new(42.0, 20.0),
-                    egui::Label::new(
-                        RichText::new(time_text)
-                            .monospace()
-                            .size(13.0)
-                            .color(time_color),
-                    ),
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 3.0;
+
+                            let time_text = if finished {
+                                strings.finished.to_owned()
+                            } else {
+                                format_time(remaining)
+                            };
+                            let time_size = if finished { 10.5 } else { 13.0 };
+                            let time_color = if finished {
+                                theme::finished(dark)
+                            } else {
+                                theme::ink(dark)
+                            };
+                            ui.add_sized(
+                                Vec2::new(metrics.timer - 27.0, 21.0),
+                                egui::Label::new(
+                                    RichText::new(time_text)
+                                        .font(FontId::monospace(time_size))
+                                        .strong()
+                                        .color(time_color),
+                                ),
+                            );
+
+                            let play_hint = if running {
+                                strings.pause
+                            } else {
+                                strings.start
+                            };
+                            if go_button(ui, dark, running, accent, play_hint).clicked() {
+                                if board.would_switch(index) {
+                                    // Do not pause the running timer until the user confirms.
+                                    response.switch_request = Some(index);
+                                } else {
+                                    board.toggle(index, now_unix_ms);
+                                }
+                            }
+                        });
+                    },
                 );
 
-                let play_label = if running { "||" } else { ">" };
-                let play_hint = if running {
-                    strings.pause
-                } else {
-                    strings.start
-                };
-                let play = ui
-                    .add_sized(Vec2::new(24.0, 22.0), egui::Button::new(play_label))
-                    .on_hover_text(play_hint);
-                play.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, play_hint));
-                if play.clicked() {
-                    if board.would_switch(index) {
-                        // Do not pause the running timer until the user confirms.
-                        response.switch_request = Some(index);
-                    } else {
-                        board.toggle(index, now_unix_ms);
-                    }
-                }
-
-                ui.vertical(|ui| {
-                    ui.spacing_mut().item_spacing.y = 0.0;
-                    if ui
-                        .add_enabled(
-                            index > 0,
-                            egui::Button::new("^").min_size(Vec2::new(22.0, 16.0)),
-                        )
-                        .on_hover_text(strings.up)
-                        .clicked()
-                    {
-                        board.swap(index, index - 1);
-                    }
-                    if ui
-                        .add_enabled(
-                            index + 1 < SLOT_COUNT,
-                            egui::Button::new("v").min_size(Vec2::new(22.0, 16.0)),
-                        )
-                        .on_hover_text(strings.down)
-                        .clicked()
-                    {
-                        board.swap(index, index + 1);
-                    }
-                });
+                // Priority column: the two arrows swap this slot with a neighbour.
+                ui.allocate_ui_with_layout(
+                    Vec2::new(metrics.prio, 41.0),
+                    Layout::top_down(Align::Min),
+                    |ui| {
+                        ui.spacing_mut().item_spacing.y = 2.0;
+                        if prio_button(ui, dark, true, index > 0, strings.up).clicked() && index > 0
+                        {
+                            board.swap(index, index - 1);
+                        }
+                        if prio_button(ui, dark, false, index + 1 < SLOT_COUNT, strings.down)
+                            .clicked()
+                            && index + 1 < SLOT_COUNT
+                        {
+                            board.swap(index, index + 1);
+                        }
+                    },
+                );
 
                 let can_complete = !board.slots[index].title.is_empty() || running;
-                if ui
-                    .add_enabled(
-                        can_complete,
-                        egui::Button::new(RichText::new("OK").size(11.0))
-                            .min_size(Vec2::new(26.0, 26.0)),
-                    )
-                    .on_hover_text(strings.done)
-                    .clicked()
+                if done_button(ui, dark, quadrant, can_complete, strings.done).clicked()
+                    && can_complete
                 {
                     if finished {
                         // A finished timer must go through the two-step review.
@@ -450,14 +722,170 @@ fn slot_row(
             });
         });
 
-    if frame.response.hovered() && !running {
-        ui.painter().rect_stroke(
-            frame.response.rect,
+    let fill = if frame.response.hovered() && !running {
+        theme::row_hover(dark)
+    } else {
+        fill
+    };
+    ui.painter().set(
+        background,
+        egui::Shape::rect_filled(frame.response.rect, CornerRadius::same(4), fill),
+    );
+}
+
+/// Filled play triangle, or pause bars while the timer runs.
+fn go_button(
+    ui: &mut egui::Ui,
+    dark: bool,
+    running: bool,
+    accent: Color32,
+    hint: &str,
+) -> egui::Response {
+    let (rect, response) = ui.allocate_exact_size(Vec2::new(24.0, 21.0), egui::Sense::click());
+    let painter = ui.painter();
+    painter.rect_filled(rect, CornerRadius::same(3), theme::ink(dark));
+    if running {
+        painter.rect_stroke(
+            rect.expand(1.0),
             CornerRadius::same(4),
-            Stroke::new(1.0, accent),
-            egui::StrokeKind::Inside,
+            Stroke::new(2.0, accent),
+            egui::StrokeKind::Outside,
         );
     }
+    let fg = theme::background(dark);
+    let centre = rect.center();
+    if running {
+        for dx in [-3.5_f32, 1.5] {
+            painter.rect_filled(
+                egui::Rect::from_min_size(pos2(centre.x + dx, centre.y - 4.0), Vec2::new(2.0, 8.0)),
+                CornerRadius::same(0),
+                fg,
+            );
+        }
+    } else {
+        painter.add(egui::Shape::convex_polygon(
+            vec![
+                pos2(centre.x - 3.0, centre.y - 4.5),
+                pos2(centre.x - 3.0, centre.y + 4.5),
+                pos2(centre.x + 4.5, centre.y),
+            ],
+            fg,
+            Stroke::NONE,
+        ));
+    }
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, hint));
+    response.on_hover_text(hint)
+}
+
+/// Small transparent triangle button used for the priority arrows.
+fn prio_button(
+    ui: &mut egui::Ui,
+    dark: bool,
+    up: bool,
+    enabled: bool,
+    hint: &str,
+) -> egui::Response {
+    let (rect, response) = ui.allocate_exact_size(Vec2::new(24.0, 15.0), egui::Sense::click());
+    let hovered = enabled && response.hovered();
+    let fill = if hovered {
+        theme::ink(dark)
+    } else {
+        Color32::TRANSPARENT
+    };
+    let fg = if !enabled {
+        theme::muted(dark)
+    } else if hovered {
+        theme::background(dark)
+    } else {
+        theme::ink(dark)
+    };
+    let painter = ui.painter();
+    painter.rect_filled(rect, CornerRadius::same(3), fill);
+    painter.rect_stroke(
+        rect,
+        CornerRadius::same(3),
+        Stroke::new(1.5, theme::edge(dark)),
+        egui::StrokeKind::Inside,
+    );
+    let centre = rect.center();
+    let points = if up {
+        vec![
+            pos2(centre.x, centre.y - 3.2),
+            pos2(centre.x - 4.0, centre.y + 2.6),
+            pos2(centre.x + 4.0, centre.y + 2.6),
+        ]
+    } else {
+        vec![
+            pos2(centre.x, centre.y + 3.2),
+            pos2(centre.x - 4.0, centre.y - 2.6),
+            pos2(centre.x + 4.0, centre.y - 2.6),
+        ]
+    };
+    painter.add(egui::Shape::convex_polygon(points, fg, Stroke::NONE));
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, hint));
+    if enabled {
+        response.on_hover_text(hint)
+    } else {
+        response
+    }
+}
+
+/// Round finish button with a drawn check mark. The mock uses ✓; drawing it
+/// keeps the mark crisp even when the bundled font has no check glyph.
+fn done_button(
+    ui: &mut egui::Ui,
+    dark: bool,
+    quadrant: Quadrant,
+    enabled: bool,
+    hint: &str,
+) -> egui::Response {
+    let (rect, response) =
+        ui.allocate_exact_size(Vec2::splat(metrics_done()), egui::Sense::click());
+    let accent = theme::quadrant_accent(quadrant, dark);
+    let hovered = enabled && response.hovered();
+    let ring = if enabled { accent } else { theme::edge(dark) };
+    let fill = if hovered {
+        accent
+    } else {
+        Color32::TRANSPARENT
+    };
+    let ink = if hovered {
+        theme::background(dark)
+    } else if enabled {
+        accent
+    } else {
+        theme::muted(dark)
+    };
+
+    let centre = rect.center();
+    let painter = ui.painter();
+    painter.circle_filled(centre, 14.0, fill);
+    painter.circle_stroke(centre, 14.0, Stroke::new(2.0, ring));
+    painter.line_segment(
+        [
+            pos2(centre.x - 4.6, centre.y + 0.2),
+            pos2(centre.x - 1.4, centre.y + 3.4),
+        ],
+        Stroke::new(2.0, ink),
+    );
+    painter.line_segment(
+        [
+            pos2(centre.x - 1.4, centre.y + 3.4),
+            pos2(centre.x + 5.0, centre.y - 3.8),
+        ],
+        Stroke::new(2.0, ink),
+    );
+
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, hint));
+    if enabled {
+        response.on_hover_text(hint)
+    } else {
+        response
+    }
+}
+
+fn metrics_done() -> f32 {
+    RowMetrics::DONE
 }
 
 fn format_time(seconds: u32) -> String {
@@ -482,13 +910,20 @@ mod tests {
                 BackgroundStyle::Desk,
                 None,
                 None,
+                None,
             );
         });
         harness.run();
 
         let _ = harness.get_by_label("Pungkas");
-        let _ = harness.get_by_label("Lakukan sekarang");
-        let _ = harness.get_by_label("Hapus / tunda");
+        for category in [
+            "Lakukan sekarang",
+            "Jadwalkan",
+            "Delegasikan",
+            "Hapus / tunda",
+        ] {
+            let _ = harness.get_by_label(category);
+        }
     }
 
     #[test]
@@ -505,6 +940,7 @@ mod tests {
                 &mut lang,
                 0,
                 BackgroundStyle::Desk,
+                None,
                 None,
                 None,
             );
@@ -553,6 +989,7 @@ mod tests {
                 BackgroundStyle::Desk,
                 Some(view),
                 None,
+                None,
             );
         });
         harness.run();
@@ -578,6 +1015,7 @@ mod tests {
                 BackgroundStyle::Desk,
                 None,
                 None,
+                None,
             );
             if response.switch_request.is_some() {
                 switch.set(response.switch_request);
@@ -595,5 +1033,127 @@ mod tests {
         assert_eq!(board.borrow().active_slot, Some(0));
         assert!(board.borrow().slots[0].timer.is_running());
         assert!(!board.borrow().slots[1].timer.is_running());
+    }
+
+    #[test]
+    fn header_settings_and_hide_chips_report() {
+        use std::cell::Cell;
+
+        let mut board = Board::default();
+        let mut lang = Lang::Id;
+        let flags = Cell::new((false, false));
+        let mut harness = Harness::new_ui(|ui| {
+            let response = show(
+                ui,
+                &mut board,
+                &mut lang,
+                0,
+                BackgroundStyle::Desk,
+                None,
+                None,
+                None,
+            );
+            flags.set((
+                flags.get().0 || response.settings_request,
+                flags.get().1 || response.hide_request,
+            ));
+        });
+        harness.run();
+
+        harness.get_by_label("Pengaturan").click();
+        harness.run();
+        assert!(flags.get().0);
+
+        harness.get_by_label("×").click();
+        harness.run();
+        assert!(flags.get().1);
+    }
+
+    #[test]
+    fn every_slot_and_column_header_is_visible() {
+        let mut board = Board::default();
+        let mut lang = Lang::Id;
+        let mut harness = Harness::new_ui(|ui| {
+            let _ = show(
+                ui,
+                &mut board,
+                &mut lang,
+                0,
+                BackgroundStyle::Desk,
+                None,
+                None,
+                None,
+            );
+        });
+        harness.run();
+
+        for header in ["Tugas", "Timer", "Prio", "Status"] {
+            let _ = harness.get_by_label(header);
+        }
+        assert_eq!(harness.get_all_by_label("Mulai").count(), 8);
+        assert_eq!(harness.get_all_by_label("Selesai").count(), 8);
+        assert!(harness.query_by_label("OK").is_none());
+    }
+
+    #[test]
+    fn finish_button_completes_an_idle_task() {
+        use std::cell::{Cell, RefCell};
+
+        let board = RefCell::new(Board::default());
+        board.borrow_mut().slots[0].title = "Tulis catatan".to_owned();
+        let completed = Cell::new(None);
+        let mut lang = Lang::Id;
+        let mut harness = Harness::new_ui(|ui| {
+            let response = show(
+                ui,
+                &mut board.borrow_mut(),
+                &mut lang,
+                0,
+                BackgroundStyle::Desk,
+                None,
+                None,
+                None,
+            );
+            if let Some(done) = response.completed {
+                completed.set(Some(done.slot));
+            }
+        });
+        harness.run();
+
+        harness
+            .get_all_by_label("Selesai")
+            .next()
+            .expect("a finish button")
+            .click();
+        harness.run();
+
+        assert_eq!(completed.get(), Some(0));
+        assert!(board.borrow().slots[0].title.is_empty());
+    }
+
+    #[test]
+    fn english_header_uses_finish() {
+        let mut board = Board::default();
+        let mut lang = Lang::En;
+        let mut harness = Harness::new_ui(|ui| {
+            let _ = show(
+                ui,
+                &mut board,
+                &mut lang,
+                0,
+                BackgroundStyle::Desk,
+                None,
+                None,
+                None,
+            );
+        });
+        harness.run();
+
+        let _ = harness.get_by_label("Task");
+        let _ = harness.get_by_label("Timer");
+        let _ = harness.get_by_label("Prio");
+        let _ = harness.get_by_label("Status");
+        assert_eq!(harness.get_all_by_label("Finish").count(), 8);
+        assert!(harness.query_by_label("OK").is_none());
     }
 }

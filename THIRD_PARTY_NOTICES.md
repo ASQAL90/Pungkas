@@ -13,12 +13,18 @@ langsung; pohon lengkap ada di `Cargo.lock`.
 | serde_json | 1.0.154 | MIT OR Apache-2.0 |
 | chrono | 0.4.45 | MIT OR Apache-2.0 |
 | thiserror | 2.0.21 | MIT OR Apache-2.0 |
+| tray-icon | 0.27.0 | MIT OR Apache-2.0 |
+| muda (transitif) | 0.22.0 | MIT OR Apache-2.0 |
+| windows | 0.62.2 | MIT OR Apache-2.0 |
+| windows-core | 0.62.2 | MIT OR Apache-2.0 |
 
 egui, eframe, epaint, ecolor, dan emath adalah proyek Emil Ernerfeldt dan
 kontributor. Serde adalah proyek David Tolnay dan kontributor. Chrono adalah
 proyek chronotope. thiserror adalah proyek David Tolnay dan kontributor.
+tray-icon dan muda adalah proyek Tauri Programme. windows dan windows-core
+adalah proyek Microsoft.
 
 Teks lisensi lengkap tersedia di repositori masing-masing pustaka. Saat rilis,
 salinan teks lisensi yang dipakai akan disertakan bersama binary.
 
-Lisensi Pungkas sendiri: MIT, lihat [LICENSE](../LICENSE).
+Lisensi Pungkas sendiri: MIT, lihat [LICENSE](LICENSE).

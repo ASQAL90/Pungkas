@@ -25,14 +25,29 @@ fn main() {
     let resource_arg = resource.to_string_lossy().into_owned();
     let script = "assets/pungkas.rc";
 
+    let arch = std::env::var("CARGO_CFG_TARGET_ARCH").unwrap_or_default();
     let compiled = if is_gnu {
-        run(
-            "x86_64-w64-mingw32-windres",
-            &["-O", "coff", "-i", script, "-o", &resource_arg],
-        ) || run(
-            "windres",
-            &["-O", "coff", "-i", script, "-o", &resource_arg],
-        )
+        let prefixed = if arch == "x86" {
+            "i686-w64-mingw32-windres"
+        } else {
+            "x86_64-w64-mingw32-windres"
+        };
+        // The target flag matters when only the unprefixed windres exists.
+        let fallback: &[&str] = if arch == "x86" {
+            &[
+                "--target=pe-i386",
+                "-O",
+                "coff",
+                "-i",
+                script,
+                "-o",
+                &resource_arg,
+            ]
+        } else {
+            &["-O", "coff", "-i", script, "-o", &resource_arg]
+        };
+        run(prefixed, &["-O", "coff", "-i", script, "-o", &resource_arg])
+            || run("windres", fallback)
     } else {
         run("llvm-rc", &["/fo", &resource_arg, script])
             || run("rc.exe", &["/fo", &resource_arg, script])

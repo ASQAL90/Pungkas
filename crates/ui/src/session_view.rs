@@ -1,6 +1,9 @@
 //! Popups and inline banner for the finish review and breaks.
 
-use egui::{Align, Color32, CornerRadius, Layout, Margin, RichText, Vec2};
+use egui::{
+    pos2, Align, Color32, CornerRadius, FontId, Layout, Margin, Response, RichText, Sense, Stroke,
+    Vec2,
+};
 use pungkas_core::{
     BreakOffer, Quadrant, ReviewDialog, ReviewStage, LONG_BREAK_CHOICES, SHORT_BREAK_MINUTES,
 };
@@ -94,36 +97,45 @@ pub fn dnd_banner(ui: &mut egui::Ui, strings: &Strings, dark: bool, view: DndVie
         DndBanner::Failed => strings.dnd_auto_failed,
     };
 
-    egui::Frame::new()
-        .fill(theme::quadrant(Quadrant::Q3, dark))
-        .corner_radius(CornerRadius::same(4))
-        .inner_margin(Margin::symmetric(8, 6))
+    let frame = egui::Frame::new()
+        .inner_margin(Margin::symmetric(8, 5))
         .show(ui, |ui| {
+            ui.set_width(ui.available_width());
             ui.add(
-                egui::Label::new(RichText::new(message).size(12.0).color(theme::ink(dark))).wrap(),
+                egui::Label::new(RichText::new(message).size(12.5).color(theme::ink(dark))).wrap(),
             );
-            ui.add_space(3.0);
+            ui.add_space(4.0);
             ui.horizontal(|ui| {
-                let mut automatic = view.automatic;
-                if ui
-                    .checkbox(&mut automatic, strings.dnd_auto)
-                    .on_hover_text(strings.dnd_auto_hint)
-                    .changed()
-                {
-                    action = DndAction::ToggleAutomatic;
-                }
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                ui.scope(|ui| {
+                    let mut style = (**ui.style()).clone();
+                    style.spacing.icon_width = 14.0;
+                    style.spacing.icon_width_inner = 8.0;
+                    style.spacing.icon_spacing = 5.0;
+                    style.spacing.item_spacing.x = 6.0;
+                    ui.set_style(style);
+
+                    let mut automatic = view.automatic;
                     if ui
-                        .small_button(strings.open_settings)
-                        .on_hover_text(strings.dnd_shortcut_hint)
-                        .clicked()
+                        .checkbox(&mut automatic, strings.dnd_auto)
+                        .on_hover_text(strings.dnd_auto_hint)
+                        .changed()
                     {
-                        action = DndAction::OpenSettings;
+                        action = DndAction::ToggleAutomatic;
                     }
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if banner_button(ui, dark, strings.open_settings, false)
+                            .on_hover_text(strings.dnd_shortcut_hint)
+                            .clicked()
+                        {
+                            action = DndAction::OpenSettings;
+                        }
+                    });
                 });
             });
         });
 
+    // The mock outlines the reminder with a dashed ink rule.
+    dashed_border(ui, frame.response.rect, dark);
     action
 }
 
@@ -136,11 +148,17 @@ pub fn break_banner(
 ) -> BreakAction {
     let mut action = BreakAction::None;
 
+    let quadrant = if view.finished {
+        Quadrant::Q3
+    } else {
+        Quadrant::Q2
+    };
     egui::Frame::new()
-        .fill(theme::quadrant(Quadrant::Q2, dark))
-        .corner_radius(CornerRadius::same(4))
+        .fill(theme::quadrant(quadrant, dark))
+        .corner_radius(CornerRadius::same(5))
         .inner_margin(Margin::symmetric(8, 6))
         .show(ui, |ui| {
+            ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 if view.finished {
                     ui.label(
@@ -150,11 +168,11 @@ pub fn break_banner(
                             .color(theme::ink(dark)),
                     );
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if ui.button(strings.close).clicked() {
-                            action = BreakAction::Dismiss;
-                        }
-                        if ui.button(strings.resume_task).clicked() {
+                        if banner_button(ui, dark, strings.resume_task, true).clicked() {
                             action = BreakAction::Resume;
+                        }
+                        if banner_button(ui, dark, strings.close, false).clicked() {
+                            action = BreakAction::Dismiss;
                         }
                     });
                 } else {
@@ -170,7 +188,7 @@ pub fn break_banner(
                         .color(theme::ink(dark)),
                     );
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if ui.button(strings.skip_break).clicked() {
+                        if banner_button(ui, dark, strings.skip_break, false).clicked() {
                             action = BreakAction::Skip;
                         }
                     });
@@ -179,6 +197,67 @@ pub fn break_banner(
         });
 
     action
+}
+
+/// A compact outlined banner button. The solid variant is the primary action.
+fn banner_button(ui: &mut egui::Ui, dark: bool, label: &str, solid: bool) -> Response {
+    let font = FontId::proportional(12.0);
+    let galley = ui
+        .painter()
+        .layout_no_wrap(label.to_owned(), font, theme::ink(dark));
+    let size = Vec2::new(galley.size().x + 16.0, galley.size().y + 4.0);
+    let (rect, response) = ui.allocate_exact_size(size, Sense::click());
+    let hovered = response.hovered();
+
+    let (fill, fg, stroke) = if solid {
+        (theme::ink(dark), theme::background(dark), Stroke::NONE)
+    } else if hovered {
+        (
+            theme::ink(dark),
+            theme::background(dark),
+            Stroke::new(1.5, theme::ink(dark)),
+        )
+    } else {
+        (
+            Color32::TRANSPARENT,
+            theme::ink(dark),
+            Stroke::new(1.5, theme::edge(dark)),
+        )
+    };
+
+    let painter = ui.painter();
+    painter.rect_filled(rect, CornerRadius::same(4), fill);
+    if stroke != Stroke::NONE {
+        painter.rect_stroke(
+            rect,
+            CornerRadius::same(4),
+            stroke,
+            egui::StrokeKind::Inside,
+        );
+    }
+    painter.galley(rect.center() - galley.size() / 2.0, galley, fg);
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+    response
+}
+
+/// Dashed rounded outline used by the DND reminder.
+fn dashed_border(ui: &mut egui::Ui, rect: egui::Rect, dark: bool) {
+    let rect = rect.shrink(0.75);
+    let cut = 4.0;
+    let path = vec![
+        pos2(rect.left() + cut, rect.top()),
+        pos2(rect.right() - cut, rect.top()),
+        pos2(rect.right(), rect.top() + cut),
+        pos2(rect.right(), rect.bottom() - cut),
+        pos2(rect.right() - cut, rect.bottom()),
+        pos2(rect.left() + cut, rect.bottom()),
+        pos2(rect.left(), rect.bottom() - cut),
+        pos2(rect.left(), rect.top() + cut),
+        pos2(rect.left() + cut, rect.top()),
+    ];
+    let stroke = Stroke::new(1.5, theme::ink(dark));
+    ui.painter()
+        .extend(egui::Shape::dashed_line(&path, stroke, 4.0, 3.0));
 }
 
 /// Modal warning that starting another timer interrupts the current focus.

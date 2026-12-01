@@ -8,7 +8,7 @@ mod windows_app {
     use std::sync::Arc;
     use std::time::Duration;
 
-    use eframe::egui::{self, IconData, ViewportBuilder};
+    use eframe::egui::{self, IconData, TextureHandle, ViewportBuilder};
     use pungkas_app::session::Session;
     use pungkas_app::storage::Store;
     use pungkas_core::{
@@ -20,12 +20,17 @@ mod windows_app {
     use pungkas_ui::session_view::{
         self, BreakAction, BreakView, DndAction, DndBanner, DndView, ReviewAction, SwitchAction,
     };
+    use pungkas_ui::settings_view::{self, SettingsAction};
     use pungkas_ui::{board_view, Lang};
+    use tray_icon::menu::{Menu, MenuEvent, MenuItem};
+    use tray_icon::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 
     use crate::windows_dnd::QuietHoursCom;
 
     const ICON_SIZE: u32 = 256;
     const ICON_RGBA: &[u8] = include_bytes!("../assets/icon-256.rgba");
+    const TRAY_SHOW: &str = "pungkas-show";
+    const TRAY_QUIT: &str = "pungkas-quit";
 
     /// Either the manual reminder or the quiet-hours COM controller.
     enum DndBackend {
@@ -45,13 +50,6 @@ mod windows_app {
             match self {
                 Self::Manual(session) => session.end_focus(),
                 Self::Automatic(session) => session.end_focus(),
-            }
-        }
-
-        fn needs_manual_reminder(&self) -> bool {
-            match self {
-                Self::Manual(session) => session.needs_manual_reminder(),
-                Self::Automatic(session) => session.needs_manual_reminder(),
             }
         }
 
@@ -75,10 +73,17 @@ mod windows_app {
         theme_applied: Option<bool>,
         help_tab: Option<HelpTab>,
         history_open: bool,
+        settings_open: bool,
+        icon: Option<TextureHandle>,
+        tray: Option<TrayIcon>,
+        /// True while the window is hidden behind the tray icon.
+        hidden: bool,
+        /// Set when the tray asks to quit, so the native close is not cancelled.
+        quitting: bool,
     }
 
     impl PungkasApp {
-        fn new() -> Self {
+        fn new(cc: &eframe::CreationContext<'_>) -> Self {
             let store = Store::default_location();
             let settings = store.load_settings();
             let pending = store.load_recovery();
@@ -123,6 +128,19 @@ mod windows_app {
             let mut session = Session::default();
             session.load_history(store.load_history());
 
+            // The header needs the icon as a texture. The native window icon is
+            // separate: eframe sets that one from IconData.
+            let icon = {
+                let image = egui::ColorImage::from_rgba_unmultiplied(
+                    [ICON_SIZE as usize, ICON_SIZE as usize],
+                    ICON_RGBA,
+                );
+                Some(
+                    cc.egui_ctx
+                        .load_texture("pungkas-icon", image, egui::TextureOptions::LINEAR),
+                )
+            };
+
             Self {
                 session,
                 lang,
@@ -135,6 +153,62 @@ mod windows_app {
                 theme_applied: None,
                 help_tab: None,
                 history_open: false,
+                settings_open: false,
+                icon,
+                tray: build_tray(),
+                hidden: false,
+                quitting: false,
+            }
+        }
+
+        /// Hide the window when the tray can bring it back, otherwise quit.
+        fn hide_or_exit(&mut self, ctx: &egui::Context) {
+            if self.settings.close_to_tray && self.tray.is_some() {
+                self.hidden = true;
+                ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
+            } else {
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+        }
+
+        /// Poll the tray channels. They are filled by tray-icon while the window
+        /// is hidden too, and eframe keeps painting invisible windows.
+        fn poll_tray(&mut self, ctx: &egui::Context) {
+            let mut show = false;
+            let mut quit = false;
+
+            while let Ok(event) = MenuEvent::receiver().try_recv() {
+                match event.id().as_ref() {
+                    TRAY_SHOW => show = true,
+                    TRAY_QUIT => quit = true,
+                    _ => {}
+                }
+            }
+            while let Ok(event) = TrayIconEvent::receiver().try_recv() {
+                if matches!(
+                    event,
+                    TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    }
+                ) {
+                    show = true;
+                }
+            }
+
+            if show {
+                self.hidden = false;
+                restore_window(ctx);
+            }
+            if quit {
+                self.quitting = true;
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+
+            if self.tray.is_some() {
+                // Keep a slow tick so tray events are consumed while hidden.
+                ctx.request_repaint_after(Duration::from_millis(250));
             }
         }
 
@@ -211,6 +285,34 @@ mod windows_app {
     }
 
     impl eframe::App for PungkasApp {
+        fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+            // Alt + F4 and the taskbar close follow the same rule as the X chip:
+            // hide while the tray can restore the window, otherwise exit. Check
+            // this before the tray can unhide, so a stale close request from the
+            // last visible frame does not hide a just-restored window again.
+            let close_requested = ctx.input(|input| input.viewport().close_requested());
+            if close_requested
+                && !self.hidden
+                && !self.quitting
+                && self.settings.close_to_tray
+                && self.tray.is_some()
+            {
+                self.hidden = true;
+                ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+                ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
+            }
+
+            // Time-based state also advances while the window is hidden, so a
+            // finished timer restores automatic DND and queues its review.
+            let now = SystemClock.now_unix_ms();
+            let day = local_day(now);
+            self.session.poll(now, &day);
+            let focus_running = self.session.board.active_slot.is_some();
+            self.sync_dnd(focus_running);
+
+            self.poll_tray(ctx);
+        }
+
         fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
             let system_dark = ui
                 .ctx()
@@ -234,11 +336,8 @@ mod windows_app {
 
             let now = SystemClock.now_unix_ms();
             let day = local_day(now);
-            self.session.poll(now, &day);
 
             let focus_running = self.session.board.active_slot.is_some();
-            self.sync_dnd(focus_running);
-            let _ = self.dnd.needs_manual_reminder();
 
             let break_view = self
                 .session
@@ -258,6 +357,7 @@ mod windows_app {
                 self.settings.background,
                 dnd_view,
                 break_view,
+                self.icon.as_ref(),
             );
 
             if self.lang != lang_before {
@@ -280,10 +380,20 @@ mod windows_app {
                 let _ = self.store.save_settings(&self.settings);
             }
             if response.help_request {
+                self.settings_open = false;
                 self.help_tab = Some(HelpTab::Help);
             }
             if response.history_request {
+                self.settings_open = false;
                 self.history_open = true;
+            }
+            if response.settings_request {
+                self.help_tab = None;
+                self.history_open = false;
+                self.settings_open = true;
+            }
+            if response.hide_request {
+                self.hide_or_exit(ui.ctx());
             }
 
             if let Some(done) = response.completed {
@@ -369,6 +479,17 @@ mod windows_app {
                 }
             }
 
+            if self.settings_open {
+                match settings_view::show(ui, self.lang, self.settings.close_to_tray) {
+                    SettingsAction::Close => self.settings_open = false,
+                    SettingsAction::SetCloseToTray(value) => {
+                        self.settings.close_to_tray = value;
+                        let _ = self.store.save_settings(&self.settings);
+                    }
+                    SettingsAction::None => {}
+                }
+            }
+
             // The undo chip sits above the board but below any modal.
             self.session.expire_undo(now);
             let pending_undo = self
@@ -434,8 +555,9 @@ mod windows_app {
             viewport: ViewportBuilder::default()
                 .with_title("Pungkas")
                 .with_inner_size([420.0, 640.0])
-                .with_min_inner_size([360.0, 560.0])
+                .with_min_inner_size([380.0, 520.0])
                 .with_icon(Arc::new(icon))
+                .with_resizable(false)
                 .with_decorations(false),
             ..Default::default()
         };
@@ -443,8 +565,67 @@ mod windows_app {
         eframe::run_native(
             "Pungkas",
             options,
-            Box::new(|_cc| Ok(Box::new(PungkasApp::new()))),
+            Box::new(|cc| Ok(Box::new(PungkasApp::new(cc)))),
         )
+    }
+
+    /// Bring the hidden window back to the foreground.
+    fn restore_window(ctx: &egui::Context) {
+        ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+        ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+        ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+        ctx.request_repaint();
+    }
+
+    /// Build the system tray icon and its bilingual menu.
+    ///
+    /// Returns `None` when the platform refuses the icon; the X chip then exits
+    /// instead of hiding, so the app can never become unreachable.
+    fn build_tray() -> Option<TrayIcon> {
+        let icon = tray_icon_data()?;
+
+        let show = MenuItem::with_id(TRAY_SHOW, "Buka Pungkas / Open Pungkas", true, None);
+        let quit = MenuItem::with_id(TRAY_QUIT, "Keluar / Quit", true, None);
+        let menu = Menu::new();
+        menu.append(&show).ok()?;
+        menu.append(&quit).ok()?;
+
+        TrayIconBuilder::new()
+            .with_menu(Box::new(menu))
+            // Left click restores the window; right click opens the menu.
+            .with_menu_on_left_click(false)
+            .with_tooltip("Pungkas")
+            .with_icon(icon)
+            .build()
+            .ok()
+    }
+
+    /// Downscale the 256 px window icon to a crisp 32 px tray icon.
+    fn tray_icon_data() -> Option<tray_icon::Icon> {
+        const SIDE: usize = 32;
+        const SOURCE: usize = ICON_SIZE as usize;
+        const SCALE: usize = SOURCE / SIDE;
+
+        let mut rgba = Vec::with_capacity(SIDE * SIDE * 4);
+        for y in 0..SIDE {
+            for x in 0..SIDE {
+                let mut sums = [0u32; 4];
+                for dy in 0..SCALE {
+                    for dx in 0..SCALE {
+                        let index = (((y * SCALE + dy) * SOURCE) + x * SCALE + dx) * 4;
+                        for (channel, sum) in sums.iter_mut().enumerate() {
+                            *sum += u32::from(ICON_RGBA[index + channel]);
+                        }
+                    }
+                }
+                let count = (SCALE * SCALE) as u32;
+                for sum in sums {
+                    rgba.push((sum / count) as u8);
+                }
+            }
+        }
+
+        tray_icon::Icon::from_rgba(rgba, SIDE as u32, SIDE as u32).ok()
     }
 }
 

@@ -100,21 +100,21 @@ pub fn row_veil(dark: bool) -> Color32 {
     }
 }
 
+/// Veil a row picks up while the pointer is over it.
+pub fn row_hover(dark: bool) -> Color32 {
+    if dark {
+        Color32::from_rgba_unmultiplied(255, 255, 255, 28)
+    } else {
+        Color32::from_rgba_unmultiplied(255, 255, 255, 143)
+    }
+}
+
 /// Stronger veil for the row whose timer is running.
 pub fn row_active(dark: bool) -> Color32 {
     if dark {
         Color32::from_rgba_unmultiplied(255, 255, 255, 36)
     } else {
         Color32::from_rgba_unmultiplied(255, 255, 255, 150)
-    }
-}
-
-/// Strip behind the vertical category label.
-pub fn label_strip(dark: bool) -> Color32 {
-    if dark {
-        Color32::from_rgba_unmultiplied(0, 0, 0, 34)
-    } else {
-        Color32::from_rgba_unmultiplied(255, 255, 255, 78)
     }
 }
 
