@@ -5,24 +5,73 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Pungkas — mock</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<script>
+(function () {
+  var theme = "light", bg = "desk";
+  try {
+    var saved = JSON.parse(localStorage.getItem("pungkas-mock-v1") || "null");
+    if (saved && (saved.theme === "light" || saved.theme === "dark")) theme = saved.theme;
+    else if (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches) theme = "dark";
+    if (saved && (saved.bg === "desk" || saved.bg === "arc")) bg = saved.bg;
+  } catch (e) { /* private mode: use the defaults */ }
+  document.documentElement.setAttribute("data-theme", theme);
+  document.documentElement.setAttribute("data-bg", bg);
+})();
+</script>
 <style>
 :root{
-  --bg:#d9d2c3;--ink:#2b2620;--muted:#6b6254;--edge:rgba(43,38,32,.22);
-  --shadow:rgba(43,38,32,.30);--q1:#ffd9d2;--q2:#fff0a8;--q3:#cfe8ff;--q4:#dcdcd6;
+  --ink:#2b2620;--muted:#6b6254;--edge:rgba(43,38,32,.22);
+  --shadow:rgba(43,38,32,.30);--q1:#ffc2b8;--q2:#ffe08a;--q3:#b9e2ff;--q4:#d8d5ea;
+  --a1:#e0533c;--a2:#c98a00;--a3:#2e86d8;--a4:#7a6bc4;
   --btn:#2b2620;--btnink:#fff7e6;--accent:#b3261e;--panel:#efe9dd;
+  --veil:rgba(255,255,255,.42);--veil-hover:rgba(255,255,255,.56);--veil-active:rgba(255,255,255,.64);
+  --label-strip:rgba(255,255,255,.35);--row-line:rgba(43,38,32,.16);
+  --bg:#f8f1e4;--glow:rgba(255,198,112,.28);--dot:rgba(43,38,32,.06);
+  --arc:transparent;--arc-thin:transparent;--bloom:transparent;
+  --art:
+    radial-gradient(120% 80% at 12% 0%,var(--glow),transparent 68%),
+    linear-gradient(180deg,transparent 0 15.6%,var(--row-line) 15.7% 15.85%,transparent 16%),
+    radial-gradient(circle,var(--dot) 1.1px,transparent 1.3px) 0 0/34px 34px;
 }
-@media (prefers-color-scheme:dark){:root{
-  --bg:#1f1c18;--ink:#f3ead9;--muted:#b3a893;--edge:rgba(243,234,217,.25);
-  --shadow:rgba(0,0,0,.5);--q1:#5a2f2a;--q2:#5a4e1c;--q3:#26435c;--q4:#3a3935;
-  --btn:#f3ead9;--btnink:#1f1c18;--accent:#ff8a80;--panel:#2a2620;
-}}
+:root[data-theme="dark"]{
+  --ink:#f3ead9;--muted:#b3a893;--edge:rgba(243,234,217,.25);
+  --shadow:rgba(0,0,0,.5);--q1:#7a2f38;--q2:#7a5a12;--q3:#1e4e6b;--q4:#403a5c;
+  --a1:#ff8a73;--a2:#ffd166;--a3:#7cc7ff;--a4:#bdb6e8;
+  --btn:#f3ead9;--btnink:#1b1815;--accent:#ff8a80;--panel:#2a2620;
+  --veil:rgba(255,255,255,.07);--veil-hover:rgba(255,255,255,.11);--veil-active:rgba(255,255,255,.15);
+  --label-strip:rgba(0,0,0,.18);--row-line:rgba(243,234,217,.14);
+  --bg:#1b1815;--glow:rgba(190,118,24,.16);--dot:rgba(243,234,217,.05);
+  --arc:transparent;--arc-thin:transparent;--bloom:transparent;
+  --art:
+    radial-gradient(120% 80% at 88% 0%,var(--glow),transparent 68%),
+    linear-gradient(180deg,transparent 0 15.6%,var(--row-line) 15.7% 15.85%,transparent 16%),
+    radial-gradient(circle,var(--dot) 1.1px,transparent 1.3px) 0 0/34px 34px;
+}
+:root[data-theme="light"][data-bg="arc"]{
+  --bg:#f7f3ea;--dot:rgba(43,38,32,.05);
+  --arc:rgba(23,65,143,.12);--arc-thin:rgba(46,134,216,.10);--bloom:rgba(255,176,64,.18);
+  --art:
+    radial-gradient(circle at 116% -16%,transparent 0 53%,var(--arc) 53.5% 63%,transparent 63.5%),
+    radial-gradient(circle at 116% -16%,transparent 0 70%,var(--arc-thin) 70% 70.7%,transparent 71%),
+    radial-gradient(80% 70% at 4% 108%,var(--bloom),transparent 72%),
+    radial-gradient(circle,var(--dot) 1.1px,transparent 1.3px) 0 0/34px 34px;
+}
+:root[data-theme="dark"][data-bg="arc"]{
+  --bg:#12141c;--dot:rgba(243,234,217,.04);
+  --arc:rgba(52,98,190,.30);--arc-thin:rgba(124,199,255,.12);--bloom:rgba(180,110,20,.20);
+  --art:
+    radial-gradient(circle at 116% -16%,transparent 0 53%,var(--arc) 53.5% 63%,transparent 63.5%),
+    radial-gradient(circle at 116% -16%,transparent 0 70%,var(--arc-thin) 70% 70.7%,transparent 71%),
+    radial-gradient(80% 70% at 4% 108%,var(--bloom),transparent 72%),
+    radial-gradient(circle,var(--dot) 1.1px,transparent 1.3px) 0 0/34px 34px;
+}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{
-  margin:0;color:var(--ink);background:
-    radial-gradient(900px 500px at 20% 0%,rgba(127,127,127,.18),transparent 70%),
-    repeating-linear-gradient(90deg,transparent 0 79px,rgba(127,127,127,.06) 79px 80px),
-    repeating-linear-gradient(0deg,transparent 0 79px,rgba(127,127,127,.06) 79px 80px),
+  margin:0;color:var(--ink);
+  background:
+    radial-gradient(circle at 50% -20%,rgba(127,127,127,.12),transparent 60%),
     var(--bg);
   font-family:"Segoe UI Variable Text","Segoe UI","Noto Sans","Atkinson Hyperlegible",system-ui,sans-serif;
   display:grid;place-items:center;min-height:100vh;padding:20px;
@@ -34,12 +83,14 @@ button:disabled{opacity:.3;cursor:default}
 
 .widget{
   position:relative;width:420px;max-width:100%;height:640px;display:flex;flex-direction:column;
-  padding:0 10px 10px;background:var(--bg);border-radius:10px;overflow:hidden;
+  padding:0 10px 10px;background-color:var(--bg);background-image:var(--art);
+  border-radius:10px;overflow:hidden;
   box-shadow:0 24px 60px -24px var(--shadow),0 4px 0 rgba(0,0,0,.08);
 }
 .titlebar{display:flex;align-items:center;height:40px;padding:0 2px;gap:4px;flex:none}
 .drag{display:flex;gap:3px;margin-right:6px}
 .drag i{width:5px;height:5px;border-radius:50%;background:var(--edge)}
+.appicon{border-radius:6px;flex:none}
 .brand{font:700 18px/1 "Space Grotesk","Segoe UI",system-ui,sans-serif;letter-spacing:.2px}
 .tagline{font-size:13px;color:var(--muted);margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .titlebtns{margin-left:auto;display:flex;gap:4px;flex:none}
@@ -66,48 +117,59 @@ button:disabled{opacity:.3;cursor:default}
 
 .board{flex:1;display:grid;grid-template-rows:repeat(4,minmax(0,1fr));gap:7px;min-height:0}
 .q{
-  display:grid;grid-template-columns:24px minmax(0,1fr);gap:5px;min-height:0;
-  padding:5px;border-radius:3px;background:var(--c);
-  box-shadow:0 5px 0 -3px var(--shadow),0 8px 14px -7px var(--shadow);
+  position:relative;display:grid;grid-template-columns:24px minmax(0,1fr);gap:5px;min-height:0;
+  padding:5px;border-radius:4px;background:var(--c);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 5px 0 -3px var(--shadow),0 10px 16px -8px var(--shadow);
 }
 .q:nth-of-type(odd){transform:rotate(-.25deg)}
 .q:nth-of-type(even){transform:rotate(.25deg)}
 .lab{
-  writing-mode:vertical-rl;transform:rotate(180deg);display:flex;align-items:center;justify-content:center;
-  border-right:1.5px solid var(--edge);padding-left:3px;font:700 11px "Space Grotesk","Segoe UI",system-ui,sans-serif;
+  position:relative;writing-mode:vertical-rl;transform:rotate(180deg);display:flex;align-items:center;justify-content:center;
+  align-self:stretch;border-right:1.5px solid var(--edge);padding-left:3px;
+  background:var(--label-strip);border-radius:3px;
+  font:700 11px "Space Grotesk","Segoe UI",system-ui,sans-serif;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:100%;
 }
-.rows{display:grid;grid-template-rows:1fr 1fr;min-height:0}
+.lab::before{
+  content:"";position:absolute;inset:2px auto 2px 1px;width:3px;border-radius:2px;
+  background:var(--a);opacity:.9;
+}
+.rows{display:grid;grid-template-rows:1fr 1fr;gap:4px;min-height:0}
 .row{
   display:grid;grid-template-columns:minmax(0,1fr) 68px 24px 30px;gap:5px;align-items:center;
-  padding:2px 0;min-height:0;
+  padding:2px 3px;min-height:0;border-radius:4px;background:var(--veil);
+  transition:background .12s ease,box-shadow .12s ease;
 }
-.row + .row{border-top:1.5px dashed var(--edge)}
+.row:hover{background:var(--veil-hover)}
+.row.run{background:var(--veil-active);box-shadow:inset 0 0 0 1.5px var(--a)}
+.row + .row{border-top:0}
 .task{
   width:100%;min-width:0;background:transparent;border:0;border-bottom:1.5px solid var(--edge);
   color:var(--ink);font:inherit;font-size:14.5px;padding:3px 2px;border-radius:0;
 }
 .task::placeholder{color:var(--muted);opacity:.72}
+.task:focus{border-bottom-color:var(--a)}
 .tm{display:flex;flex-direction:column;gap:2px;min-width:0}
 select{
   width:100%;font:inherit;font-size:11.5px;line-height:1.2;padding:0 1px;border-radius:3px;
   background:transparent;color:var(--ink);border:1.5px solid var(--edge);
 }
+select:focus{border-color:var(--a)}
 .clock{display:flex;align-items:center;gap:3px;min-width:0}
 .t{
   flex:1;font:700 13px "Space Grotesk",ui-monospace,"Cascadia Mono",monospace;
   font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap;
 }
 .go{width:24px;height:21px;padding:0;font-size:10px;flex:none;background:var(--btn);color:var(--btnink)}
-.go.run{outline:2px solid var(--ink);outline-offset:1px}
+.go.run{outline:2px solid var(--a);outline-offset:1px}
 .pr{display:flex;flex-direction:column;gap:2px}
 .pr button{width:24px;height:15px;padding:0;font-size:8px;line-height:1;background:transparent;color:var(--ink);border:1.5px solid var(--edge);border-radius:3px}
 .pr button:hover:not(:disabled){background:var(--ink);color:var(--bg)}
 .done{
-  width:30px;height:30px;padding:0;font-size:15px;background:transparent;color:var(--ink);
-  border:2px solid var(--ink);border-radius:50%;
+  width:30px;height:30px;padding:0;font-size:15px;background:transparent;color:var(--a);
+  border:2px solid var(--a);border-radius:50%;
 }
-.done:hover:not(:disabled){background:var(--ink);color:var(--bg)}
+.done:hover:not(:disabled){background:var(--a);color:var(--bg);border-color:var(--a)}
 .row.fin .t{color:var(--accent);font-weight:700}
 
 /* Finish review modal, drawn inside the widget. */
@@ -193,11 +255,16 @@ select{
 .phil .letter{font:700 17px "Space Grotesk","Segoe UI",system-ui,sans-serif;text-align:center;line-height:1.1}
 .phil .pl{font:700 12.5px "Space Grotesk","Segoe UI",system-ui,sans-serif;line-height:1.2}
 .phil .pd{font-size:12px;color:var(--muted);line-height:1.3;margin-top:1px}
+.philnote{font-size:12px;color:var(--muted);font-style:italic;line-height:1.4;margin:9px 0 0;padding-top:8px;border-top:1.5px dashed var(--edge)}
 
 .credits{font-size:13.5px;line-height:1.5}
 .credits p{margin:0 0 4px}
 .credits .big{font:700 14px "Space Grotesk","Segoe UI",system-ui,sans-serif}
 .credits a{color:var(--ink);text-underline-offset:2px}
+.origin{border:1.5px solid var(--a2);border-radius:6px;padding:8px 9px;margin:0 0 10px;background:var(--veil)}
+.origin b{display:block;font:700 13.5px "Space Grotesk","Segoe UI",system-ui,sans-serif;color:var(--a2);margin-bottom:3px}
+.origin p{font-size:12.5px;line-height:1.42}
+.origin .src{font-size:11px;color:var(--muted);font-style:italic;margin:3px 0 0}
 .licenses{margin-top:10px;border-top:1.5px dashed var(--edge);padding-top:8px}
 .licenses summary{cursor:pointer;font:700 12.5px "Space Grotesk","Segoe UI",system-ui,sans-serif}
 .licensebox{max-height:190px;overflow:auto;margin-top:6px;padding:7px 8px;border:1.5px solid var(--edge);border-radius:4px;background:var(--panel)}
@@ -219,9 +286,12 @@ select{
 <div class="widget" id="widget">
   <div class="titlebar">
     <div class="drag" aria-hidden="true"><i></i><i></i><i></i></div>
+    <img class="appicon" src="favicon.png" alt="" width="22" height="22">
     <span class="brand">Pungkas</span>
     <span class="tagline" id="tagline">Papan fokus</span>
     <div class="titlebtns">
+      <button class="tbtn" id="themeBtn" title="Mode gelap" aria-label="Mode gelap">☾</button>
+      <button class="tbtn" id="bgBtn" title="Latar lengkung fokus" aria-label="Latar lengkung fokus">A</button>
       <button class="tbtn lang" id="langBtn" title="Switch to English" aria-label="Switch to English">EN</button>
       <button class="tbtn" id="historyBtn" title="Riwayat" aria-label="Riwayat">◷</button>
       <button class="tbtn" id="helpBtn" title="Bantuan" aria-label="Bantuan">?</button>
@@ -358,10 +428,20 @@ select{
         ["serde / serde_json", "MIT OR Apache-2.0"],
         ["chrono", "MIT OR Apache-2.0"],
         ["thiserror", "MIT OR Apache-2.0"],
-        ["tray-icon", "MIT OR Apache-2.0"],
-        ["global-hotkey", "MIT OR Apache-2.0"],
+        ["windows / windows-core", "MIT OR Apache-2.0"],
         ["Rust standard library", "MIT OR Apache-2.0"]
       ],
+      themeLight: "Mode terang",
+      themeDark: "Mode gelap",
+      bgDesk: "Latar meja kertas",
+      bgArc: "Latar lengkung fokus",
+      philosophyNote: "P-U-N-G-K-A-S adalah jembatan keledai untuk cara kerja, bukan arti harfiah.",
+      nameOriginTitle: "Asal nama",
+      nameOriginBody: [
+        "Pungkas berasal dari bahasa Jawa. KBBI mencatat memungkasi berarti mengakhiri, dan pungkasan berarti yang terakhir. Artinya sederhana: selesai, tuntas, sampai titik akhir.",
+        "P-U-N-G-K-A-S adalah jembatan keledai untuk cara kerja, bukan arti harfiahnya."
+      ],
+      nameOriginSource: "Sumber: KBBI VI Daring dan Kamus Bahasa Jawa–Indonesia (KBJI), Balai Bahasa DIY.",
       language: "Ganti bahasa",
       historyLabel: "Riwayat",
       helpLabel: "Bantuan"
@@ -454,10 +534,20 @@ select{
         ["serde / serde_json", "MIT OR Apache-2.0"],
         ["chrono", "MIT OR Apache-2.0"],
         ["thiserror", "MIT OR Apache-2.0"],
-        ["tray-icon", "MIT OR Apache-2.0"],
-        ["global-hotkey", "MIT OR Apache-2.0"],
+        ["windows / windows-core", "MIT OR Apache-2.0"],
         ["Rust standard library", "MIT OR Apache-2.0"]
       ],
+      themeLight: "Light mode",
+      themeDark: "Dark mode",
+      bgDesk: "Paper desk background",
+      bgArc: "Focus arc background",
+      philosophyNote: "P-U-N-G-K-A-S is a working mnemonic, not the literal meaning.",
+      nameOriginTitle: "Name origin",
+      nameOriginBody: [
+        "Pungkas comes from Javanese. KBBI records memungkasi as \u201cto end\u201d and pungkasan as \u201cthe last\u201d. The meaning is simple: finished, complete, brought to an end.",
+        "P-U-N-G-K-A-S is a working mnemonic for the workflow, not the literal meaning."
+      ],
+      nameOriginSource: "Sources: KBBI VI Daring and the Javanese\u2013Indonesian Dictionary (KBJI), Balai Bahasa DIY.",
       language: "Switch language",
       historyLabel: "History",
       helpLabel: "Help"
@@ -465,6 +555,8 @@ select{
   };
 
   var lang = "id";
+  var theme = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  var bg = document.documentElement.getAttribute("data-bg") === "arc" ? "arc" : "desk";
   var tasks = [];
   var history = [];
   var active = -1;
@@ -525,7 +617,9 @@ select{
 
   function save() {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ lang: lang, tasks: tasks, history: history }));
+      localStorage.setItem(KEY, JSON.stringify({
+        lang: lang, theme: theme, bg: bg, tasks: tasks, history: history
+      }));
     } catch (e) { /* private mode: the mock still works in memory */ }
   }
 
@@ -534,6 +628,8 @@ select{
     try { saved = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { saved = null; }
 
     if (saved && (saved.lang === "id" || saved.lang === "en")) lang = saved.lang;
+    if (saved && (saved.theme === "light" || saved.theme === "dark")) theme = saved.theme;
+    if (saved && (saved.bg === "desk" || saved.bg === "arc")) bg = saved.bg;
 
     if (saved && Array.isArray(saved.tasks) && saved.tasks.length === 8) {
       tasks = saved.tasks.map(function (raw) {
@@ -563,6 +659,23 @@ select{
     }
   }
 
+  function applyTheme() {
+    document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.setAttribute("data-bg", bg);
+
+    var themeBtn = $("themeBtn");
+    var themeLabel = theme === "dark" ? t("themeLight") : t("themeDark");
+    themeBtn.textContent = theme === "dark" ? "\u2600" : "\u263e";
+    themeBtn.title = themeLabel;
+    themeBtn.setAttribute("aria-label", themeLabel);
+
+    var bgBtn = $("bgBtn");
+    var bgLabel = bg === "desk" ? t("bgArc") : t("bgDesk");
+    bgBtn.textContent = bg === "desk" ? "A" : "B";
+    bgBtn.title = bgLabel;
+    bgBtn.setAttribute("aria-label", bgLabel);
+  }
+
   function applyStatic() {
     var s = t;
     document.documentElement.lang = lang;
@@ -585,6 +698,7 @@ select{
     $("helpBtn").setAttribute("aria-label", s("helpLabel"));
     $("undoBtn").textContent = s("undo");
     $("ovClose").setAttribute("aria-label", s("close"));
+    applyTheme();
   }
 
   function render() {
@@ -594,7 +708,8 @@ select{
 
     groups.forEach(function (q) {
       var color = "--q" + (q + 1);
-      html += '<section class="q" style="--c:var(' + color + ')" aria-label="' +
+      var accent = "--a" + (q + 1);
+      html += '<section class="q" style="--c:var(' + color + ');--a:var(' + accent + ')" aria-label="' +
         esc(s("helpCategories")[q][0]) + '">';
       html += '<div class="lab">' + esc(s("helpCategories")[q][0]) + '</div><div class="rows">';
 
@@ -605,7 +720,8 @@ select{
         var finished = task.left === 0;
         var canDone = task.text !== "" || running;
 
-        html += '<div class="row' + (finished ? " fin" : "") + '" data-i="' + i + '">';
+        html += '<div class="row' + (finished ? " fin" : "") + (running ? " run" : "") +
+          '" data-i="' + i + '">';
         html += '<input class="task" maxlength="60" value="' + esc(task.text) + '" placeholder="' +
           esc(s("task")(i + 1)) + '" aria-label="' + esc(s("task")(i + 1) + ", " + s("helpCategories")[q][1]) + '">';
 
@@ -1066,8 +1182,14 @@ select{
         html += '<div class="phil"><div class="letter">' + esc(row[0]) + "</div><div>" +
           '<div class="pl">' + esc(row[1]) + '</div><div class="pd">' + esc(row[2]) + "</div></div></div>";
       });
+      html += '<p class="philnote">' + esc(s("philosophyNote")) + "</p>";
     } else {
       html += '<div class="credits">';
+      html += '<div class="origin"><b>' + esc(s("nameOriginTitle")) + "</b>";
+      s("nameOriginBody").forEach(function (line) {
+        html += "<p>" + esc(line) + "</p>";
+      });
+      html += '<p class="src">' + esc(s("nameOriginSource")) + "</p></div>";
       html += "<p>" + esc(s("creditsCreatedBy")) + "</p>";
       html += '<p class="big">' + esc(s("creditsName")) + "</p>";
       html += "<p>" + esc(s("creditsTech")) + "</p>";
@@ -1108,6 +1230,18 @@ select{
     renderSwitch();
     renderBreak();
     if (!overlay.hidden) renderOverlay();
+  });
+
+  $("themeBtn").addEventListener("click", function () {
+    theme = theme === "dark" ? "light" : "dark";
+    save();
+    applyTheme();
+  });
+
+  $("bgBtn").addEventListener("click", function () {
+    bg = bg === "desk" ? "arc" : "desk";
+    save();
+    applyTheme();
   });
 
   $("historyBtn").addEventListener("click", function () { openOverlay("history"); });

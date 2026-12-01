@@ -182,11 +182,55 @@ Aturan keselamatan:
 - Pengaturan "Aktifkan DND otomatis saat fokus" default **mati**.
 
 Strategi A sudah diimplementasikan: banner hanya muncul saat timer fokus
-berjalan, dan tombolnya membuka Settings. Strategi B belum.
+berjalan, dan tombolnya membuka Settings. Strategi B juga sudah
+diimplementasikan di `platform-neutral` `AutomaticDnd` + wrapper COM Windows,
+tetapi tetap opt-in dan default mati sampai lolos uji Windows.
 
 Verifikasi nyata belum dilakukan karena pengembangan berjalan di Termux. Hasil
 uji Windows 10 22H2 dan Windows 11 22H2/23H2/24H2 harus dicatat di sini sebelum
 strategi B diaktifkan.
+
+## Tema, latar, dan bantuan
+
+- **Tema**: terang, gelap, dan sistem. Default mengikuti sistem sampai pengguna
+  menekan tombol tema pertama kali. Pilihan disimpan di `settings.json`.
+- **Dua latar**: Meja Kertas (hangat, titik halus) dan Lengkung Fokus (lengkung
+  navy dengan bloom amber). Keduanya punya versi terang dan gelap. Satu tombol
+  A/B berganti latar; pilihan ikut tersimpan.
+- **Satu tombol tema**, bukan dua. Ikon digambar dengan shape, bukan glyph
+  Unicode, karena font bawaan egui tidak punya karakter matahari/bulan dan akan
+  tampil sebagai tofu di Windows. Tombol menampilkan mode tujuan.
+- **Warna kotak lebih pekat** supaya empat prioritas terbaca dari jauh. Baris
+  memakai veil terang di atas warna kotak, label kategori punya pita aksen, dan
+  baris yang timernya jalan diberi garis aksen.
+- **Bantuan / Filosofi / Kredit adalah modal di dalam jendela utama**, bukan
+  jendela kedua. Tiga tab, bisa digulir, dan bisa ditutup dengan tombol × atau
+  Escape. Tidak ada permintaan jaringan; tautan repositori hanya hyperlink.
+- **Arti nama**: `pungkas` berasal dari bahasa Jawa. KBBI mencatat `memungkasi`
+  = mengakhiri/menyelesaikan dan `pungkasan` = akhir/terakhir. Akronim
+  P-U-N-G-K-A-S adalah jembatan keledai untuk cara kerja, bukan arti harfiah.
+  Sumber yang disebut di UI: KBBI VI Daring dan KBJI.
+
+## Ikon
+
+- **Arah yang dipilih: Satu Tarikan.** Satu pita menerus: centang di bawah,
+  lengan panjangnya melengkung menjadi cincin timer yang terbuka tepat di
+  arah titik centang. Empat warna mengalir di sepanjang pita: koral, amber,
+  periwinkle, azure.
+- Urutan koral → amber → periwinkle → azure dipilih karena amber yang langsung
+  menuju azure melewati hijau dan terlihat keruh. Lewat periwinkle, transisi
+  hangat ke dingin tetap bersih tanpa pita zaitun.
+- Tiga arah lain (Cincin Pungkas, Lembar Lipat, Monogram P) tetap tersimpan di
+  `tools/icon_mocks.py` sebagai bahan perbandingan, bukan bagian dari paket.
+- Geometri ditulis tangan di `tools/build_brand.py` sebagai angka. Tidak ada
+  autotrace dan tidak ada raster sumber; SVG adalah master, semua PNG/ICO/ICNS
+  diturunkan darinya.
+- Stroke 84 px, skala 0,92 tentang pusat optik (512, 500). Di bawah 24 px lubang
+  cincin menutup menjadi kepala padat, tetapi centang dan lengkungnya masih
+  terbaca. Tidak ada versi kecil yang digambar ulang, jadi bentuk tidak bergeser
+  antar ukuran.
+- Tile tetap navy di kedua tema. Varian terang dan gelap hanya berbeda pada
+  kedalaman gradasi tile dan satu tingkat kecerahan pita.
 
 ## Mock dan verifikasi visual
 
@@ -217,5 +261,6 @@ Ini hanya alat pengembangan lokal; pengguna Windows memakai `cargo` biasa.
 - Single instance lewat named mutex Win32, bukan file lock.
 - Penulisan JSON atomik: file sementara + rename. File rusak di-rename ke
   `.bak`, aplikasi mulai kosong, dan kejadiannya dicatat di log.
-- Nama Pungkas dipilih karena berarti "selesai" dan akronimnya pas dalam dua
-  bahasa.
+- Nama Pungkas diambil dari bahasa Jawa (`memungkasi` = mengakhiri,
+  `pungkasan` = terakhir). Akronimnya kebetulan pas dalam dua bahasa; akronim
+  itu mnemonic, bukan arti kata.

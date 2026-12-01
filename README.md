@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/icon/icon-256.png" alt="Ikon Pungkas" width="128"></p>
+
 # Pungkas
 
 Papan fokus untuk Windows. Delapan slot, empat kotak prioritas, satu timer.
@@ -16,8 +18,14 @@ belum, ambil istirahat 10 menit untuk mengumpulkan niat. Dua timer habis untuk
 tugas yang sama di hari yang sama menawarkan istirahat 20 atau 30 menit.
 
 Saat timer fokus berjalan, banner kecil mengingatkan untuk menyalakan DND.
-Pungkas tidak mengubah pengaturan Windows; tombolnya membuka halaman Focus
-Assist / DND di Settings. Tidak ada registry yang ditulis.
+Secara default Pungkas tidak mengubah pengaturan Windows; tombolnya membuka
+halaman Focus Assist / DND di Settings. Tidak ada registry yang ditulis.
+
+Ada satu opsi eksperimental: centang **Otomatis** di banner. Pungkas lalu
+memakai COM `QuietHoursSettings` yang tidak resmi untuk menyalakan DND selama
+timer fokus, dan memulihkannya saat timer berhenti. Default-nya mati. Kalau
+panggilan gagal, Pungkas kembali ke pengingat manual. Detail dan risiko ada di
+[`docs/WINDOWS_FOCUS.md`](docs/WINDOWS_FOCUS.md).
 
 Windows menentukan "sedang bermain game" lewat daftar Xbox Game Bar dan deteksi
 fullscreen/Direct3D. Tidak ada API resmi untuk mengaku sebagai game, jadi
@@ -41,6 +49,12 @@ Prioritasnya sederhana:
 
 Pindah baris dengan ▲ ▼. Kalau melewati batas kotak, prioritasnya ikut berubah.
 Itu memang disengaja.
+
+Di kanan atas ada tombol tema (matahari/bulan), tombol latar A/B, dan tombol
+`?` untuk Bantuan, Filosofi, dan Kredit. Tab Kredit memuat asal kata pungkas:
+dari bahasa Jawa, KBBI mencatat `memungkasi` berarti mengakhiri dan
+`pungkasan` berarti yang terakhir. P-U-N-G-K-A-S sendiri adalah jembatan
+keledai untuk cara kerja, bukan arti harfiahnya.
 
 ## Jalankan
 
@@ -91,8 +105,9 @@ permintaan jaringan. Lihat [PRIVACY.md](PRIVACY.md).
 
 Buka `docs/mock/index.html` di browser. Mock ini meniru jendela 420×640:
 papan, timer, popup selesai dua langkah, istirahat 10/20/30 menit, riwayat,
-undo 5 detik, dan overlay Bantuan / Filosofi / Kredit dalam dua bahasa. Mock
-bukan aplikasi sebenarnya.
+undo 5 detik, dan overlay Bantuan / Filosofi / Kredit dalam dua bahasa. Dua
+latar (Meja Kertas dan Lengkung Fokus) punya versi terang dan gelap, dengan
+satu tombol tema dan satu tombol latar. Mock bukan aplikasi sebenarnya.
 
 ## Lisensi
 
@@ -118,6 +133,12 @@ requires a Limited Access token from Microsoft. See
 Pressing ▶ on another slot while a timer runs shows a warning. The old timer
 keeps running until the switch is confirmed. Switching focus is treated as a
 distraction, so it must be a deliberate choice.
+
+The top-right buttons switch the theme, switch between the two backgrounds, and
+open Help, Philosophy, and Credits. The Credits tab records the origin of the
+name: `pungkas` is Javanese, and KBBI lists `memungkasi` (to end) and
+`pungkasan` (the last). P-U-N-G-K-A-S is a working mnemonic, not the literal
+meaning.
 
 On Windows, `cargo build -p pungkas-app --release` writes
 `target\release\pungkas.exe`. CI uploads the same binary as the
