@@ -80,6 +80,14 @@ const CHIP_GAP: f32 = 3.0;
 const QUADRANT_GAP: f32 = 7.0;
 /// Gap between the two rows inside a quadrant.
 const ROW_GAP: f32 = 4.0;
+/// Fixed height of a category label; the board maths below depends on it.
+const CATEGORY_HEIGHT: f32 = 16.0;
+/// Tightest a row may become before the board starts to scroll.
+const MIN_ROW_HEIGHT: f32 = 45.0;
+/// Height of everything in the four quadrants except the eight rows:
+/// four sets of frame padding, category label and two gaps, plus the quadrant
+/// gaps. The remaining height is split across the eight rows.
+const BOARD_CHROME: f32 = 157.0;
 /// Distance from the board edge to a slot row's content: the quadrant frame's
 /// margin plus the slot frame's own margin.
 const LABEL_INDENT: f32 = 8.0;
@@ -169,9 +177,9 @@ fn show_content(
         ui.add_space(7.0);
     }
 
-    // The board scrolls when the window is shorter than the eight slots need.
-    // Each slot keeps a compact fixed height, so all four categories render
-    // instead of the first one taking all the room and clipping the rest.
+    // On the 420×640 window the eight rows share the leftover height. When the
+    // window is shorter, rows fall back to their compact floor and the board
+    // scrolls instead of clipping the lower categories.
     egui::ScrollArea::vertical()
         .auto_shrink([false, false])
         .show(ui, |ui| {
@@ -179,6 +187,11 @@ fn show_content(
             let metrics = RowMetrics::for_width(content_width - ROW_INSET);
             column_header(ui, &metrics, strings, dark);
             ui.add_space(4.0);
+
+            // Let the eight rows share whatever height is left, like the mock's
+            // `1fr` board. On a short window the floor keeps them usable and
+            // the scroll area takes over.
+            let row_outer = ((ui.available_height() - BOARD_CHROME) / 8.0).max(MIN_ROW_HEIGHT);
 
             for quadrant_index in 0..4 {
                 let quadrant = Quadrant::from_slot(quadrant_index * 2);
@@ -207,6 +220,7 @@ fn show_content(
                                     dark,
                                     quadrant,
                                     &metrics,
+                                    row_outer,
                                     &mut response,
                                 );
                             }
@@ -367,20 +381,24 @@ fn category_header(
     dark: bool,
 ) -> egui::Response {
     let accent = theme::quadrant_accent(quadrant, dark);
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 5.0;
-        let (bar, _) = ui.allocate_exact_size(Vec2::new(3.0, 11.0), egui::Sense::hover());
-        ui.painter().rect_filled(bar, CornerRadius::same(2), accent);
-        ui.add(
-            egui::Label::new(
-                RichText::new(text)
-                    .size(11.0)
-                    .strong()
-                    .color(theme::ink(dark)),
+    ui.allocate_ui_with_layout(
+        Vec2::new(ui.available_width(), CATEGORY_HEIGHT),
+        Layout::left_to_right(Align::Center),
+        |ui| {
+            ui.spacing_mut().item_spacing.x = 5.0;
+            let (bar, _) = ui.allocate_exact_size(Vec2::new(3.0, 11.0), egui::Sense::hover());
+            ui.painter().rect_filled(bar, CornerRadius::same(2), accent);
+            ui.add(
+                egui::Label::new(
+                    RichText::new(text)
+                        .size(11.0)
+                        .strong()
+                        .color(theme::ink(dark)),
+                )
+                .sense(egui::Sense::hover()),
             )
-            .sense(egui::Sense::hover()),
-        )
-    })
+        },
+    )
     .inner
 }
 
@@ -533,6 +551,7 @@ fn slot_row(
     dark: bool,
     quadrant: Quadrant,
     metrics: &RowMetrics,
+    row_outer: f32,
     response: &mut BoardResponse,
 ) {
     let running = board.slots[index].timer.is_running();
@@ -560,166 +579,174 @@ fn slot_row(
         .inner_margin(Margin::symmetric(3, 2))
         .show(ui, |ui| {
             ui.set_width(metrics.total());
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = RowMetrics::GAP;
+            let inner_height = (row_outer - 4.0).max(41.0);
+            ui.allocate_ui_with_layout(
+                Vec2::new(metrics.total(), inner_height),
+                Layout::left_to_right(Align::Center),
+                |ui| {
+                    ui.spacing_mut().item_spacing.x = RowMetrics::GAP;
 
-                // Task field: transparent with a single underline, like the mock.
-                let task = ui.add_sized(
-                    Vec2::new(metrics.title, 24.0),
-                    egui::TextEdit::singleline(&mut board.slots[index].title)
-                        .frame(egui::Frame::NONE)
-                        .margin(Margin::symmetric(2, 3))
-                        .font(FontId::proportional(14.5))
-                        .hint_text(format!("{} {}", strings.task, index + 1))
-                        .char_limit(MAX_TITLE_CHARS),
-                );
-                let line = if task.has_focus() {
-                    accent
-                } else {
-                    theme::edge(dark)
-                };
-                ui.painter().line_segment(
-                    [
-                        pos2(task.rect.left(), task.rect.bottom()),
-                        pos2(task.rect.right(), task.rect.bottom()),
-                    ],
-                    Stroke::new(1.5, line),
-                );
+                    // Task field: transparent with a single underline, like the mock.
+                    let task = ui.add_sized(
+                        Vec2::new(metrics.title, 24.0),
+                        egui::TextEdit::singleline(&mut board.slots[index].title)
+                            .frame(egui::Frame::NONE)
+                            .margin(Margin::symmetric(2, 3))
+                            .font(FontId::proportional(14.5))
+                            .hint_text(format!("{} {}", strings.task, index + 1))
+                            .char_limit(MAX_TITLE_CHARS),
+                    );
+                    let line = if task.has_focus() {
+                        accent
+                    } else {
+                        theme::edge(dark)
+                    };
+                    ui.painter().line_segment(
+                        [
+                            pos2(task.rect.left(), task.rect.bottom()),
+                            pos2(task.rect.right(), task.rect.bottom()),
+                        ],
+                        Stroke::new(1.5, line),
+                    );
 
-                // Timer column: duration dropdown above the clock and start key.
-                ui.allocate_ui_with_layout(
-                    Vec2::new(metrics.timer, 41.0),
-                    Layout::top_down(Align::Min),
-                    |ui| {
-                        ui.spacing_mut().item_spacing.y = 2.0;
+                    // Timer column: duration dropdown above the clock and start key.
+                    ui.allocate_ui_with_layout(
+                        Vec2::new(metrics.timer, 41.0),
+                        Layout::top_down(Align::Min),
+                        |ui| {
+                            ui.spacing_mut().item_spacing.y = 2.0;
 
-                        let current_minutes = board.slots[index].focus_minutes;
-                        let mut selected_minutes = current_minutes;
-                        let combo = ui
-                            .scope(|ui| {
-                                let mut style = (**ui.style()).clone();
-                                let widgets = &mut style.visuals.widgets;
-                                widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
-                                widgets.inactive.bg_stroke = Stroke::new(1.5, theme::edge(dark));
-                                widgets.inactive.corner_radius = CornerRadius::same(3);
-                                widgets.inactive.fg_stroke = Stroke::new(1.0, theme::ink(dark));
-                                widgets.hovered.weak_bg_fill = Color32::TRANSPARENT;
-                                widgets.hovered.bg_stroke = Stroke::new(1.5, accent);
-                                widgets.hovered.corner_radius = CornerRadius::same(3);
-                                widgets.hovered.fg_stroke = Stroke::new(1.0, theme::ink(dark));
-                                widgets.active.weak_bg_fill = Color32::TRANSPARENT;
-                                widgets.active.bg_stroke = Stroke::new(1.5, accent);
-                                widgets.active.corner_radius = CornerRadius::same(3);
-                                widgets.active.fg_stroke = Stroke::new(1.0, theme::ink(dark));
-                                style.spacing.button_padding = Vec2::new(2.0, 1.0);
-                                style
-                                    .text_styles
-                                    .insert(egui::TextStyle::Button, FontId::proportional(11.5));
-                                ui.set_style(style);
-                                egui::ComboBox::from_id_salt(("minutes", index))
-                                    .selected_text(
-                                        RichText::new(format!(
-                                            "{} {}",
-                                            current_minutes, strings.minutes
-                                        ))
-                                        .size(11.5),
-                                    )
-                                    .width(metrics.timer)
-                                    .show_ui(ui, |ui| {
-                                        for duration in DURATIONS {
-                                            ui.selectable_value(
-                                                &mut selected_minutes,
-                                                duration,
-                                                format!("{duration} {}", strings.minutes),
-                                            );
-                                        }
-                                    })
-                            })
-                            .inner;
-                        // ComboBox only sets its current value, not a name. Give screen readers
-                        // and the UI test something to announce ("mnt 1").
-                        combo.response.widget_info(|| {
-                            let mut info = egui::WidgetInfo::new(egui::Role::ComboBox);
-                            info.label = Some(format!("{} {}", strings.minutes, index + 1));
-                            info.current_text_value = Some(current_minutes.to_string());
-                            info
-                        });
-                        if selected_minutes != current_minutes {
-                            board.set_minutes(index, selected_minutes);
-                        }
-
-                        ui.horizontal(|ui| {
-                            ui.spacing_mut().item_spacing.x = 3.0;
-
-                            let time_text = if finished {
-                                strings.finished.to_owned()
-                            } else {
-                                format_time(remaining)
-                            };
-                            let time_size = if finished { 10.5 } else { 13.0 };
-                            let time_color = if finished {
-                                theme::finished(dark)
-                            } else {
-                                theme::ink(dark)
-                            };
-                            ui.add_sized(
-                                Vec2::new(metrics.timer - 27.0, 21.0),
-                                egui::Label::new(
-                                    RichText::new(time_text)
-                                        .font(FontId::monospace(time_size))
-                                        .strong()
-                                        .color(time_color),
-                                ),
-                            );
-
-                            let play_hint = if running {
-                                strings.pause
-                            } else {
-                                strings.start
-                            };
-                            if go_button(ui, dark, running, accent, play_hint).clicked() {
-                                if board.would_switch(index) {
-                                    // Do not pause the running timer until the user confirms.
-                                    response.switch_request = Some(index);
-                                } else {
-                                    board.toggle(index, now_unix_ms);
-                                }
+                            let current_minutes = board.slots[index].focus_minutes;
+                            let mut selected_minutes = current_minutes;
+                            let combo = ui
+                                .scope(|ui| {
+                                    let mut style = (**ui.style()).clone();
+                                    let widgets = &mut style.visuals.widgets;
+                                    widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
+                                    widgets.inactive.bg_stroke =
+                                        Stroke::new(1.5, theme::edge(dark));
+                                    widgets.inactive.corner_radius = CornerRadius::same(3);
+                                    widgets.inactive.fg_stroke = Stroke::new(1.0, theme::ink(dark));
+                                    widgets.hovered.weak_bg_fill = Color32::TRANSPARENT;
+                                    widgets.hovered.bg_stroke = Stroke::new(1.5, accent);
+                                    widgets.hovered.corner_radius = CornerRadius::same(3);
+                                    widgets.hovered.fg_stroke = Stroke::new(1.0, theme::ink(dark));
+                                    widgets.active.weak_bg_fill = Color32::TRANSPARENT;
+                                    widgets.active.bg_stroke = Stroke::new(1.5, accent);
+                                    widgets.active.corner_radius = CornerRadius::same(3);
+                                    widgets.active.fg_stroke = Stroke::new(1.0, theme::ink(dark));
+                                    style.spacing.button_padding = Vec2::new(2.0, 1.0);
+                                    style.text_styles.insert(
+                                        egui::TextStyle::Button,
+                                        FontId::proportional(11.5),
+                                    );
+                                    ui.set_style(style);
+                                    egui::ComboBox::from_id_salt(("minutes", index))
+                                        .selected_text(
+                                            RichText::new(format!(
+                                                "{} {}",
+                                                current_minutes, strings.minutes
+                                            ))
+                                            .size(11.5),
+                                        )
+                                        .width(metrics.timer)
+                                        .show_ui(ui, |ui| {
+                                            for duration in DURATIONS {
+                                                ui.selectable_value(
+                                                    &mut selected_minutes,
+                                                    duration,
+                                                    format!("{duration} {}", strings.minutes),
+                                                );
+                                            }
+                                        })
+                                })
+                                .inner;
+                            // ComboBox only sets its current value, not a name. Give screen readers
+                            // and the UI test something to announce ("mnt 1").
+                            combo.response.widget_info(|| {
+                                let mut info = egui::WidgetInfo::new(egui::Role::ComboBox);
+                                info.label = Some(format!("{} {}", strings.minutes, index + 1));
+                                info.current_text_value = Some(current_minutes.to_string());
+                                info
+                            });
+                            if selected_minutes != current_minutes {
+                                board.set_minutes(index, selected_minutes);
                             }
-                        });
-                    },
-                );
 
-                // Priority column: the two arrows swap this slot with a neighbour.
-                ui.allocate_ui_with_layout(
-                    Vec2::new(metrics.prio, 41.0),
-                    Layout::top_down(Align::Min),
-                    |ui| {
-                        ui.spacing_mut().item_spacing.y = 2.0;
-                        if prio_button(ui, dark, true, index > 0, strings.up).clicked() && index > 0
-                        {
-                            board.swap(index, index - 1);
-                        }
-                        if prio_button(ui, dark, false, index + 1 < SLOT_COUNT, strings.down)
-                            .clicked()
-                            && index + 1 < SLOT_COUNT
-                        {
-                            board.swap(index, index + 1);
-                        }
-                    },
-                );
+                            ui.horizontal(|ui| {
+                                ui.spacing_mut().item_spacing.x = 3.0;
 
-                let can_complete = !board.slots[index].title.is_empty() || running;
-                if done_button(ui, dark, quadrant, can_complete, strings.done).clicked()
-                    && can_complete
-                {
-                    if finished {
-                        // A finished timer must go through the two-step review.
-                        response.review_request = Some(index);
-                    } else if let Some(task) = board.complete(index, now_unix_ms) {
-                        response.completed = Some(CompletedSlot { slot: index, task });
+                                let time_text = if finished {
+                                    strings.finished.to_owned()
+                                } else {
+                                    format_time(remaining)
+                                };
+                                let time_size = if finished { 10.5 } else { 13.0 };
+                                let time_color = if finished {
+                                    theme::finished(dark)
+                                } else {
+                                    theme::ink(dark)
+                                };
+                                ui.add_sized(
+                                    Vec2::new(metrics.timer - 27.0, 21.0),
+                                    egui::Label::new(
+                                        RichText::new(time_text)
+                                            .font(FontId::monospace(time_size))
+                                            .strong()
+                                            .color(time_color),
+                                    ),
+                                );
+
+                                let play_hint = if running {
+                                    strings.pause
+                                } else {
+                                    strings.start
+                                };
+                                if go_button(ui, dark, running, accent, play_hint).clicked() {
+                                    if board.would_switch(index) {
+                                        // Do not pause the running timer until the user confirms.
+                                        response.switch_request = Some(index);
+                                    } else {
+                                        board.toggle(index, now_unix_ms);
+                                    }
+                                }
+                            });
+                        },
+                    );
+
+                    // Priority column: the two arrows swap this slot with a neighbour.
+                    ui.allocate_ui_with_layout(
+                        Vec2::new(metrics.prio, 41.0),
+                        Layout::top_down(Align::Min),
+                        |ui| {
+                            ui.spacing_mut().item_spacing.y = 2.0;
+                            if prio_button(ui, dark, true, index > 0, strings.up).clicked()
+                                && index > 0
+                            {
+                                board.swap(index, index - 1);
+                            }
+                            if prio_button(ui, dark, false, index + 1 < SLOT_COUNT, strings.down)
+                                .clicked()
+                                && index + 1 < SLOT_COUNT
+                            {
+                                board.swap(index, index + 1);
+                            }
+                        },
+                    );
+
+                    let can_complete = !board.slots[index].title.is_empty() || running;
+                    if done_button(ui, dark, quadrant, can_complete, strings.done).clicked()
+                        && can_complete
+                    {
+                        if finished {
+                            // A finished timer must go through the two-step review.
+                            response.review_request = Some(index);
+                        } else if let Some(task) = board.complete(index, now_unix_ms) {
+                            response.completed = Some(CompletedSlot { slot: index, task });
+                        }
                     }
-                }
-            });
+                },
+            );
         });
 
     let fill = if frame.response.hovered() && !running {
