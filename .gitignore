@@ -16,4 +16,10 @@ desktop.ini
 
 # Local test output
 /docs/mock/*.png
+!/docs/mock/favicon.png
+/docs/mock/icons/
 /coverage/
+/dist/
+__pycache__/
+*.pyc
+/icon/
