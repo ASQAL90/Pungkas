@@ -32,6 +32,7 @@ impl Lang {
 
 pub struct Strings {
     pub app_name: &'static str,
+    pub tagline: &'static str,
     pub language: &'static str,
     pub task: &'static str,
     pub timer: &'static str,
@@ -72,6 +73,10 @@ pub struct Strings {
     pub break_done: &'static str,
     pub resume_task: &'static str,
     pub dnd_reminder: &'static str,
+    pub dnd_auto: &'static str,
+    pub dnd_auto_on: &'static str,
+    pub dnd_auto_failed: &'static str,
+    pub dnd_auto_hint: &'static str,
     pub open_settings: &'static str,
     pub dnd_shortcut_hint: &'static str,
     pub switch_title: &'static str,
@@ -80,13 +85,38 @@ pub struct Strings {
     pub switch_confirm: &'static str,
     pub switch_cancel: &'static str,
     pub history_empty: &'static str,
+    pub theme_light: &'static str,
+    pub theme_dark: &'static str,
+    pub bg_desk: &'static str,
+    pub bg_arc: &'static str,
+    pub bg_desk_short: &'static str,
+    pub bg_arc_short: &'static str,
+    pub help_intro: &'static str,
+    pub help_category_bodies: [&'static str; 4],
+    pub help_title: &'static str,
     pub help_lines: &'static [&'static str],
+    pub philosophy_intro: &'static str,
     pub philosophy_rows: &'static [(&'static str, &'static str)],
-    pub credit_lines: &'static [&'static str],
+    pub philosophy_details: &'static [&'static str],
+    pub philosophy_note: &'static str,
+    pub name_origin_title: &'static str,
+    pub name_origin_body: &'static [&'static str],
+    pub name_origin_source: &'static str,
+    pub credit_created_by: &'static str,
+    pub credit_name: &'static str,
+    pub credit_tech: &'static str,
+    pub credit_data: &'static str,
+    pub credit_thanks: &'static str,
+    pub credit_link: &'static str,
+    pub credit_license: &'static str,
+    pub licenses: &'static str,
+    pub licenses_intro: &'static str,
+    pub license_items: &'static [(&'static str, &'static str)],
 }
 
 pub static ID: Strings = Strings {
     app_name: "Pungkas",
+    tagline: "Papan fokus",
     language: "Ganti bahasa",
     task: "Tugas",
     timer: "Timer",
@@ -136,6 +166,10 @@ pub static ID: Strings = Strings {
     break_done: "Istirahat selesai.",
     resume_task: "Lanjut tugas",
     dnd_reminder: "Fokus jalan. Nyalakan DND dari pusat notifikasi.",
+    dnd_auto: "Otomatis",
+    dnd_auto_on: "DND aktif selama fokus.",
+    dnd_auto_failed: "DND otomatis gagal. Nyalakan manual.",
+    dnd_auto_hint: "Eksperimental. Pakai API quiet hours yang tidak resmi.",
     open_settings: "Buka pengaturan",
     dnd_shortcut_hint: "Windows 11: Win + N. Windows 10: Win + A.",
     switch_title: "Pindah timer?",
@@ -143,15 +177,30 @@ pub static ID: Strings = Strings {
     switch_confirm: "Pindah",
     switch_cancel: "Tetap di sini",
     history_empty: "Belum ada riwayat.",
-    help_lines: &[
-        "Mana yang dikerjakan dulu?",
-        "Penting: ada dampaknya kalau nggak dikerjakan.",
-        "Mendesak: ada tenggatnya.",
-        "Penting & mendesak: kerjakan sekarang.",
-        "Penting, nggak mendesak: jadwalkan.",
-        "Nggak penting, mendesak: delegasikan.",
-        "Nggak penting, nggak mendesak: buang.",
+    theme_light: "Mode terang",
+    theme_dark: "Mode gelap",
+    bg_desk: "Latar meja kertas",
+    bg_arc: "Latar lengkung fokus",
+    bg_desk_short: "A",
+    bg_arc_short: "B",
+    help_intro: "Mana yang dikerjakan dulu? Lihat empat kotak.",
+    help_category_bodies: [
+        "Penting + mendesak. Ada dampak, ada tenggat.",
+        "Penting, nggak mendesak. Beri waktu sendiri.",
+        "Nggak penting, mendesak. Cari yang bisa bantu.",
+        "Nggak penting, nggak mendesak. Buang.",
     ],
+    help_title: "Cara pakai",
+    help_lines: &[
+        "Isi satu tugas per baris. Maks 60 karakter.",
+        "Pilih durasi 30–120 menit. Tekan tombol mulai.",
+        "Hanya satu timer jalan. Mulai yang lain, ada peringatan dulu.",
+        "Tekan OK kalau beres. Ada 5 detik untuk membatalkan.",
+        "Timer habis? Konfirmasi selesai, atau istirahat 10 menit dulu.",
+        "Dua timer habis untuk tugas yang sama: tawaran istirahat 20 atau 30 menit.",
+        "Panah atas dan bawah menukar posisi. Pindah kotak berarti ganti prioritas.",
+    ],
+    philosophy_intro: "PUNGKAS: tujuh langkah singkat.",
     philosophy_rows: &[
         ("P", "Pilih satu"),
         ("U", "Utamakan"),
@@ -161,20 +210,44 @@ pub static ID: Strings = Strings {
         ("A", "Akhiri"),
         ("S", "Syukuri"),
     ],
-    credit_lines: &[
-        "Dibuat oleh",
-        "Muhammad Nashiruddin Al-Asqalani",
-        "Rust + egui. Tanpa WebView.",
-        "Data disimpan di komputer ini.",
-        "Terima kasih: Eisenhower, Pomodoro (Francesco Cirillo), egui.",
-        "github.com/ASQAL90/Pungkas",
-        "Lisensi MIT",
-        "© 2026 Muhammad Nashiruddin Al-Asqalani",
+    philosophy_details: &[
+        "Satu tugas dulu. Jangan buka semuanya.",
+        "Yang paling berdampak, kerjakan lebih dulu.",
+        "Tulis hasil yang jelas. Bukan cuma \"kerja\".",
+        "Mulai timer. Kerjakan sampai bunyi.",
+        "Tutup tab, matikan notifikasi.",
+        "Kalau cukup, hentikan. Jangan tambah.",
+        "Selesai satu. Berhenti sebentar, hargai itu.",
+    ],
+    philosophy_note: "P-U-N-G-K-A-S adalah jembatan keledai untuk cara kerja, bukan arti harfiah.",
+    name_origin_title: "Asal nama",
+    name_origin_body: &[
+        "Pungkas berasal dari bahasa Jawa. KBBI mencatat memungkasi berarti mengakhiri, dan pungkasan berarti yang terakhir. Artinya sederhana: selesai, tuntas, sampai titik akhir.",
+        "P-U-N-G-K-A-S adalah jembatan keledai untuk cara kerja, bukan arti harfiahnya.",
+    ],
+    name_origin_source: "Sumber: KBBI VI Daring dan Kamus Bahasa Jawa–Indonesia (KBJI), Balai Bahasa DIY.",
+    credit_created_by: "Dibuat oleh",
+    credit_name: "Muhammad Nashiruddin Al-Asqalani",
+    credit_tech: "Rust + egui. Tanpa WebView.",
+    credit_data: "Data disimpan di komputer ini. Tanpa telemetri, tanpa jaringan.",
+    credit_thanks: "Terima kasih: Eisenhower, Pomodoro (Francesco Cirillo), egui.",
+    credit_link: "github.com/ASQAL90/Pungkas",
+    credit_license: "Lisensi MIT. © 2026 Muhammad Nashiruddin Al-Asqalani.",
+    licenses: "Lisensi pihak ketiga",
+    licenses_intro: "Teks lengkap ada di LICENSE dan THIRD_PARTY_NOTICES di repositori.",
+    license_items: &[
+        ("egui / eframe / epaint", "MIT OR Apache-2.0"),
+        ("serde / serde_json", "MIT OR Apache-2.0"),
+        ("chrono", "MIT OR Apache-2.0"),
+        ("thiserror", "MIT OR Apache-2.0"),
+        ("windows / windows-core", "MIT OR Apache-2.0"),
+        ("Rust standard library", "MIT OR Apache-2.0"),
     ],
 };
 
 pub static EN: Strings = Strings {
     app_name: "Pungkas",
+    tagline: "Focus board",
     language: "Switch language",
     task: "Task",
     timer: "Timer",
@@ -219,6 +292,10 @@ pub static EN: Strings = Strings {
     break_done: "Break is over.",
     resume_task: "Resume task",
     dnd_reminder: "Focus is running. Turn on DND from the notification center.",
+    dnd_auto: "Automatic",
+    dnd_auto_on: "DND is on for this focus session.",
+    dnd_auto_failed: "Automatic DND failed. Turn it on manually.",
+    dnd_auto_hint: "Experimental. Uses the undocumented quiet hours API.",
     open_settings: "Open settings",
     dnd_shortcut_hint: "Windows 11: Win + N. Windows 10: Win + A.",
     switch_title: "Switch timer?",
@@ -227,15 +304,30 @@ pub static EN: Strings = Strings {
     switch_confirm: "Switch",
     switch_cancel: "Stay here",
     history_empty: "No history yet.",
-    help_lines: &[
-        "Which task comes first?",
-        "Important: it has consequences if left undone.",
-        "Urgent: it has a deadline.",
-        "Important and urgent: do it now.",
-        "Important, not urgent: schedule it.",
-        "Not important, urgent: delegate it.",
-        "Not important, not urgent: drop it.",
+    theme_light: "Light mode",
+    theme_dark: "Dark mode",
+    bg_desk: "Paper desk background",
+    bg_arc: "Focus arc background",
+    bg_desk_short: "A",
+    bg_arc_short: "B",
+    help_intro: "Which task comes first? Look at the four boxes.",
+    help_category_bodies: [
+        "Important and urgent. It has impact and a deadline.",
+        "Important, not urgent. Give it its own time.",
+        "Not important, urgent. Find someone who can help.",
+        "Not important, not urgent. Drop it.",
     ],
+    help_title: "How to use",
+    help_lines: &[
+        "Enter one task per row. Maximum 60 characters.",
+        "Choose a duration from 30 to 120 minutes. Press the play button to start.",
+        "Only one timer runs. Starting another asks for confirmation first.",
+        "Press OK when finished. You have 5 seconds to undo.",
+        "Time is up? Confirm completion, or take a 10-minute break first.",
+        "Two expired timers for the same task offer a 20 or 30 minute break.",
+        "The arrow buttons swap positions. Crossing a box changes the priority.",
+    ],
+    philosophy_intro: "PUNGKAS: seven short steps.",
     philosophy_rows: &[
         ("P", "Pick one"),
         ("U", "Understand what matters most"),
@@ -245,15 +337,38 @@ pub static EN: Strings = Strings {
         ("A", "Attain the goal"),
         ("S", "Show gratitude"),
     ],
-    credit_lines: &[
-        "Created by",
-        "Muhammad Nashiruddin Al-Asqalani",
-        "Rust + egui. No WebView.",
-        "Data is stored on this computer.",
-        "Acknowledgements: Eisenhower, Pomodoro (Francesco Cirillo), egui.",
-        "github.com/ASQAL90/Pungkas",
-        "MIT License",
-        "© 2026 Muhammad Nashiruddin Al-Asqalani",
+    philosophy_details: &[
+        "Choose a single task. Do not open everything.",
+        "Do the task with the greatest impact first.",
+        "Write a clear result, not merely \"work\".",
+        "Start the timer. Work until it rings.",
+        "Close tabs and silence notifications.",
+        "When it is enough, stop. Do not add more.",
+        "One task is done. Pause and acknowledge it.",
+    ],
+    philosophy_note: "P-U-N-G-K-A-S is a working mnemonic, not the literal meaning.",
+    name_origin_title: "Name origin",
+    name_origin_body: &[
+        "Pungkas comes from Javanese. KBBI records memungkasi as \"to end\" and pungkasan as \"the last\". The meaning is simple: finished, complete, brought to an end.",
+        "P-U-N-G-K-A-S is a working mnemonic for the workflow, not the literal meaning.",
+    ],
+    name_origin_source: "Sources: KBBI VI Daring and the Javanese–Indonesian Dictionary (KBJI), Balai Bahasa DIY.",
+    credit_created_by: "Created by",
+    credit_name: "Muhammad Nashiruddin Al-Asqalani",
+    credit_tech: "Rust + egui. No WebView.",
+    credit_data: "Data is stored on this computer. No telemetry, no network.",
+    credit_thanks: "Acknowledgements: Eisenhower, Pomodoro (Francesco Cirillo), egui.",
+    credit_link: "github.com/ASQAL90/Pungkas",
+    credit_license: "MIT License. © 2026 Muhammad Nashiruddin Al-Asqalani.",
+    licenses: "Third-party licenses",
+    licenses_intro: "Full texts are in LICENSE and THIRD_PARTY_NOTICES in the repository.",
+    license_items: &[
+        ("egui / eframe / epaint", "MIT OR Apache-2.0"),
+        ("serde / serde_json", "MIT OR Apache-2.0"),
+        ("chrono", "MIT OR Apache-2.0"),
+        ("thiserror", "MIT OR Apache-2.0"),
+        ("windows / windows-core", "MIT OR Apache-2.0"),
+        ("Rust standard library", "MIT OR Apache-2.0"),
     ],
 };
 
@@ -272,6 +387,7 @@ mod tests {
     fn both_languages_have_complete_philosophy() {
         for strings in [&ID, &EN] {
             assert_eq!(strings.philosophy_rows.len(), 7);
+            assert_eq!(strings.philosophy_details.len(), 7);
             let acronym: String = strings
                 .philosophy_rows
                 .iter()
@@ -280,13 +396,48 @@ mod tests {
             assert_eq!(acronym, "PUNGKAS");
             assert_eq!(strings.categories.len(), 4);
             assert_eq!(strings.category_details.len(), 4);
+            assert_eq!(strings.help_category_bodies.len(), 4);
             assert!(!strings.dnd_reminder.is_empty());
+            assert!(!strings.dnd_auto.is_empty());
+            assert!(!strings.dnd_auto_on.is_empty());
+            assert!(!strings.dnd_auto_failed.is_empty());
             assert!(!strings.open_settings.is_empty());
             assert!(!strings.dnd_shortcut_hint.is_empty());
             assert!(!strings.switch_title.is_empty());
             assert_eq!(strings.switch_body.matches("{}").count(), 2);
             assert!(!strings.switch_confirm.is_empty());
             assert!(!strings.switch_cancel.is_empty());
+            assert!(!strings.help_intro.is_empty());
+            assert!(!strings.help_title.is_empty());
+            assert!(!strings.philosophy_intro.is_empty());
+            assert!(!strings.philosophy_note.is_empty());
+        }
+    }
+
+    #[test]
+    fn name_origin_names_javanese_and_kbbi() {
+        for strings in [&ID, &EN] {
+            assert!(!strings.name_origin_title.is_empty());
+            assert!(strings.name_origin_body.len() >= 2);
+            assert!(strings
+                .name_origin_body
+                .iter()
+                .any(|line| line.contains("Jawa") || line.contains("Javanese")));
+            assert!(strings.name_origin_source.contains("KBBI"));
+            assert!(strings.name_origin_source.contains("KBJI"));
+        }
+    }
+
+    #[test]
+    fn credits_list_the_project_and_licenses() {
+        for strings in [&ID, &EN] {
+            assert!(strings.credit_link.contains("Pungkas"));
+            assert!(!strings.credit_license.is_empty());
+            assert!(!strings.license_items.is_empty());
+            assert!(strings
+                .license_items
+                .iter()
+                .any(|(name, _)| name.contains("egui")));
         }
     }
 }

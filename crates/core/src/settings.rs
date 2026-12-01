@@ -17,13 +17,36 @@ pub enum Language {
     En,
 }
 
+/// Main background artwork. Both styles have light and dark variants.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum BackgroundStyle {
+    /// Warm paper desk with a soft glow and a faint dot grid.
+    #[default]
+    Desk,
+    /// Navy arc with an amber bloom, taken from the ring in the icon.
+    Arc,
+}
+
+/// How Pungkas treats Windows Do Not Disturb.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum DndMode {
+    /// Show a reminder and open the Settings page. Never changes Windows.
+    #[default]
+    Manual,
+    /// Use the undocumented quiet-hours COM API while a focus timer runs.
+    Automatic,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
     pub theme: Theme,
+    pub background: BackgroundStyle,
     pub opacity_percent: u8,
     pub language: Language,
-    pub dnd_enabled: bool,
+    pub dnd_mode: DndMode,
     pub sound_enabled: bool,
     pub toast_enabled: bool,
     pub hotkey: String,
@@ -33,9 +56,10 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             theme: Theme::System,
+            background: BackgroundStyle::Desk,
             opacity_percent: 100,
             language: Language::Id,
-            dnd_enabled: false,
+            dnd_mode: DndMode::Manual,
             sound_enabled: true,
             toast_enabled: true,
             hotkey: "Ctrl+Alt+F".to_owned(),
@@ -57,9 +81,10 @@ mod tests {
     fn defaults_match_the_spec() {
         let settings = Settings::default();
         assert_eq!(settings.theme, Theme::System);
+        assert_eq!(settings.background, BackgroundStyle::Desk);
         assert_eq!(settings.language, Language::Id);
         assert_eq!(settings.opacity_percent, 100);
-        assert!(!settings.dnd_enabled);
+        assert_eq!(settings.dnd_mode, DndMode::Manual);
     }
 
     #[test]
@@ -78,7 +103,7 @@ mod tests {
         let settings = Settings {
             theme: Theme::Dark,
             language: Language::En,
-            dnd_enabled: true,
+            dnd_mode: DndMode::Automatic,
             ..Settings::default()
         };
 
