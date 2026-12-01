@@ -14,11 +14,14 @@ pub mod timer;
 
 pub use board::{Board, CompletedTask, Quadrant, Slot, MAX_TITLE_CHARS, SLOT_COUNT};
 pub use clock::{Clock, ManualClock, SystemClock};
-pub use dnd::{DndBegin, DndCapability, DndController, DndError, DndSession, ManualDnd};
+pub use dnd::{
+    AutomaticDnd, DndBegin, DndCapability, DndController, DndError, DndRecovery, DndSession,
+    ManualDnd, QuietHoursApi, PROFILE_ALARMS_ONLY, PROFILE_PRIORITY_ONLY, PROFILE_UNRESTRICTED,
+};
 pub use history::{History, HistoryEntry, MAX_HISTORY};
 pub use session::{
     BreakOffer, BreakSession, FinishTracker, ReviewDialog, ReviewStage, LONG_BREAK_AFTER,
     LONG_BREAK_CHOICES, SHORT_BREAK_MINUTES,
 };
-pub use settings::{Language, Settings, Theme};
+pub use settings::{BackgroundStyle, DndMode, Language, Settings, Theme};
 pub use timer::{is_valid_minutes, TimerState, DEFAULT_MINUTES, DURATIONS};

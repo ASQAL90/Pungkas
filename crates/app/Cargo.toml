@@ -14,7 +14,11 @@ path = "src/main.rs"
 [dependencies]
 pungkas-core = { path = "../core" }
 pungkas-ui = { path = "../ui" }
+serde.workspace = true
+serde_json.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 eframe.workspace = true
 chrono.workspace = true
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Com"] }
+windows-core = "0.62"

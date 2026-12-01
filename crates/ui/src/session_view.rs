@@ -8,12 +8,33 @@ use pungkas_core::{
 use crate::i18n::{Lang, Strings};
 use crate::theme;
 
-/// What the DND reminder asks the app to do.
+/// What the DND banner asks the app to do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum DndAction {
     #[default]
     None,
     OpenSettings,
+    /// The user switched automatic DND on or off.
+    ToggleAutomatic,
+}
+
+/// Which message the DND banner carries.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum DndBanner {
+    /// Manual mode: ask the user to turn DND on.
+    #[default]
+    Reminder,
+    /// Automatic mode, quiet hours are on.
+    Active,
+    /// Automatic mode, the quiet-hours call failed.
+    Failed,
+}
+
+/// State the DND banner needs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DndView {
+    pub automatic: bool,
+    pub banner: DndBanner,
 }
 
 /// What the focus-switch warning asks the app to do.
@@ -62,10 +83,16 @@ pub enum ReviewAction {
 
 /// Compact reminder shown while a focus timer runs.
 ///
-/// The app cannot enable DND on Windows 10/11 without an unsupported API, so
-/// this banner offers the official Settings page instead.
-pub fn dnd_banner(ui: &mut egui::Ui, strings: &Strings, dark: bool) -> DndAction {
+/// Manual mode offers the official Settings page. Automatic mode also offers
+/// the opt-in toggle, which uses the undocumented quiet-hours API.
+pub fn dnd_banner(ui: &mut egui::Ui, strings: &Strings, dark: bool, view: DndView) -> DndAction {
     let mut action = DndAction::None;
+
+    let message = match view.banner {
+        DndBanner::Reminder => strings.dnd_reminder,
+        DndBanner::Active => strings.dnd_auto_on,
+        DndBanner::Failed => strings.dnd_auto_failed,
+    };
 
     egui::Frame::new()
         .fill(theme::quadrant(Quadrant::Q3, dark))
@@ -73,22 +100,27 @@ pub fn dnd_banner(ui: &mut egui::Ui, strings: &Strings, dark: bool) -> DndAction
         .inner_margin(Margin::symmetric(8, 6))
         .show(ui, |ui| {
             ui.add(
-                egui::Label::new(
-                    RichText::new(strings.dnd_reminder)
-                        .size(12.0)
-                        .color(theme::ink(dark)),
-                )
-                .wrap(),
+                egui::Label::new(RichText::new(message).size(12.0).color(theme::ink(dark))).wrap(),
             );
             ui.add_space(3.0);
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            ui.horizontal(|ui| {
+                let mut automatic = view.automatic;
                 if ui
-                    .small_button(strings.open_settings)
-                    .on_hover_text(strings.dnd_shortcut_hint)
-                    .clicked()
+                    .checkbox(&mut automatic, strings.dnd_auto)
+                    .on_hover_text(strings.dnd_auto_hint)
+                    .changed()
                 {
-                    action = DndAction::OpenSettings;
+                    action = DndAction::ToggleAutomatic;
                 }
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if ui
+                        .small_button(strings.open_settings)
+                        .on_hover_text(strings.dnd_shortcut_hint)
+                        .clicked()
+                    {
+                        action = DndAction::OpenSettings;
+                    }
+                });
             });
         });
 
@@ -385,10 +417,17 @@ mod tests {
         }
     }
 
+    fn manual_dnd() -> DndView {
+        DndView {
+            automatic: false,
+            banner: DndBanner::Reminder,
+        }
+    }
+
     #[test]
     fn dnd_reminder_shows_the_settings_button() {
         let mut harness = Harness::new_ui(|ui| {
-            let _ = dnd_banner(ui, Lang::Id.strings(), false);
+            let _ = dnd_banner(ui, Lang::Id.strings(), false, manual_dnd());
         });
         harness.run();
 
@@ -400,7 +439,7 @@ mod tests {
     fn dnd_settings_button_reports_the_action() {
         let action = std::cell::Cell::new(DndAction::None);
         let mut harness = Harness::new_ui(|ui| {
-            let next = dnd_banner(ui, Lang::Id.strings(), false);
+            let next = dnd_banner(ui, Lang::Id.strings(), false, manual_dnd());
             if next != DndAction::None {
                 action.set(next);
             }
@@ -411,6 +450,38 @@ mod tests {
         harness.run();
 
         assert_eq!(action.get(), DndAction::OpenSettings);
+    }
+
+    #[test]
+    fn automatic_banner_shows_the_status_and_the_toggle() {
+        let mut harness = Harness::new_ui(|ui| {
+            let view = DndView {
+                automatic: true,
+                banner: DndBanner::Active,
+            };
+            let _ = dnd_banner(ui, Lang::Id.strings(), false, view);
+        });
+        harness.run();
+
+        let _ = harness.get_by_label("DND aktif selama fokus.");
+        let _ = harness.get_by_label("Otomatis");
+    }
+
+    #[test]
+    fn toggling_the_checkbox_reports_the_action() {
+        let action = std::cell::Cell::new(DndAction::None);
+        let mut harness = Harness::new_ui(|ui| {
+            let next = dnd_banner(ui, Lang::Id.strings(), false, manual_dnd());
+            if next != DndAction::None {
+                action.set(next);
+            }
+        });
+        harness.run();
+
+        harness.get_by_label("Otomatis").click();
+        harness.run();
+
+        assert_eq!(action.get(), DndAction::ToggleAutomatic);
     }
 
     #[test]
