@@ -5,7 +5,7 @@
 Papan fokus untuk Windows. Delapan slot, empat kotak prioritas, satu timer.
 Dibuat dengan Rust dan egui. Tanpa WebView, tanpa Electron, tanpa jaringan.
 
-**Status:** awal pengembangan. Belum ada rilis.
+**Status:** pengembangan lokal. Belum ada rilis publik.
 
 ## Kenapa
 
@@ -38,6 +38,11 @@ Menekan ▶ di slot lain saat satu timer berjalan memunculkan peringatan. Timer
 lama tetap jalan sampai perpindahan dikonfirmasi. Pindah timer dianggap
 distraksi, jadi itu harus jadi pilihan sadar.
 
+Tugas yang selesai dicatat di riwayat lokal, maksimal 5000 entri. Tombol jam di
+kanan atas membuka daftar itu, terbaru di atas. Selama 5 detik setelah pencatatan,
+toast di bawah menawarkan **Batalkan**: entri terbaru dihapus dan tugas kembali ke
+slotnya dengan durasi rencana.
+
 Prioritasnya sederhana:
 
 | Kotak | Arti | Yang dikerjakan |
@@ -50,8 +55,8 @@ Prioritasnya sederhana:
 Pindah baris dengan ▲ ▼. Kalau melewati batas kotak, prioritasnya ikut berubah.
 Itu memang disengaja.
 
-Di kanan atas ada tombol tema (matahari/bulan), tombol latar A/B, dan tombol
-`?` untuk Bantuan, Filosofi, dan Kredit. Tab Kredit memuat asal kata pungkas:
+Di kanan atas ada tombol riwayat (jam), tema (matahari/bulan), latar A/B, dan
+tombol `?` untuk Bantuan, Filosofi, dan Kredit. Tab Kredit memuat asal kata pungkas:
 dari bahasa Jawa, KBBI mencatat `memungkasi` berarti mengakhiri dan
 `pungkasan` berarti yang terakhir. P-U-N-G-K-A-S sendiri adalah jembatan
 keledai untuk cara kerja, bukan arti harfiahnya.
@@ -134,8 +139,13 @@ Pressing ▶ on another slot while a timer runs shows a warning. The old timer
 keeps running until the switch is confirmed. Switching focus is treated as a
 distraction, so it must be a deliberate choice.
 
-The top-right buttons switch the theme, switch between the two backgrounds, and
-open Help, Philosophy, and Credits. The Credits tab records the origin of the
+Completed tasks are recorded in a local history capped at 5000 entries. The
+clock button at the top right opens that list, newest first. For five seconds
+after a task is recorded, a toast at the bottom offers **Undo**: the newest entry
+is removed and the task returns to its slot with its planned duration.
+
+The top-right buttons open the history, switch the theme, switch between the two
+backgrounds, and open Help, Philosophy, and Credits. The Credits tab records the origin of the
 name: `pungkas` is Javanese, and KBBI lists `memungkasi` (to end) and
 `pungkasan` (the last). P-U-N-G-K-A-S is a working mnemonic, not the literal
 meaning.

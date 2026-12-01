@@ -2,6 +2,7 @@
 
 pub mod board_view;
 pub mod help_view;
+pub mod history_view;
 pub mod i18n;
 pub mod session_view;
 pub mod theme;

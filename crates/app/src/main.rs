@@ -16,6 +16,7 @@ mod windows_app {
         Language, ManualDnd, Settings, SystemClock, Theme,
     };
     use pungkas_ui::help_view::{self, HelpAction, HelpTab};
+    use pungkas_ui::history_view;
     use pungkas_ui::session_view::{
         self, BreakAction, BreakView, DndAction, DndBanner, DndView, ReviewAction, SwitchAction,
     };
@@ -73,6 +74,7 @@ mod windows_app {
         auto_unavailable: bool,
         theme_applied: Option<bool>,
         help_tab: Option<HelpTab>,
+        history_open: bool,
     }
 
     impl PungkasApp {
@@ -118,8 +120,11 @@ mod windows_app {
                 Language::Id => Lang::Id,
             };
 
+            let mut session = Session::default();
+            session.load_history(store.load_history());
+
             Self {
-                session: Session::default(),
+                session,
                 lang,
                 settings,
                 store,
@@ -129,6 +134,7 @@ mod windows_app {
                 auto_unavailable,
                 theme_applied: None,
                 help_tab: None,
+                history_open: false,
             }
         }
 
@@ -276,6 +282,13 @@ mod windows_app {
             if response.help_request {
                 self.help_tab = Some(HelpTab::Help);
             }
+            if response.history_request {
+                self.history_open = true;
+            }
+
+            if let Some(done) = response.completed {
+                self.session.record_completion(done.slot, done.task, now);
+            }
 
             if let Some(index) = response.review_request {
                 self.session.open_review(index, &day);
@@ -342,11 +355,34 @@ mod windows_app {
                 }
             }
 
+            if self.history_open
+                && history_view::show(ui, self.lang, &self.session.history)
+                    == history_view::HistoryAction::Close
+            {
+                self.history_open = false;
+            }
+
             if let Some(mut tab) = self.help_tab {
                 match help_view::show(ui, self.lang, &mut tab) {
                     HelpAction::Close => self.help_tab = None,
                     HelpAction::None => self.help_tab = Some(tab),
                 }
+            }
+
+            // The undo chip sits above the board but below any modal.
+            self.session.expire_undo(now);
+            let pending_undo = self
+                .session
+                .undo_pending(now)
+                .map(|(title, seconds)| (title.to_owned(), seconds));
+            if let Some((title, seconds)) = pending_undo {
+                if history_view::undo_toast(ui, self.lang, &title, seconds) {
+                    self.session.undo(now);
+                }
+            }
+
+            if self.session.take_history_dirty() {
+                let _ = self.store.save_history(&self.session.history);
             }
 
             // Starting a focus timer is a clear signal to stop the break.

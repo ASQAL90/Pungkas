@@ -8,10 +8,11 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use pungkas_core::{DndRecovery, Settings};
+use pungkas_core::{DndRecovery, History, Settings};
 
 const SETTINGS_FILE: &str = "settings.json";
 const RECOVERY_FILE: &str = "dnd-recovery.json";
+const HISTORY_FILE: &str = "history.json";
 
 /// Everything the app persists between runs.
 #[derive(Debug, Default)]
@@ -52,6 +53,16 @@ impl Store {
 
     pub fn save_recovery(&self, recovery: &DndRecovery) -> io::Result<()> {
         write_json(&self.dir.join(RECOVERY_FILE), recovery)
+    }
+
+    /// Completed tasks, newest last. A missing or damaged file is an empty
+    /// history, not a startup failure.
+    pub fn load_history(&self) -> History {
+        read_json(&self.dir.join(HISTORY_FILE)).unwrap_or_default()
+    }
+
+    pub fn save_history(&self, history: &History) -> io::Result<()> {
+        write_json(&self.dir.join(HISTORY_FILE), history)
     }
 
     pub fn clear_recovery(&self) -> io::Result<()> {
@@ -96,6 +107,7 @@ mod tests {
 
         assert_eq!(store.load_settings(), Settings::default());
         assert!(store.load_recovery().is_none());
+        assert!(store.load_history().is_empty());
     }
 
     #[test]
@@ -111,6 +123,24 @@ mod tests {
         store.save_settings(&settings).unwrap();
         assert_eq!(store.load_settings(), settings);
         assert!(!store.dir().join("settings.tmp").exists());
+    }
+
+    #[test]
+    fn history_round_trip() {
+        use pungkas_core::HistoryEntry;
+
+        let store = Store::at(temp_dir("history"));
+        let mut history = History::default();
+        history.push(HistoryEntry {
+            completed_at_unix_ms: 1_700_000_000_000,
+            title: "Tulis proposal".to_owned(),
+            planned_minutes: 30,
+            focused_minutes: 27,
+        });
+
+        store.save_history(&history).unwrap();
+        assert_eq!(store.load_history(), history);
+        assert!(store.load_history().latest().is_some());
     }
 
     #[test]

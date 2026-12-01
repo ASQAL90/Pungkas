@@ -3,9 +3,22 @@
 //! Kept free of egui and Win32 so the whole flow can be tested on any platform.
 
 use pungkas_core::{
-    Board, BreakOffer, BreakSession, FinishTracker, History, HistoryEntry, ReviewDialog,
-    ReviewStage, LONG_BREAK_CHOICES, SHORT_BREAK_MINUTES,
+    truncate_title, Board, BreakOffer, BreakSession, CompletedTask, FinishTracker, History,
+    HistoryEntry, ReviewDialog, ReviewStage, Slot, TimerState, LONG_BREAK_CHOICES,
+    SHORT_BREAK_MINUTES,
 };
+
+/// How long the undo chip stays on screen.
+pub const UNDO_WINDOW_MS: i64 = 5_000;
+
+/// The last completion, kept only while its undo window is open.
+#[derive(Debug, Clone)]
+pub struct Undo {
+    pub title: String,
+    pub slot: usize,
+    pub planned_minutes: u16,
+    pub at_ms: i64,
+}
 
 #[derive(Debug, Clone)]
 struct BreakState {
@@ -24,6 +37,10 @@ pub struct Session {
     /// Slot the user wants to start while another timer runs. The switch only
     /// happens after the warning is confirmed.
     pending_switch: Option<usize>,
+    /// The completion that can still be undone.
+    undo: Option<Undo>,
+    /// Set when the history changed and the app should write it to disk.
+    history_dirty: bool,
 }
 
 impl Session {
@@ -82,12 +99,7 @@ impl Session {
 
         let dialog = self.review.take().expect("checked just above");
         if let Some(done) = self.board.complete(dialog.slot, now_unix_ms) {
-            self.history.push(HistoryEntry {
-                completed_at_unix_ms: now_unix_ms,
-                title: done.title,
-                planned_minutes: done.planned_minutes,
-                focused_minutes: done.focused_minutes,
-            });
+            self.record_completion(dialog.slot, done, now_unix_ms);
         }
         self.tracker.reset();
     }
@@ -194,6 +206,98 @@ impl Session {
                 .break_state
                 .as_ref()
                 .is_some_and(|state| !state.session.is_finished())
+            || self.undo.is_some()
+    }
+
+    /// Record a completion from either path: the two-step review or a direct
+    /// ✓ on a task that was not finished yet.
+    pub fn record_completion(&mut self, slot: usize, done: CompletedTask, now_unix_ms: i64) {
+        self.history.push(HistoryEntry {
+            completed_at_unix_ms: now_unix_ms,
+            title: done.title.clone(),
+            planned_minutes: done.planned_minutes,
+            focused_minutes: done.focused_minutes,
+        });
+        self.undo = Some(Undo {
+            title: done.title,
+            slot,
+            planned_minutes: done.planned_minutes,
+            at_ms: now_unix_ms,
+        });
+        self.history_dirty = true;
+    }
+
+    /// Whole seconds left in the undo window, or `None` once it has closed.
+    pub fn undo_seconds_left(&self, now_unix_ms: i64) -> Option<u32> {
+        let undo = self.undo.as_ref()?;
+        let elapsed = now_unix_ms.saturating_sub(undo.at_ms);
+        if elapsed >= UNDO_WINDOW_MS {
+            return None;
+        }
+        let left = UNDO_WINDOW_MS - elapsed;
+        Some(u32::try_from((left + 999) / 1000).unwrap_or(5))
+    }
+
+    /// Title and whole seconds left, while the toolbar may show the undo chip.
+    pub fn undo_pending(&self, now_unix_ms: i64) -> Option<(&str, u32)> {
+        let undo = self.undo.as_ref()?;
+        Some((undo.title.as_str(), self.undo_seconds_left(now_unix_ms)?))
+    }
+
+    /// Drop the pending undo once its window has closed, so the app stops
+    /// repainting for it.
+    pub fn expire_undo(&mut self, now_unix_ms: i64) {
+        if self.undo_seconds_left(now_unix_ms).is_none() {
+            self.undo = None;
+        }
+    }
+
+    /// Undo the newest completion: drop its history entry and put the task back
+    /// on the board with a fresh timer.
+    pub fn undo(&mut self, now_unix_ms: i64) -> bool {
+        if self.undo_seconds_left(now_unix_ms).is_none() {
+            self.undo = None;
+            return false;
+        }
+        let Some(undo) = self.undo.clone() else {
+            return false;
+        };
+
+        // Prefer the slot the task left. If the user already started another
+        // task there, use the first empty slot instead of overwriting it.
+        let empty = |slot: &Slot| slot.title.trim().is_empty();
+        let target = if self.board.slots.get(undo.slot).is_some_and(empty) {
+            Some(undo.slot)
+        } else {
+            self.board.slots.iter().position(empty)
+        };
+        let Some(target) = target else {
+            return false;
+        };
+
+        self.undo = None;
+        self.history.undo_last();
+        *self
+            .board
+            .slots
+            .get_mut(target)
+            .expect("checked just above") = Slot {
+            title: truncate_title(&undo.title),
+            focus_minutes: undo.planned_minutes,
+            timer: TimerState::idle(undo.planned_minutes),
+        };
+        self.history_dirty = true;
+        true
+    }
+
+    /// True once, when the app should persist the history.
+    pub fn take_history_dirty(&mut self) -> bool {
+        std::mem::take(&mut self.history_dirty)
+    }
+
+    /// Fill the in-memory history from disk at startup.
+    pub fn load_history(&mut self, history: History) {
+        self.history = history;
     }
 
     fn find_task(&self, slot: usize, title: &str) -> Option<usize> {
@@ -302,6 +406,66 @@ mod tests {
 
         let review = session.review.as_ref().unwrap();
         assert_eq!(review.offer, BreakOffer::Long);
+    }
+
+    #[test]
+    fn direct_completion_records_history_and_undo_restores_the_task() {
+        let mut session = Session::default();
+        session.board.set_title(2, "Balas email");
+
+        let done = session.board.complete(2, T0).unwrap();
+        session.record_completion(2, done, T0);
+        assert_eq!(session.history.len(), 1);
+        assert!(session.board.slots[2].title.is_empty());
+        assert_eq!(session.undo_seconds_left(T0), Some(5));
+
+        assert!(session.undo(T0 + 2_000));
+        assert_eq!(session.history.len(), 0);
+        assert_eq!(session.board.slots[2].title, "Balas email");
+        assert_eq!(session.board.slots[2].timer.remaining_secs(T0), 1800);
+        assert!(!session.undo(T0 + 2_000));
+    }
+
+    #[test]
+    fn undo_does_not_overwrite_a_slot_already_in_use() {
+        let mut session = Session::default();
+        session.board.set_title(1, "Tulis proposal");
+        let done = session.board.complete(1, T0).unwrap();
+        session.record_completion(1, done, T0);
+
+        session.board.set_title(1, "Tugas baru");
+        assert!(session.undo(T0 + 1_000));
+        assert_eq!(session.board.slots[1].title, "Tugas baru");
+        assert_eq!(session.board.slots[0].title, "Tulis proposal");
+        assert_eq!(session.history.len(), 0);
+    }
+
+    #[test]
+    fn undo_closes_after_five_seconds() {
+        let mut session = Session::default();
+        session.board.set_title(0, "Tulis proposal");
+        let done = session.board.complete(0, T0).unwrap();
+        session.record_completion(0, done, T0);
+
+        assert_eq!(session.undo_seconds_left(T0 + 4_001), Some(1));
+        assert_eq!(session.undo_seconds_left(T0 + 5_000), None);
+        assert!(!session.undo(T0 + 5_000));
+        assert_eq!(session.history.len(), 1);
+        assert!(session.board.slots[0].title.is_empty());
+    }
+
+    #[test]
+    fn review_completion_also_arms_the_undo() {
+        let mut session = finished_session();
+        let now = T0 + THIRTY_MIN;
+
+        session.confirm(now);
+        session.confirm(now);
+
+        assert_eq!(session.history.len(), 1);
+        assert_eq!(session.undo_seconds_left(now), Some(5));
+        assert!(session.undo(now + 1_000));
+        assert_eq!(session.board.slots[0].title, "Tulis proposal");
     }
 
     #[test]
