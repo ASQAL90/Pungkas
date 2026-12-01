@@ -32,8 +32,8 @@ Hasil yang diharapkan:
 | Crate | Test | Jumlah |
 |-------|------|-------:|
 | `pungkas-core` | domain, timer, DND policy | 47 |
-| `pungkas-ui` | widget, tema, bantuan, salinan ID/EN | 24 |
-| `pungkas-app` | alur review, DND, dan storage | 17 |
+| `pungkas-ui` | widget, tema, bantuan, riwayat, salinan ID/EN | 28 |
+| `pungkas-app` | alur review, undo, DND, dan storage | 22 |
 
 Semua harus lulus. Kalau ada yang gagal, berhenti dan laporkan, jangan lanjut ke
 uji manual.
@@ -100,8 +100,9 @@ Remove-Item -Recurse -Force "$env:APPDATA\Pungkas" -ErrorAction SilentlyContinue
 - [ ] Centang **Otomatis** belum aktif.
 - [ ] "Buka pengaturan" membuka Settings. Di Windows 11 halaman Focus, di
       Windows 10 Focus assist.
-- [ ] Setelah aplikasi ditutup, `%APPDATA%\Pungkas` hanya berisi
-      `settings.json` dan tidak ada `dnd-recovery.json`.
+- [ ] Setelah aplikasi ditutup, `%APPDATA%\Pungkas` berisi `settings.json`
+      (dan `history.json` kalau sudah ada tugas selesai), tanpa
+      `dnd-recovery.json`.
 
 ### 4.3 DND otomatis
 
@@ -114,7 +115,25 @@ Remove-Item -Recurse -Force "$env:APPDATA\Pungkas" -ErrorAction SilentlyContinue
 - [ ] Jeda timer juga memulihkan DND; lanjut lagi menyalakannya kembali.
 - [ ] Tutup aplikasi saat DND menyala. Profil dipulihkan.
 
-### 4.4 Kasus tepi
+### 4.4 Riwayat dan undo
+
+- [ ] Tombol jam di kanan atas membuka panel riwayat. Riwayat kosong menampilkan
+      "Belum ada riwayat."
+- [ ] Tekan ✓ pada tugas yang belum selesai. Tugas hilang dari papan, toast
+      "Tugas selesai" muncul dengan tombol Batalkan (5) yang menghitung turun.
+- [ ] Tekan Batalkan sebelum 5 detik. Entri riwayat terbaru hilang dan tugas
+      kembali ke slot yang sama dengan durasi rencananya, timer diam.
+- [ ] Selesaikan tugas lewat review dua langkah. Entri baru muncul paling atas
+      di panel riwayat, lengkap dengan waktu lokal, rencana, dan menit fokus.
+- [ ] Selesaikan tugas, isi ulang slot yang sama dengan judul baru, lalu tekan
+      Batalkan. Judul baru tidak tertimpa; tugas yang dibatalkan masuk ke slot
+      kosong pertama.
+- [ ] Tunggu lebih dari 5 detik. Toast hilang dan entri tetap ada.
+- [ ] Tutup lalu buka aplikasi. Isi riwayat tetap ada dari `history.json`.
+- [ ] Hapus `history.json` saat aplikasi tertutup, lalu buka lagi. Riwayat
+      kosong, aplikasi tetap jalan.
+
+### 4.5 Kasus tepi
 
 - [ ] DND sudah menyala sebelum sesi. Setelah sesi selesai, DND tetap menyala.
       Pungkas tidak mematikannya.
@@ -127,7 +146,7 @@ Remove-Item -Recurse -Force "$env:APPDATA\Pungkas" -ErrorAction SilentlyContinue
 - [ ] Timer selesai saat DND aktif: popup review tetap muncul di atas.
 - [ ] Ganti bahasa ID/EN saat banner terlihat: teks banner ikut berganti.
 
-### 4.5 Tema, latar, dan bantuan
+### 4.6 Tema, latar, dan bantuan
 
 - [ ] Tombol matahari/bulan mengganti tema terang dan gelap. Pilihan bertahan
       setelah aplikasi ditutup dan dibuka lagi.

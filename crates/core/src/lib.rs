@@ -12,13 +12,15 @@ pub mod session;
 pub mod settings;
 pub mod timer;
 
-pub use board::{Board, CompletedTask, Quadrant, Slot, MAX_TITLE_CHARS, SLOT_COUNT};
+pub use board::{
+    truncate_title, Board, CompletedTask, Quadrant, Slot, MAX_TITLE_CHARS, SLOT_COUNT,
+};
 pub use clock::{Clock, ManualClock, SystemClock};
 pub use dnd::{
     AutomaticDnd, DndBegin, DndCapability, DndController, DndError, DndRecovery, DndSession,
     ManualDnd, QuietHoursApi, PROFILE_ALARMS_ONLY, PROFILE_PRIORITY_ONLY, PROFILE_UNRESTRICTED,
 };
-pub use history::{History, HistoryEntry, MAX_HISTORY};
+pub use history::{local_stamp, History, HistoryEntry, MAX_HISTORY};
 pub use session::{
     BreakOffer, BreakSession, FinishTracker, ReviewDialog, ReviewStage, LONG_BREAK_AFTER,
     LONG_BREAK_CHOICES, SHORT_BREAK_MINUTES,

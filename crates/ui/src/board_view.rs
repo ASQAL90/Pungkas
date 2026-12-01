@@ -1,16 +1,28 @@
 use egui::{Align, Color32, CornerRadius, Layout, Margin, RichText, Stroke, Vec2};
-use pungkas_core::{BackgroundStyle, Board, Quadrant, DURATIONS, MAX_TITLE_CHARS, SLOT_COUNT};
+use pungkas_core::{
+    BackgroundStyle, Board, CompletedTask, Quadrant, DURATIONS, MAX_TITLE_CHARS, SLOT_COUNT,
+};
 
 use crate::i18n::{Lang, Strings};
 use crate::session_view::{self, BreakAction, BreakView, DndAction, DndView};
 use crate::theme;
 
+/// A task the user completed with a direct ✓, plus the slot it left.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CompletedSlot {
+    pub slot: usize,
+    pub task: CompletedTask,
+}
+
 /// What the board asks the app to do after this frame.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct BoardResponse {
     /// The user pressed ✓ on a slot whose timer already finished. The app
     /// should open the finish review instead of clearing the slot.
     pub review_request: Option<usize>,
+    /// The user pressed ✓ on a slot that was still running or idle. The app
+    /// should record the task and offer the 5-second undo.
+    pub completed: Option<CompletedSlot>,
     /// The user pressed ▶ on another slot while a timer runs. The app should
     /// ask for confirmation before switching.
     pub switch_request: Option<usize>,
@@ -19,6 +31,7 @@ pub struct BoardResponse {
     pub theme_toggle: bool,
     pub background_toggle: bool,
     pub help_request: bool,
+    pub history_request: bool,
 }
 
 /// Draw the whole board inside the provided root `Ui`.
@@ -49,6 +62,10 @@ pub fn show(
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             if ui.small_button("?").on_hover_text(strings.help).clicked() {
                 response.help_request = true;
+            }
+
+            if history_button(ui, dark, strings.history).clicked() {
+                response.history_request = true;
             }
 
             let theme_hint = if dark {
@@ -192,6 +209,40 @@ fn theme_button(ui: &mut egui::Ui, dark: bool, hint: &str) -> egui::Response {
         painter.circle_filled(center, 5.6, ink);
         painter.circle_filled(center + Vec2::new(2.6, -1.8), 5.0, bg);
     }
+
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, hint));
+    response.on_hover_text(hint)
+}
+
+/// A small drawn history chip: a clock face.
+fn history_button(ui: &mut egui::Ui, dark: bool, hint: &str) -> egui::Response {
+    let (rect, response) = ui.allocate_exact_size(Vec2::new(26.0, 22.0), egui::Sense::click());
+    let bg = theme::background(dark);
+    let edge = if response.hovered() {
+        theme::quadrant_accent(Quadrant::Q3, dark)
+    } else {
+        theme::edge(dark)
+    };
+    let painter = ui.painter();
+    painter.rect_filled(rect, CornerRadius::same(5), bg);
+    painter.rect_stroke(
+        rect,
+        CornerRadius::same(5),
+        Stroke::new(1.0, edge),
+        egui::StrokeKind::Inside,
+    );
+
+    let centre = rect.center();
+    let ink = theme::ink(dark);
+    painter.circle_stroke(centre, 5.4, Stroke::new(1.4, ink));
+    painter.line_segment(
+        [centre, centre + Vec2::new(0.0, -3.6)],
+        Stroke::new(1.4, ink),
+    );
+    painter.line_segment(
+        [centre, centre + Vec2::new(2.8, 1.4)],
+        Stroke::new(1.4, ink),
+    );
 
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, hint));
     response.on_hover_text(hint)
@@ -392,8 +443,8 @@ fn slot_row(
                     if finished {
                         // A finished timer must go through the two-step review.
                         response.review_request = Some(index);
-                    } else {
-                        board.complete(index, now_unix_ms);
+                    } else if let Some(task) = board.complete(index, now_unix_ms) {
+                        response.completed = Some(CompletedSlot { slot: index, task });
                     }
                 }
             });

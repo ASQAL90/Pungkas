@@ -34,6 +34,9 @@ ke implementasi. Ditulis singkat supaya bisa dicek lagi nanti.
   riwayat terbaru, bukan hanya mengembalikan slot.
 - **Undo hanya untuk tugas terakhir.** Menyelesaikan tugas lain mengganti target
   undo. Ini mencegah penghapusan entri riwayat yang salah.
+- **Undo tidak menimpa tugas baru.** Kalau slot asal sudah diisi lagi dalam
+  jendela 5 detik, tugas yang dibatalkan kembali ke slot kosong pertama. Kalau
+  papan penuh, undo ditolak dan entri riwayat tetap ada.
 - **Judul kosong** boleh punya timer, tetapi ✓ nonaktif jika judul kosong dan
   tidak ada timer berjalan (mengikuti PRD §5.1).
 

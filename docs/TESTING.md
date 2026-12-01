@@ -30,13 +30,13 @@ CARGO_TARGET_DIR=$HOME/.cache/pungkas-target cargo clippy --workspace --all-targ
 |------|-----|
 | Timer | mulai, jeda, lanjut, reset, selesai sekali, lompatan sleep, hitung waktu fokus |
 | Papan | 8 slot, kategori dari posisi, batas 60 karakter, durasi valid, satu timer, deteksi pindah timer, swap, selesai + kosongkan slot |
-| Riwayat | batas 5000, undo entri terbaru |
+| Riwayat | batas 5000, urutan terbaru dulu, panel dan toast undo, undo menghapus entri terbaru dan mengembalikan tugas, jendela 5 detik |
 | Selesai & istirahat | popup setelah timer habis, konfirmasi dua langkah, istirahat 10 menit, tawaran 20/30 menit setelah dua sesi gagal, reset per hari/judul, lanjut tugas, batal saat mulai tugas lain |
 | Pindah timer | minta konfirmasi, timer lama tetap jalan sampai dikonfirmasi, batal tidak mengubah apa pun, timer habis membatalkan permintaan |
 | Pengaturan | default, clamp opasitas 60–100, round-trip JSON |
 | DND | manual tidak mengubah setting; fake controller enable/restore sekali; gagal enable jatuh ke manual; gagal restore bisa diulang |
 | i18n | toggle ID/EN, akronim PUNGKAS lengkap di dua bahasa |
-| Render | `egui_kittest` memastikan merek, Q1–Q4, banner DND, tombol pengaturan, popup selesai, peringatan pindah timer, tombol konfirmasi kedua, dan tawaran istirahat tergambar |
+| Render | `egui_kittest` memastikan merek, Q1–Q4, banner DND, tombol pengaturan, popup selesai, peringatan pindah timer, tombol konfirmasi kedua, tawaran istirahat, panel riwayat, dan toast undo tergambar |
 
 ## Gate per milestone
 

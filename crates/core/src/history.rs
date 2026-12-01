@@ -43,6 +43,24 @@ impl History {
     pub fn latest(&self) -> Option<&HistoryEntry> {
         self.entries.last()
     }
+
+    /// Newest first, the order the history panel reads.
+    pub fn newest_first(&self) -> impl Iterator<Item = &HistoryEntry> {
+        self.entries.iter().rev()
+    }
+}
+
+/// Local time for a history row, e.g. `2026-12-01 09:14`.
+///
+/// Kept in the core so the UI crate stays free of chrono and every surface
+/// formats the stamp the same way.
+pub fn local_stamp(unix_ms: i64) -> String {
+    use chrono::{Local, TimeZone};
+    Local
+        .timestamp_millis_opt(unix_ms)
+        .single()
+        .map(|time| time.format("%Y-%m-%d %H:%M").to_string())
+        .unwrap_or_default()
 }
 
 #[cfg(test)]
