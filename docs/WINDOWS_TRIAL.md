@@ -6,12 +6,13 @@ DND otomatis hanya mengubah pengaturan saat diminta.
 
 ## 1. Prasyarat
 
-- Windows 10 22H2 atau Windows 11.
+- Windows 10 22H2 atau Windows 11. Untuk build 32-bit, Windows 10 32-bit juga
+  cukup; build x86 berjalan di Windows 10 32-bit dan 64-bit.
 - Rust stable dengan target MSVC:
 
   ```powershell
   rustup default stable
-  rustup target add x86_64-pc-windows-msvc
+  rustup target add x86_64-pc-windows-msvc i686-pc-windows-msvc
   ```
 
 - Visual Studio Build Tools dengan "Desktop development with C++". `link.exe`
@@ -25,41 +26,51 @@ Dari akar repo:
 .\scripts\build-windows.ps1
 ```
 
-Itu menjalankan `cargo test --workspace`, lalu `cargo build --release -p pungkas-app`.
+Itu menguji dan membangun kedua target: `x86_64-pc-windows-msvc` dan
+`i686-pc-windows-msvc`.
 
 Hasil yang diharapkan:
 
 | Crate | Test | Jumlah |
 |-------|------|-------:|
-| `pungkas-core` | domain, timer, DND policy | 47 |
-| `pungkas-ui` | widget, tema, bantuan, riwayat, salinan ID/EN | 28 |
+| `pungkas-core` | domain, timer, DND policy | 48 |
+| `pungkas-ui` | widget, tema, bantuan, riwayat, pengaturan, salinan ID/EN | 34 |
 | `pungkas-app` | alur review, undo, DND, dan storage | 22 |
 
 Semua harus lulus. Kalau ada yang gagal, berhenti dan laporkan, jangan lanjut ke
 uji manual.
 
-Artefak: `target\release\pungkas.exe`.
+Artefak:
+
+- `target\x86_64-pc-windows-msvc\release\pungkas.exe`
+- `target\i686-pc-windows-msvc\release\pungkas.exe`
 
 ```powershell
-(Get-Item .\target\release\pungkas.exe).VersionInfo |
-  Select-Object FileVersion, ProductName, FileDescription
+Get-Item .\target\*\release\pungkas.exe | ForEach-Object {
+  $_.VersionInfo | Select-Object FileVersion, ProductName, FileDescription
+}
 ```
 
 Harapan: `FileVersion 0.1.0`, `ProductName Pungkas`,
-`FileDescription Pungkas focus board`.
+`FileDescription Pungkas focus board`, untuk kedua arsitektur.
 
 ## 3. Cek DND tanpa UI
 
 Dua flag ini tidak membuka jendela. Keduanya keluar dengan kode 0 kalau berhasil.
 
 ```powershell
+$exe = ".\target\x86_64-pc-windows-msvc\release\pungkas.exe"
+
 # Baca profil sekarang. Mencetak salah satu dari tiga nama profil.
-.\target\release\pungkas.exe --dnd-check
+& $exe --dnd-check
 
 # Nyalakan DND, baca ulang, pulihkan, tulis laporan.
-.\target\release\pungkas.exe --dnd-cycle
+& $exe --dnd-cycle
 Get-Content "$env:APPDATA\Pungkas\dnd-check.json"
 ```
+
+Untuk build x86, ganti `$exe` dengan
+`.\target\i686-pc-windows-msvc\release\pungkas.exe`.
 
 Contoh laporan yang lulus:
 
@@ -76,13 +87,14 @@ saat tidak ada rapat.
 
 ## 4. Uji manual
 
-Semua langkah memakai `pungkas.exe` yang sama. Reset dulu kalau perlu:
+Langkah 4.1–4.6 memakai build x64; build x86 diuji di 4.7. Reset dulu kalau
+perlu:
 
 ```powershell
 Remove-Item -Recurse -Force "$env:APPDATA\Pungkas" -ErrorAction SilentlyContinue
 ```
 
-### 4.1 Ikon
+### 4.1 Ikon, header, dan jendela
 
 - [ ] Explorer: `pungkas.exe` menampilkan ikon Pungkas yang dipilih, bukan ikon
       bawaan Rust.
@@ -92,6 +104,28 @@ Remove-Item -Recurse -Force "$env:APPDATA\Pungkas" -ErrorAction SilentlyContinue
       ada.
 - [ ] `assets\icon\icon-16.png` masih terbaca sebagai bentuk yang sama, tidak
       jadi kotak warna acak.
+- [ ] Di dalam form, ikon Pungkas tampil di kiri nama, bukan kotak kosong.
+- [ ] Header kolom Tugas, Timer, Prio, Status terlihat dan lurus dengan isi
+      baris.
+- [ ] Nama kategori (Lakukan sekarang, Jadwalkan, Delegasikan, Hapus / tunda)
+      tampil horizontal di atas tiap kotak, bukan teks vertikal di kiri.
+- [ ] Kedelapan slot tampil: dua baris di masing-masing dari empat kategori.
+      Kalau jendela dipendekkan atau DPI diperbesar, papan bisa di-scroll dan
+      semua slot tetap terjangkau.
+- [ ] Dropdown durasi menampilkan angka dan `mnt`, tombol di sebelah jam
+      menampilkan ▶ atau ❚❚ (tooltip Mulai/Jeda), dan tombol paling kanan
+      berupa ✓ bulat (tooltip dan label aksesibilitas Selesai, bukan OK).
+- [ ] Drag nama Pungkas, tagline, atau titik seret memindahkan jendela.
+      Jendela tidak bisa di-resize.
+- [ ] Klik ×: jendela hilang dari taskbar dan Alt+Tab, ikon tray tetap ada.
+- [ ] Klik kiri ikon tray: jendela kembali. Klik kanan: menu berisi
+      "Buka Pungkas / Open Pungkas" dan "Keluar / Quit".
+- [ ] Matikan **Tutup jendela ke tray** di Pengaturan, lalu klik ×: aplikasi
+      keluar.
+- [ ] Alt+F4 saat opsi tray aktif menyembunyikan jendela. Tray > Keluar
+      benar-benar mengakhiri proses.
+- [ ] Mulai timer, sembunyikan ke tray, tunggu sampai habis, lalu buka lagi:
+      popup review muncul dan timer mengikuti waktu sebenarnya.
 
 ### 4.2 DND manual, default
 
@@ -159,20 +193,42 @@ Remove-Item -Recurse -Force "$env:APPDATA\Pungkas" -ErrorAction SilentlyContinue
 - [ ] Ganti bahasa saat modal terbuka: judul dan isi modal ikut berganti.
 - [ ] Ganti bahasa, tutup aplikasi, buka lagi: bahasa terakhir tetap dipakai.
 
+### 4.7 Build x86 (32-bit)
+
+Jalankan di Windows 10 32-bit, atau di Windows 64-bit lewat WOW64.
+
+- [ ] `tasklist /fi "imagename eq pungkas.exe"` menunjukkan proses berjalan, dan
+      Task Manager menandainya `(32 bit)`.
+- [ ] Explorer, taskbar, dan Alt + Tab memakai ikon Pungkas yang sama.
+- [ ] Timer 25/30/60 menit berjalan dan selesai tepat waktu setelah sleep/lanjut.
+- [ ] Popup review dua langkah, riwayat, dan undo 5 detik bekerja seperti build
+      x64, termasuk pemulihan ke slot kosong pertama.
+- [ ] `pungkas.exe --dnd-check` dan `--dnd-cycle` keluar dengan kode 0, dan
+      `dnd-check.json` berisi `"ok":true`.
+- [ ] `settings.json` dan `history.json` dari build x64 tetap terbaca. Format
+      datanya tidak bergantung arsitektur.
+- [ ] Tidak ada error "not a valid Win32 application" saat dijalankan di
+      Windows 10 32-bit.
+
 ## 5. Yang dikirim balik
 
 Isi ini, lalu kirim apa adanya:
 
 ```text
-Windows        : 10 / 11, build ....
+Windows        : 10 / 11, build .... (32-bit / 64-bit)
+Arsitektur     : x64 / x86 / keduanya
 Rust           : ....
-Unit test      : lulus / gagal (sebutkan yang gagal)
+Unit test      : lulus / gagal (sebutkan yang gagal; sebutkan targetnya)
 --dnd-check    : ....
 --dnd-cycle    : .... (tempel isi dnd-check.json)
 Ikon           : lulus / gagal (sebutkan tempat yang gagal)
+Jendela/tray   : lulus / gagal (drag, ×, taskbar, tray, resize)
 Manual 4.2     : lulus / gagal (....)
 Otomatis 4.3   : lulus / gagal (....)
-Kasus tepi 4.4 : lulus / gagal (....)
+Riwayat 4.4    : lulus / gagal (....)
+Kasus tepi 4.5 : lulus / gagal (....)
+Tema 4.6       : lulus / gagal (....)
+x86 4.7        : lulus / gagal / tidak diuji (....)
 dnd.log        : kosong / tempel 10 baris terakhir
 Catatan        : ....
 ```

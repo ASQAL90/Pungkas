@@ -5,6 +5,7 @@ pub mod help_view;
 pub mod history_view;
 pub mod i18n;
 pub mod session_view;
+pub mod settings_view;
 pub mod theme;
 
 pub use i18n::{Lang, Strings};

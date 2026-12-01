@@ -110,28 +110,27 @@ button:disabled{opacity:.3;cursor:default}
 
 .head{
   display:grid;grid-template-columns:minmax(0,1fr) 68px 24px 30px;gap:5px;flex:none;
-  margin:0 0 4px 31px;font:500 10.5px "Space Grotesk","Segoe UI",system-ui,sans-serif;
+  margin:0 0 4px 8px;font:500 10.5px "Space Grotesk","Segoe UI",system-ui,sans-serif;
   letter-spacing:.4px;text-transform:uppercase;color:var(--muted);
 }
 .head span:nth-child(n+2){text-align:center}
 
 .board{flex:1;display:grid;grid-template-rows:repeat(4,minmax(0,1fr));gap:7px;min-height:0}
 .q{
-  position:relative;display:grid;grid-template-columns:24px minmax(0,1fr);gap:5px;min-height:0;
+  position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:4px;min-height:0;
   padding:5px;border-radius:4px;background:var(--c);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 5px 0 -3px var(--shadow),0 10px 16px -8px var(--shadow);
 }
 .q:nth-of-type(odd){transform:rotate(-.25deg)}
 .q:nth-of-type(even){transform:rotate(.25deg)}
 .lab{
-  position:relative;writing-mode:vertical-rl;transform:rotate(180deg);display:flex;align-items:center;justify-content:center;
-  align-self:stretch;border-right:1.5px solid var(--edge);padding-left:3px;
-  background:var(--label-strip);border-radius:3px;
+  display:flex;align-items:center;gap:5px;min-width:0;
+  padding:1px 2px 1px 2px;background:transparent;
   font:700 11px "Space Grotesk","Segoe UI",system-ui,sans-serif;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:100%;
+  letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 .lab::before{
-  content:"";position:absolute;inset:2px auto 2px 1px;width:3px;border-radius:2px;
+  content:"";flex:none;width:3px;height:11px;border-radius:2px;
   background:var(--a);opacity:.9;
 }
 .rows{display:grid;grid-template-rows:1fr 1fr;gap:4px;min-height:0}
@@ -273,9 +272,8 @@ select:focus{border-color:var(--a)}
 
 @media (max-width:380px){
   .tagline{display:none}
-  .head{margin-left:29px;grid-template-columns:minmax(0,1fr) 62px 22px 28px}
+  .head{margin-left:7px;grid-template-columns:minmax(0,1fr) 62px 22px 28px}
   .row{grid-template-columns:minmax(0,1fr) 62px 22px 28px}
-  .q{grid-template-columns:22px minmax(0,1fr)}
   .lab{font-size:10px}
   .pr button{width:22px}
   .done{width:28px;height:28px}

@@ -50,6 +50,9 @@ pub struct Settings {
     pub sound_enabled: bool,
     pub toast_enabled: bool,
     pub hotkey: String,
+    /// The X button hides the window while the tray icon keeps the app alive.
+    /// When off, X exits.
+    pub close_to_tray: bool,
 }
 
 impl Default for Settings {
@@ -63,6 +66,7 @@ impl Default for Settings {
             sound_enabled: true,
             toast_enabled: true,
             hotkey: "Ctrl+Alt+F".to_owned(),
+            close_to_tray: true,
         }
     }
 }
@@ -85,6 +89,14 @@ mod tests {
         assert_eq!(settings.language, Language::Id);
         assert_eq!(settings.opacity_percent, 100);
         assert_eq!(settings.dnd_mode, DndMode::Manual);
+        assert!(settings.close_to_tray);
+    }
+
+    #[test]
+    fn old_settings_default_to_close_to_tray() {
+        let settings: Settings = serde_json::from_str(r#"{"language":"en"}"#).unwrap();
+        assert!(settings.close_to_tray);
+        assert_eq!(settings.language, Language::En);
     }
 
     #[test]

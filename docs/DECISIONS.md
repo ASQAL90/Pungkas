@@ -14,8 +14,18 @@ ke implementasi. Ditulis singkat supaya bisa dicek lagi nanti.
 - **Tiga crate**: `pungkas-core` (murni), `pungkas-ui` (egui), `pungkas-app`
   (shell eframe). `eframe` hanya dependency `cfg(windows)`; di OS lain
   `pungkas-app` mencetak pesan dan keluar. CI Linux tetap bisa menguji core + UI.
-- Dependensi tray/hotkey/notifikasi belum ditambahkan. Versi yang dicek:
-  `tray-icon 0.27.0`, `global-hotkey 0.10.0`. Akan masuk di milestone jendela.
+- **`tray-icon 0.27.0`** dipakai untuk ikon tray dan menunya. `muda 0.22.0`
+  masuk sebagai dependensi transitif. Hotkey global dan notifikasi belum
+  ditambahkan; `global-hotkey 0.10.0` masih kandidat.
+- **Dua arsitektur Windows: x64 dan x86 (i686).** Build x86 memakai
+  `i686-pc-windows-msvc` dan berjalan di Windows 10 32-bit maupun 64-bit;
+  build x64 memakai `x86_64-pc-windows-msvc`. Tidak ada build ARM64 native.
+  COM `QuietHoursSettings` memakai pointer selebar target lewat crate `windows`,
+  dan `build.rs` memilih `i686-w64-mingw32-windres` atau
+  `x86_64-w64-mingw32-windres` sesuai `CARGO_CFG_TARGET_ARCH`.
+- **Build silang x86 di Termux** memakai LLVM mingw i686, `-Z build-std`, dan
+  symlink `libgcc.a`/`libgcc_eh.a` seperti build x64. Ini hanya untuk verifikasi
+  lokal; artefak rilis tetap dibangun dengan MSVC di CI.
 
 ## Data dan waktu
 
@@ -81,17 +91,39 @@ Permintaan pengguna menambah alur setelah timer habis. PRD belum mengaturnya.
 - Istilah papan memakai istilah PRD apa adanya: Lakukan sekarang, Jadwalkan,
   Delegasikan, Hapus / tunda.
 
-## Jendela dan z-order
+## Jendela, header, dan tray
 
-- Target: widget di atas wallpaper, **di bawah jendela lain**, tidak topmost,
-  tidak muncul di taskbar/Alt+Tab secara default.
-- Rencana: `WindowLevel::AlwaysOnBottom` + `decorations(false)`, lalu Win32
-  `WS_EX_TOOLWINDOW` dan `SetWindowPos(HWND_BOTTOM, SWP_NOACTIVATE)`.
-- Saat widget kehilangan fokus, turunkan lagi ke bawah. Jika subclassing
-  `WM_ACTIVATE` terlalu rapuh, fallback memeriksa z-order tiap 500 ms saat tidak
-  fokus.
-- "Show Desktop" (Win+D) adalah best effort. Kalau z-order saja tidak cukup,
-  evaluasi parent ke `WorkerW`. Jangan pernah memakai topmost sebagai solusi.
+- Jendela utama memakai `decorations(false)` dan `resizable(false)`. Tidak ada
+  title bar bawaan; ikon, nama, titik seret, dan tombol ada di header.
+  `ViewportCommand::StartDrag` dipanggil saat header atau titik seret di-drag.
+- Header memuat ikon 22 px dari tekstur RGBA 256 px yang sama dengan ikon
+  native, supaya ikon tetap terlihat di dalam form meski title bar dimatikan.
+- Kolom papan punya header tetap: Tugas, Timer, Prio, Status. Baris dipadatkan
+  (dropdown durasi, jam, tombol ▶/❚❚, panah prioritas, tombol ✓ bulat) dan
+  papan berada di `ScrollArea`, jadi delapan slot tetap terjangkau di jendela
+  pendek atau DPI tinggi. Ikon tombol digambar sebagai shape, bukan glyph,
+  karena font bawaan tidak punya ✓ atau ❚❚. Label aksesibilitas dan tooltip
+  tetap `Mulai`/`Jeda`, `Selesai`/`Finish`, dan `Naik`/`Turun`, bukan `OK`.
+- Label kategori ditulis horizontal di atas tiap kotak, bukan teks vertikal di
+  kiri, supaya tidak perlu memiringkan kepala saat membaca. Pita aksen tipis
+  tetap membawa warna kategori.
+- Tombol × menyembunyikan jendela lewat `ViewportCommand::Visible(false)` bila
+  tray tersedia dan `close_to_tray` menyala. Jendela tersembunyi tidak punya
+  entri taskbar. Klik kiri tray atau menu "Buka Pungkas" memanggil
+  `Visible(true)`, `Minimized(false)`, dan `Focus`.
+- Permintaan tutup native (Alt+F4/taskbar) mengikuti aturan yang sama:
+  `CancelClose` + sembunyikan, atau keluar. Tray "Keluar" menandai `quitting`
+  supaya tidak dicegat.
+- Kalau tray gagal dibuat, × dan tutup native langsung keluar. Tidak ada state
+  tersembunyi tanpa jalan kembali.
+- Polling tray dilakukan di `App::logic`, yang tetap dipanggil saat jendela
+  tersembunyi. `request_repaint_after(250 ms)` menjaga event tray tetap
+  diproses tanpa membangunkan UI terus-menerus.
+- Menu tray bilingual: "Buka Pungkas / Open Pungkas" dan "Keluar / Quit".
+  Klik kiri membuka jendela; klik kanan membuka menu.
+- Z-order "di bawah jendela lain" dari rencana awal tidak dipakai. Jendela ini
+  jendela biasa yang bisa difokuskan; yang penting tidak topmost dan tidak
+  menulis registry.
 
 ## Do Not Disturb (DND)
 
@@ -205,7 +237,13 @@ strategi B diaktifkan.
   tampil sebagai tofu di Windows. Tombol menampilkan mode tujuan.
 - **Warna kotak lebih pekat** supaya empat prioritas terbaca dari jauh. Baris
   memakai veil terang di atas warna kotak, label kategori punya pita aksen, dan
-  baris yang timernya jalan diberi garis aksen.
+  baris yang timernya jalan diberi garis aksen. Saat pointer melewati baris,
+  veil-nya naik satu tingkat seperti di mock.
+- **Mock dipakai penuh untuk tampilan.** Padding 10 px, title bar 40 px dengan
+  tiga titik seret, header kolom huruf kapital, chip 24 px, jarak kotak 7 px,
+  dan padding kotak 5 px mengikuti `docs/mock/index.html`. Rotasi kotak ±0.25°
+  tidak ditiru karena membuat teks kurang tajam di DPI pecahan; warna, ukuran,
+  dan susunannya tetap sama.
 - **Bantuan / Filosofi / Kredit adalah modal di dalam jendela utama**, bukan
   jendela kedua. Tiga tab, bisa digulir, dan bisa ditutup dengan tombol × atau
   Escape. Tidak ada permintaan jaringan; tautan repositori hanya hyperlink.
@@ -239,11 +277,12 @@ strategi B diaktifkan.
 
 GUI Windows tidak bisa dijalankan di Termux. Karena itu:
 
-- `docs/mock/index.html` adalah mock HTML mandiri untuk melihat tata letak,
-  warna, timer, riwayat, undo, dan overlay dalam dua bahasa. Body memakai
-  tumpukan font UI yang mudah dibaca (`Segoe UI Variable Text`, `Segoe UI`,
-  `Noto Sans`, `Atkinson Hyperlegible`), bukan font tulis tangan.
-- Mock bukan sumber kebenaran. Tes UI Rust tetap memakai `egui_kittest`.
+- `docs/mock/index.html` adalah acuan visual untuk tata letak, warna, timer,
+  riwayat, undo, dan overlay dalam dua bahasa. Body memakai tumpukan font UI
+  yang mudah dibaca (`Segoe UI Variable Text`, `Segoe UI`, `Noto Sans`,
+  `Atkinson Hyperlegible`), bukan font tulis tangan.
+- Perilaku dan aksesibilitas tetap ditentukan oleh tes Rust `egui_kittest`;
+  mock hanya mengatur tampilan. Bila keduanya berbeda, tes yang menang.
 - Verifikasi akhir: `windows-latest` di CI untuk kompilasi, lalu checklist manual
   di Windows 10 dan 11 (lihat `docs/TESTING.md`).
 

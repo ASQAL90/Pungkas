@@ -30,20 +30,31 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
 
   build-windows:
-    name: Build (Windows x64)
+    name: Build (Windows ${{ matrix.arch }})
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-pc-windows-msvc
+            arch: x64
+          - target: i686-pc-windows-msvc
+            arch: x86
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # actions/checkout@v7.0.1
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca  # dtolnay/rust-toolchain@stable
         with:
           toolchain: stable
+          targets: ${{ matrix.target }}
+      - name: Add LLVM resource compiler to PATH
+        run: echo "C:\Program Files\LLVM\bin" >> $env:GITHUB_PATH
       - name: Test
-        run: cargo test --workspace --locked
+        run: cargo test --workspace --locked --target ${{ matrix.target }}
       - name: Build
-        run: cargo build -p pungkas-app --release --locked
+        run: cargo build -p pungkas-app --release --locked --target ${{ matrix.target }}
       - name: Upload EXE
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # actions/upload-artifact@v4
         with:
-          name: pungkas-windows-x64
-          path: target/release/pungkas.exe
+          name: pungkas-windows-${{ matrix.arch }}
+          path: target/${{ matrix.target }}/release/pungkas.exe
           if-no-files-found: error

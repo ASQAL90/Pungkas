@@ -24,6 +24,27 @@ CARGO_TARGET_DIR=$HOME/.cache/pungkas-target cargo test --workspace
 CARGO_TARGET_DIR=$HOME/.cache/pungkas-target cargo clippy --workspace --all-targets -- -D warnings
 ```
 
+Build silang Windows memakai LLVM mingw dan `-Z build-std`:
+
+```sh
+# x64
+RUSTC_BOOTSTRAP=1 \
+CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=$HOME/.cache/mingw-shim/cc.sh \
+CARGO_TARGET_DIR=$HOME/.cache/winprobe/target \
+cargo build --release -p pungkas-app --target x86_64-pc-windows-gnu \
+  -Z build-std=std,panic_unwind
+
+# x86
+RUSTC_BOOTSTRAP=1 \
+CARGO_TARGET_I686_PC_WINDOWS_GNU_LINKER=$HOME/.cache/mingw32-shim/cc.sh \
+CARGO_TARGET_DIR=$HOME/.cache/winprobe/target \
+cargo build --release -p pungkas-app --target i686-pc-windows-gnu \
+  -Z build-std=std,panic_unwind
+```
+
+Kedua build diverifikasi sebagai PE32+ x64 dan PE32 i386, subsistem GUI, dengan
+ikon, group icon, dan VERSION di `.rsrc`.
+
 ## Yang sudah ditest otomatis
 
 | Area | Tes |
@@ -33,7 +54,8 @@ CARGO_TARGET_DIR=$HOME/.cache/pungkas-target cargo clippy --workspace --all-targ
 | Riwayat | batas 5000, urutan terbaru dulu, panel dan toast undo, undo menghapus entri terbaru dan mengembalikan tugas, jendela 5 detik |
 | Selesai & istirahat | popup setelah timer habis, konfirmasi dua langkah, istirahat 10 menit, tawaran 20/30 menit setelah dua sesi gagal, reset per hari/judul, lanjut tugas, batal saat mulai tugas lain |
 | Pindah timer | minta konfirmasi, timer lama tetap jalan sampai dikonfirmasi, batal tidak mengubah apa pun, timer habis membatalkan permintaan |
-| Pengaturan | default, clamp opasitas 60–100, round-trip JSON |
+| Pengaturan | default, clamp opasitas 60–100, round-trip JSON, `close_to_tray` untuk settings lama |
+| Jendela | header kolom, 8 tombol ▶/❚❚ dan 8 tombol ✓ dengan label Mulai/Selesai, modal pengaturan, label Finish di EN |
 | DND | manual tidak mengubah setting; fake controller enable/restore sekali; gagal enable jatuh ke manual; gagal restore bisa diulang |
 | i18n | toggle ID/EN, akronim PUNGKAS lengkap di dua bahasa |
 | Render | `egui_kittest` memastikan merek, Q1–Q4, banner DND, tombol pengaturan, popup selesai, peringatan pindah timer, tombol konfirmasi kedua, tawaran istirahat, panel riwayat, dan toast undo tergambar |
@@ -84,15 +106,28 @@ Belum dijalankan. Centang setelah aplikasi nyata bisa dibuka.
 
 ### Jendela
 
-- [ ] Widget di bawah jendela lain, tidak pernah topmost.
-- [ ] Klik widget, lalu klik aplikasi lain: widget turun lagi.
-- [ ] Tidak muncul di taskbar dan Alt+Tab (default).
-- [ ] Win+D: widget tetap terlihat (best effort).
-- [ ] Pindah monitor, cabut monitor, ubah DPI 100/125/150%: posisi dan skala wajar.
-- [ ] Restart: posisi, ukuran, dan isi papan kembali.
+- [ ] Jendela biasa yang bisa difokuskan, tidak pernah topmost, tanpa title bar
+      bawaan.
+- [ ] Ikon Pungkas tampil di header; nama, tagline, dan titik seret memindahkan
+      jendela.
+- [ ] Jendela tidak bisa di-resize.
+- [ ] Header kolom Tugas, Timer, Prio, Status lurus dengan isi baris.
+- [ ] Delapan slot tampil; kalau jendela dipendekkan, papan bisa di-scroll.
+- [ ] Tombol kanan baris berupa ✓ bulat; tooltip dan label aksesibilitasnya
+      Selesai (ID) / Finish (EN), bukan OK.
+- [ ] Tombol timer berupa ▶ saat berhenti dan ❚❚ saat berjalan; tooltip-nya
+      Mulai/Jeda (ID) atau Start/Pause (EN).
+- [ ] Saat pointer melewati baris, veil baris sedikit lebih terang; baris yang
+      timernya jalan tetap bergaris aksen.
+- [ ] Lebar 420×640 terlihat seperti mock: padding 10 px, title bar 40 px,
+      header kolom kapital, dan jarak kotak 7 px.
+- [ ] Klik ×: jendela hilang dari taskbar dan Alt+Tab, ikon tray tetap ada.
+- [ ] Klik kiri tray membuka jendela; klik kanan membuka menu Buka/Keluar.
+- [ ] Matikan "Tutup jendela ke tray", lalu × dan Alt+F4 keluar.
+- [ ] Pindah monitor dan ubah DPI 100/125/150%: skala tetap wajar.
+- [ ] Restart: isi papan dan pengaturan kembali.
 - [ ] Klik dua kali aplikasi: hanya satu instance.
-- [ ] Tray: sembunyikan, tampilkan, keluar; repaint berhenti saat disembunyikan.
-- [ ] Hotkey `Ctrl+Alt+F`; saat bentrok muncul peringatan, tidak crash.
+- [ ] Hotkey `Ctrl+Alt+F` belum ada; jangan diuji sampai fitur itu masuk.
 
 ### DND
 
