@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024"
+     viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc"
+     color="#FFFFFF">
+  <title id="title">Pungkas</title>
+  <desc id="desc">One-colour Pungkas mark. The ribbon is a single stroke, so it
+  can be tinted with currentColor.</desc>
+  <g transform="translate(29.0 124.5) scale(0.92)">
+    <path d="M 252 500 L 440 700 L 700 415 C 790 320 838 196 745 146 C 645 94 505 190 494 314 C 483 414 512 476 552 488" fill="none" stroke="currentColor" stroke-width="84"
+          stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
