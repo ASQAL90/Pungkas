@@ -98,6 +98,14 @@ impl Board {
         true
     }
 
+    /// A task needs a non-blank title before it can start or finish. Whitespace
+    /// alone does not count as a task.
+    pub fn has_title(&self, index: usize) -> bool {
+        self.slots
+            .get(index)
+            .is_some_and(|slot| !slot.title.trim().is_empty())
+    }
+
     /// Change the focus duration. Rejected while the slot timer is running.
     pub fn set_minutes(&mut self, index: usize, minutes: u16) -> bool {
         if !is_valid_minutes(minutes) {
@@ -115,8 +123,9 @@ impl Board {
     }
 
     /// Start (or restart) a slot timer, pausing whichever timer was running.
+    /// A slot without a title cannot start, and it never pauses another timer.
     pub fn start(&mut self, index: usize, now_unix_ms: i64) -> bool {
-        if index >= SLOT_COUNT {
+        if index >= SLOT_COUNT || !self.has_title(index) {
             return false;
         }
 
@@ -189,13 +198,13 @@ impl Board {
         true
     }
 
-    /// Finish a task: record it, then clear the slot in place.
+    /// Finish a task: record it, then clear the slot in place. An empty slot,
+    /// or one whose title was erased, cannot be finished.
     pub fn complete(&mut self, index: usize, now_unix_ms: i64) -> Option<CompletedTask> {
-        let slot = self.slots.get(index)?;
-        let running = slot.timer.is_running();
-        if slot.title.is_empty() && !running {
+        if !self.has_title(index) {
             return None;
         }
+        let slot = &self.slots[index];
 
         let title = slot.title.clone();
         let planned_minutes = slot.focus_minutes;
@@ -298,6 +307,7 @@ mod tests {
     #[test]
     fn minutes_are_locked_while_running() {
         let mut board = Board::default();
+        board.set_title(0, "Tulis proposal");
         board.start(0, T0);
         assert!(!board.set_minutes(0, 60));
         assert_eq!(board.slots[0].focus_minutes, DEFAULT_MINUTES);
@@ -306,6 +316,8 @@ mod tests {
     #[test]
     fn only_one_timer_runs_at_a_time() {
         let mut board = Board::default();
+        board.set_title(0, "Tulis proposal");
+        board.set_title(3, "Balas email");
         board.start(0, T0);
         board.start(3, T0 + 60_000);
 
@@ -361,10 +373,45 @@ mod tests {
     }
 
     #[test]
+    fn blank_title_cannot_start_or_finish() {
+        let mut board = Board::default();
+        assert!(!board.start(0, T0));
+        assert!(!board.toggle(0, T0));
+        assert!(!board.has_title(0));
+
+        board.set_title(0, "   ");
+        assert!(!board.has_title(0));
+        assert!(!board.start(0, T0));
+        assert!(board.complete(0, T0).is_none());
+
+        board.set_title(0, "Tulis catatan");
+        assert!(board.has_title(0));
+        assert!(board.start(0, T0));
+        assert!(board.slots[0].timer.is_running());
+
+        board.set_title(0, "");
+        assert!(board.complete(0, T0 + 1000).is_none());
+        assert!(board.slots[0].timer.is_running());
+        assert_eq!(board.active_slot, Some(0));
+    }
+
+    #[test]
+    fn starting_a_blank_slot_does_not_pause_the_running_timer() {
+        let mut board = Board::default();
+        board.set_title(0, "Tulis proposal");
+        board.start(0, T0);
+
+        assert!(!board.start(1, T0 + 1000));
+        assert!(board.slots[0].timer.is_running());
+        assert_eq!(board.active_slot, Some(0));
+    }
+
+    #[test]
     fn would_switch_only_when_another_timer_runs() {
         let mut board = Board::default();
         assert!(!board.would_switch(1));
 
+        board.set_title(0, "Tulis proposal");
         board.start(0, T0);
         assert!(!board.would_switch(0));
         assert!(board.would_switch(1));
@@ -377,6 +424,7 @@ mod tests {
     #[test]
     fn poll_reports_a_finished_slot_once() {
         let mut board = Board::default();
+        board.set_title(2, "Tulis proposal");
         board.start(2, T0);
         assert_eq!(board.poll(T0 + 1000), None);
         assert_eq!(board.poll(T0 + 30 * 60 * 1000), Some(2));

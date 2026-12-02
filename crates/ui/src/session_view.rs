@@ -532,6 +532,21 @@ mod tests {
     }
 
     #[test]
+    fn automatic_failure_shows_a_short_settings_note() {
+        let mut harness = Harness::new_ui(|ui| {
+            let view = DndView {
+                automatic: true,
+                banner: DndBanner::Failed,
+            };
+            let _ = dnd_banner(ui, Lang::Id.strings(), false, view);
+        });
+        harness.run();
+
+        let _ = harness.get_by_label("DND belum aktif. Buka Pengaturan, nyalakan DND.");
+        let _ = harness.get_by_label("Buka pengaturan");
+    }
+
+    #[test]
     fn automatic_banner_shows_the_status_and_the_toggle() {
         let mut harness = Harness::new_ui(|ui| {
             let view = DndView {

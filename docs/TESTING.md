@@ -50,13 +50,15 @@ ikon, group icon, dan VERSION di `.rsrc`.
 | Area | Tes |
 |------|-----|
 | Timer | mulai, jeda, lanjut, reset, selesai sekali, lompatan sleep, hitung waktu fokus |
-| Papan | 8 slot, kategori dari posisi, batas 60 karakter, durasi valid, satu timer, deteksi pindah timer, swap, selesai + kosongkan slot |
+| Papan | 8 slot, kategori dari posisi, batas 60 karakter, durasi valid, satu timer, deteksi pindah timer, swap, selesai + kosongkan slot, judul kosong/spasi tidak bisa mulai atau selesai |
 | Riwayat | batas 5000, urutan terbaru dulu, panel dan toast undo, undo menghapus entri terbaru dan mengembalikan tugas, jendela 5 detik |
 | Selesai & istirahat | popup setelah timer habis, konfirmasi dua langkah, istirahat 10 menit, tawaran 20/30 menit setelah dua sesi gagal, reset per hari/judul, lanjut tugas, batal saat mulai tugas lain |
 | Pindah timer | minta konfirmasi, timer lama tetap jalan sampai dikonfirmasi, batal tidak mengubah apa pun, timer habis membatalkan permintaan |
-| Pengaturan | default, clamp opasitas 60–100, round-trip JSON, `close_to_tray` untuk settings lama |
-| Jendela | header kolom, 8 tombol ▶/❚❚ dan 8 tombol ✓ dengan label Mulai/Selesai, modal pengaturan, label Finish di EN |
-| DND | manual tidak mengubah setting; fake controller enable/restore sekali; gagal enable jatuh ke manual; gagal restore bisa diulang |
+| Pengaturan | default, clamp opasitas 60–100, round-trip JSON, `close_to_tray` dan `start_with_windows` untuk settings lama |
+| Startup | default menyala, pilihan tersimpan, perintah Run mengutip path berspasi, catatan gagal tampil |
+| Jendela | header kolom, 8 tombol ▶/❚❚ dan 8 tombol ✓ dengan label Mulai/Selesai, tombol redup saat judul kosong, modal pengaturan, label Finish di EN |
+| DND | default otomatis; manual tidak mengubah setting; fake controller enable/restore sekali dan membaca status; gagal enable jatuh ke manual; gagal restore bisa diulang; banner gagal menyebut Buka Pengaturan |
+| Instance | hanya satu jendela; peluncuran kedua memberi sinyal dan keluar |
 | i18n | toggle ID/EN, akronim PUNGKAS lengkap di dua bahasa |
 | Render | `egui_kittest` memastikan merek, Q1–Q4, banner DND, tombol pengaturan, popup selesai, peringatan pindah timer, tombol konfirmasi kedua, tawaran istirahat, panel riwayat, dan toast undo tergambar |
 
@@ -124,14 +126,35 @@ Belum dijalankan. Centang setelah aplikasi nyata bisa dibuka.
 - [ ] Klik ×: jendela hilang dari taskbar dan Alt+Tab, ikon tray tetap ada.
 - [ ] Klik kiri tray membuka jendela; klik kanan membuka menu Buka/Keluar.
 - [ ] Matikan "Tutup jendela ke tray", lalu × dan Alt+F4 keluar.
+- [ ] Pengaturan default: "Jalankan saat Windows menyala" tercentang.
+- [ ] Di `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` ada nilai
+      `Pungkas` berisi path exe yang dikutip. Nilai milik program lain tidak
+      berubah.
+- [ ] Hapus centang opsi itu: nilai `Pungkas` hilang, nilai lain tetap ada.
+- [ ] Login Windows atau restart: Pungkas terbuka otomatis. Peluncuran kedua
+      saat aplikasi sudah jalan tetap tidak membuat jendela baru.
+- [ ] Kalau registry menolak perubahan, catatan singkat muncul di Pengaturan dan
+      centang kembali ke pilihan sebelumnya.
 - [ ] Pindah monitor dan ubah DPI 100/125/150%: skala tetap wajar.
 - [ ] Restart: isi papan dan pengaturan kembali.
-- [ ] Klik dua kali aplikasi: hanya satu instance.
+- [ ] Klik dua kali aplikasi atau jalankan `pungkas.exe` lagi: tidak ada jendela
+      kedua, jendela pertama kembali ke depan.
+- [ ] Saat jendela disembunyikan ke tray, peluncuran kedua memunculkannya lagi.
 - [ ] Hotkey `Ctrl+Alt+F` belum ada; jangan diuji sampai fitur itu masuk.
 
 ### DND
 
-- [ ] Default manual. Banner muncul hanya saat timer fokus berjalan.
+- [ ] Default **Otomatis** tercentang; banner muncul hanya saat timer fokus
+      berjalan.
+- [ ] Jika COM bekerja, banner menampilkan "DND aktif selama fokus." dan
+      Windows benar-benar diam.
+- [ ] Jika COM gagal, banner menampilkan catatan singkat "DND belum aktif. Buka
+      Pengaturan, nyalakan DND." dengan tombol Buka pengaturan, tanpa memenuhi
+      area papan.
+- [ ] Mematikan DND dari Windows saat timer berjalan: dalam beberapa detik
+      banner berubah ke catatan gagal.
+- [ ] Menghapus centang Otomatis: Pungkas berhenti menyentuh DND dan kembali ke
+      pengingat manual.
 - [ ] Banner hilang saat jeda, selesai, timer habis, dan istirahat.
 - [ ] "Buka pengaturan" membuka halaman Focus Assist / DND di Settings.
 - [ ] Windows 11: halaman yang terbuka adalah **System > Focus** (atau Focus
@@ -145,7 +168,8 @@ Belum dijalankan. Centang setelah aplikasi nyata bisa dibuka.
 - [ ] (Masa depan) `FocusSessionManager.IsFocusActive` terbaca benar tanpa LAF.
 - [ ] (Masa depan C, butuh token LAF) `TryStartFocusSession` dan
       `DeactivateFocus` sinkron dengan timer Pungkas.
-- [ ] Tidak ada registry atau `CloudStore` yang ditulis.
+- [ ] Jalur DND tidak menulis registry atau `CloudStore`. Satu-satunya nilai
+      registry Pungkas adalah `Pungkas` di Run untuk opsi startup.
 - [ ] Windows 10: Win + A membuka Action Center. Windows 11: Win + N membuka
       Notification Center.
 - [ ] (Eksperimental B) COM `QuietHoursSettings` diuji di Windows 10 22H2 dan
@@ -156,6 +180,39 @@ Belum dijalankan. Centang setelah aplikasi nyata bisa dibuka.
       muncul.
 - [ ] (Eksperimental B) Pengguna yang sudah DND sebelum sesi tidak kehilangan
       DND-nya.
+
+### Pembaruan
+
+Uji ini butuh koneksi dan rilis publik di GitHub. Jangan jalankan saat repo masih
+privat; pemeriksaan akan gagal dan itu benar.
+
+- [ ] Saat mulai, Pengaturan menampilkan "Memeriksa pembaruan…" sebentar, lalu
+      "Sudah versi terbaru (0.1.0)." bila belum ada rilis yang lebih baru.
+- [ ] Tanpa jaringan, bagian pembaruan menampilkan catatan gagal; papan, timer,
+      riwayat, dan DND tetap jalan. Tidak ada crash atau dialog yang memblokir.
+- [ ] Rilis uji dengan tag lebih baru (misalnya `v0.1.1`) memunculkan
+      "Versi 0.1.1 tersedia." dan tombol **Unduh dan pasang**.
+- [ ] Build x64 memilih `Pungkas-0.1.1-windows-x64.zip`; build x86 memilih
+      `-windows-x86.zip`.
+- [ ] Unduhan selesai, checksum cocok, lalu muncul "Siap dipasang. Mulai ulang
+      untuk memperbarui." dan tombol **Mulai ulang**.
+- [ ] Klik **Mulai ulang**: jendela lama menutup, helper tidak menampilkan
+      jendela, build baru terbuka, dan versi di Pengaturan berubah.
+- [ ] Setelah restart, `%APPDATA%\Pungkas\update\` bersih (atau hanya berisi
+      `last-error.txt` bila gagal) dan tidak ada `pungkas-old-*.exe` yang
+      tertinggal.
+- [ ] Data papan, riwayat, dan pengaturan tetap ada setelah pembaruan.
+- [ ] Checksum yang salah atau ZIP tanpa `pungkas.exe` ditolak; aplikasi lama
+      tetap jalan dan hanya catatan gagal yang muncul.
+- [ ] Menutup aplikasi setelah unduhan selesai, lalu membukanya lagi:
+      Pengaturan menawarkan **Mulai ulang** tanpa mengunduh ulang.
+- [ ] Menjalankan `pungkas.exe --apply-update 0` tanpa `pending.json` tidak
+      membuka jendela dan tidak merusak exe; helper mencoba membuka aplikasi
+      lagi.
+- [ ] Rilis draft atau prerelease tidak ditawarkan (API `latest` tidak
+      mengembalikannya).
+- [ ] Rilis publik berisi dua ZIP dan `SHA256SUMS.txt`; isi checksum cocok
+      dengan `Get-FileHash` di Windows.
 
 ### Ketahanan
 

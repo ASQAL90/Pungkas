@@ -99,6 +99,7 @@ button:disabled{opacity:.3;cursor:default}
   background:transparent;color:var(--ink);border:1.5px solid var(--edge);border-radius:5px;
 }
 .tbtn:hover{background:var(--ink);color:var(--bg)}
+.tbtn svg{width:14px;height:14px;display:block}
 .tbtn.lang{width:auto;padding:0 6px;font:700 11px "Space Grotesk","Segoe UI",system-ui,sans-serif}
 .sub{font-size:13px;color:var(--muted);margin:1px 4px 7px;flex:none}
 
@@ -289,7 +290,7 @@ select:focus{border-color:var(--a)}
     <span class="tagline" id="tagline">Papan fokus</span>
     <div class="titlebtns">
       <button class="tbtn" id="themeBtn" title="Mode gelap" aria-label="Mode gelap">☾</button>
-      <button class="tbtn" id="bgBtn" title="Latar lengkung fokus" aria-label="Latar lengkung fokus">A</button>
+      <button class="tbtn" id="bgBtn" title="Latar lengkung fokus" aria-label="Latar lengkung fokus"><svg viewBox="0 0 14 14" aria-hidden="true"><g id="bgGlyph"></g></svg></button>
       <button class="tbtn lang" id="langBtn" title="Switch to English" aria-label="Switch to English">EN</button>
       <button class="tbtn" id="historyBtn" title="Riwayat" aria-label="Riwayat">◷</button>
       <button class="tbtn" id="helpBtn" title="Bantuan" aria-label="Bantuan">?</button>
@@ -416,7 +417,7 @@ select:focus{border-color:var(--a)}
       creditsCreatedBy: "Dibuat oleh",
       creditsName: "Muhammad Nashiruddin Al-Asqalani",
       creditsTech: "Rust + egui. Tanpa WebView.",
-      creditsData: "Data disimpan di komputer ini. Tanpa telemetri, tanpa jaringan.",
+      creditsData: "Data disimpan di komputer ini. Tanpa telemetri. Jaringan hanya untuk memeriksa pembaruan.",
       creditsThanks: "Terima kasih: Eisenhower, Pomodoro (Francesco Cirillo), egui.",
       creditsLicense: "Lisensi MIT. © 2026 Muhammad Nashiruddin Al-Asqalani.",
       licenses: "Lisensi pihak ketiga",
@@ -522,7 +523,7 @@ select:focus{border-color:var(--a)}
       creditsCreatedBy: "Created by",
       creditsName: "Muhammad Nashiruddin Al-Asqalani",
       creditsTech: "Rust + egui. No WebView.",
-      creditsData: "Data is stored on this computer. No telemetry, no network.",
+      creditsData: "Data is stored on this computer. No telemetry. The network is used only to check for updates.",
       creditsThanks: "Acknowledgements: Eisenhower, Pomodoro (Francesco Cirillo), egui.",
       creditsLicense: "MIT License. © 2026 Muhammad Nashiruddin Al-Asqalani.",
       licenses: "Third-party licenses",
@@ -669,7 +670,11 @@ select:focus{border-color:var(--a)}
 
     var bgBtn = $("bgBtn");
     var bgLabel = bg === "desk" ? t("bgArc") : t("bgDesk");
-    bgBtn.textContent = bg === "desk" ? "A" : "B";
+    // Preview the style the button switches to: an arc for the focus bend,
+    // a dot grid for the paper desk. Monochrome, inherited from the theme.
+    $("bgGlyph").innerHTML = bg === "desk"
+      ? '<path d="M2.2 10.2 A5.6 5.6 0 0 1 12.1 4.7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="3.4" cy="11.2" r="1.1" fill="currentColor"/>'
+      : '<circle cx="4" cy="4" r="1" fill="currentColor"/><circle cx="7" cy="4" r="1" fill="currentColor"/><circle cx="10" cy="4" r="1" fill="currentColor"/><circle cx="4" cy="7" r="1" fill="currentColor"/><circle cx="7" cy="7" r="1" fill="currentColor"/><circle cx="10" cy="7" r="1" fill="currentColor"/><circle cx="4" cy="10" r="1" fill="currentColor"/><circle cx="7" cy="10" r="1" fill="currentColor"/><circle cx="10" cy="10" r="1" fill="currentColor"/>';
     bgBtn.title = bgLabel;
     bgBtn.setAttribute("aria-label", bgLabel);
   }

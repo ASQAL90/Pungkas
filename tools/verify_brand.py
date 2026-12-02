@@ -64,6 +64,10 @@ def main() -> int:
     if len(raw) != 256 * 256 * 4:
         problems.append(f"icon-256.rgba: {len(raw)} bytes")
 
+    mono = (ROOT / "crates" / "app" / "assets" / "icon-mono-128.rgba").read_bytes()
+    if len(mono) != 128 * 128 * 4:
+        problems.append(f"icon-mono-128.rgba: {len(mono)} bytes")
+
     if problems:
         print("\nPROBLEMS")
         for item in problems:

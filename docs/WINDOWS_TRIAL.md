@@ -33,9 +33,10 @@ Hasil yang diharapkan:
 
 | Crate | Test | Jumlah |
 |-------|------|-------:|
-| `pungkas-core` | domain, timer, DND policy | 48 |
-| `pungkas-ui` | widget, tema, bantuan, riwayat, pengaturan, salinan ID/EN | 34 |
+| `pungkas-core` | domain, timer, DND policy, pengaturan | 52 |
+| `pungkas-ui` | widget, tema, bantuan, riwayat, pengaturan, pembaruan | 43 |
 | `pungkas-app` | alur review, undo, DND, dan storage | 22 |
+| `pungkas` (bin) | startup Run dan pembaruan | 10 |
 
 Semua harus lulus. Kalau ada yang gagal, berhenti dan laporkan, jangan lanjut ke
 uji manual.
@@ -104,17 +105,24 @@ Remove-Item -Recurse -Force "$env:APPDATA\Pungkas" -ErrorAction SilentlyContinue
       ada.
 - [ ] `assets\icon\icon-16.png` masih terbaca sebagai bentuk yang sama, tidak
       jadi kotak warna acak.
-- [ ] Di dalam form, ikon Pungkas tampil di kiri nama, bukan kotak kosong.
+- [ ] Di dalam form, pita Pungkas tampil monokrom di kiri nama, bukan kotak
+      kosong. Warnanya mengikuti tinta tema: gelap di tema terang, terang di
+      tema gelap.
+- [ ] Semua tombol toolbar (×, pengaturan, bantuan, riwayat, bahasa, latar,
+      tema) monokrom dan ikut berubah saat tema diganti. Saat pointer hover,
+      latar chip menjadi tinta dan ikon berbalik ke warna latar.
 - [ ] Header kolom Tugas, Timer, Prio, Status terlihat dan lurus dengan isi
       baris.
 - [ ] Nama kategori (Lakukan sekarang, Jadwalkan, Delegasikan, Hapus / tunda)
       tampil horizontal di atas tiap kotak, bukan teks vertikal di kiri.
-- [ ] Kedelapan slot tampil: dua baris di masing-masing dari empat kategori.
-      Kalau jendela dipendekkan atau DPI diperbesar, papan bisa di-scroll dan
-      semua slot tetap terjangkau.
+- [ ] Kedelapan slot dan header kolom tampil penuh pada 420×640 tanpa scroll;
+      baris ke-8 tidak terpotong di tepi bawah.
 - [ ] Dropdown durasi menampilkan angka dan `mnt`, tombol di sebelah jam
       menampilkan ▶ atau ❚❚ (tooltip Mulai/Jeda), dan tombol paling kanan
       berupa ✓ bulat (tooltip dan label aksesibilitas Selesai, bukan OK).
+- [ ] Slot kosong atau berisi spasi saja: tombol ▶ dan ✓ tampil redup dan tidak
+      memulai timer atau menyelesaikan tugas. Isi judul, keduanya aktif.
+- [ ] Menekan ▶ pada slot kosong tidak menjeda timer lain yang sedang berjalan.
 - [ ] Drag nama Pungkas, tagline, atau titik seret memindahkan jendela.
       Jendela tidak bisa di-resize.
 - [ ] Klik ×: jendela hilang dari taskbar dan Alt+Tab, ikon tray tetap ada.
@@ -126,28 +134,43 @@ Remove-Item -Recurse -Force "$env:APPDATA\Pungkas" -ErrorAction SilentlyContinue
       benar-benar mengakhiri proses.
 - [ ] Mulai timer, sembunyikan ke tray, tunggu sampai habis, lalu buka lagi:
       popup review muncul dan timer mengikuti waktu sebenarnya.
+- [ ] Jalankan `pungkas.exe` lagi saat jendela terbuka: tidak ada jendela kedua,
+      jendela pertama kembali ke depan.
+- [ ] Sembunyikan jendela ke tray, lalu jalankan `pungkas.exe` lagi: jendela
+      yang sama muncul kembali.
+- [ ] Buka Pengaturan: **Jalankan saat Windows menyala** tercentang secara
+      default.
+- [ ] Di `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` ada nilai
+      `Pungkas` berisi path exe yang dikutip. Nilai program lain tetap ada.
+- [ ] Hapus centang opsi itu: hanya nilai `Pungkas` yang hilang.
+- [ ] Centang lagi, lalu login ulang atau restart Windows: Pungkas terbuka
+      otomatis, dan peluncuran kedua tidak membuat jendela baru.
 
-### 4.2 DND manual, default
+### 4.2 DND otomatis, default
 
-- [ ] Mulai timer fokus. Banner muncul: "Fokus jalan. Nyalakan DND dari pusat
-      notifikasi."
-- [ ] Centang **Otomatis** belum aktif.
-- [ ] "Buka pengaturan" membuka Settings. Di Windows 11 halaman Focus, di
-      Windows 10 Focus assist.
-- [ ] Setelah aplikasi ditutup, `%APPDATA%\Pungkas` berisi `settings.json`
-      (dan `history.json` kalau sudah ada tugas selesai), tanpa
-      `dnd-recovery.json`.
-
-### 4.3 DND otomatis
-
-- [ ] Mulai timer. Centang **Otomatis** di banner.
+- [ ] Mulai timer fokus. Centang **Otomatis** sudah aktif tanpa disentuh.
+- [ ] Banner menampilkan "DND aktif selama fokus." dan Windows benar-benar diam.
 - [ ] Profil berubah ke `Microsoft.QuietHoursProfile.PriorityOnly`. Cek dengan
       `.\scripts\Get-DndProfile.ps1` atau
       `.\target\release\pungkas.exe --dnd-check`.
 - [ ] `dnd-recovery.json` muncul dan berisi `previous_profile`.
+- [ ] Matikan DND dari Windows saat timer berjalan. Dalam beberapa detik banner
+      berubah menjadi catatan singkat "DND belum aktif. Buka Pengaturan,
+      nyalakan DND." beserta tombol **Buka pengaturan**, tanpa memenuhi papan.
+- [ ] "Buka pengaturan" membuka Settings. Di Windows 11 halaman Focus, di
+      Windows 10 Focus assist.
 - [ ] Hentikan timer. Profil kembali seperti sebelumnya, file recovery hilang.
 - [ ] Jeda timer juga memulihkan DND; lanjut lagi menyalakannya kembali.
 - [ ] Tutup aplikasi saat DND menyala. Profil dipulihkan.
+
+### 4.3 DND manual
+
+- [ ] Hapus centang **Otomatis** di banner. Pungkas berhenti menyentuh DND.
+- [ ] Banner kembali menjadi pengingat: "Fokus jalan. Nyalakan DND dari pusat
+      notifikasi."
+- [ ] Setelah aplikasi ditutup, `%APPDATA%\Pungkas` berisi `settings.json`
+      (dan `history.json` kalau sudah ada tugas selesai), tanpa
+      `dnd-recovery.json`.
 
 ### 4.4 Riwayat dan undo
 
@@ -184,8 +207,9 @@ Remove-Item -Recurse -Force "$env:APPDATA\Pungkas" -ErrorAction SilentlyContinue
 
 - [ ] Tombol matahari/bulan mengganti tema terang dan gelap. Pilihan bertahan
       setelah aplikasi ditutup dan dibuka lagi.
-- [ ] Tombol A/B mengganti latar Meja Kertas dan Lengkung Fokus. Keduanya punya
-      versi terang dan gelap.
+- [ ] Tombol latar menampilkan pratinjau (kisi titik atau lengkung) dan mengganti
+      latar Meja Kertas dan Lengkung Fokus. Keduanya punya versi terang dan
+      gelap.
 - [ ] Empat kotak prioritas tetap berbeda warna dan terbaca di kedua tema.
 - [ ] Tombol `?` membuka Bantuan, Filosofi, dan Kredit. Tombol × dan Escape
       menutup modal tanpa menutup aplikasi.
@@ -210,6 +234,31 @@ Jalankan di Windows 10 32-bit, atau di Windows 64-bit lewat WOW64.
 - [ ] Tidak ada error "not a valid Win32 application" saat dijalankan di
       Windows 10 32-bit.
 
+### 4.8 Pembaruan dari GitHub
+
+Rilis uji harus publik dan memakai tag `v0.1.1` atau lebih baru. Jangan menguji
+dengan repo privat: pemeriksaan tanpa login memang akan gagal.
+
+- [ ] Buka Pengaturan saat online: bagian **Pembaruan** memeriksa sebentar,
+      lalu menampilkan "Sudah versi terbaru (0.1.0)." bila rilis uji belum ada.
+- [ ] Cabut jaringan, buka ulang aplikasi: bagian pembaruan menampilkan catatan
+      gagal; papan, timer, riwayat, dan DND tetap berjalan.
+- [ ] Publikasikan rilis `v0.1.1` berisi ZIP x64/x86 dan `SHA256SUMS.txt`. Buka
+      ulang Pengaturan: "Versi 0.1.1 tersedia." dan tombol **Unduh dan pasang**.
+- [ ] Di build x64, unduhan memakai ZIP x64; di build x86, ZIP x86. Ukuran dan
+      nama aset bisa dicek di `%APPDATA%\Pungkas\update\` selama unduhan.
+- [ ] Setelah selesai: "Siap dipasang. Mulai ulang untuk memperbarui."
+- [ ] Klik **Mulai ulang**. Tidak ada jendela helper yang muncul; aplikasi baru
+      terbuka dengan versi 0.1.1 dan data papan/riwayat tetap ada.
+- [ ] Setelah restart, folder `update` bersih dan tidak ada
+      `pungkas-old-*.exe` yang tertinggal.
+- [ ] Rusak checksum (unggah ZIP berbeda atau ubah `SHA256SUMS.txt`): unduhan
+      ditolak, aplikasi lama tetap jalan, catatan gagal muncul.
+- [ ] Tutup aplikasi setelah unduhan selesai, lalu buka lagi: tombol
+      **Mulai ulang** masih tersedia tanpa mengunduh ulang.
+- [ ] `pungkas.exe` dijalankan dari folder read-only: pembaruan gagal dengan
+      catatan, aplikasi lama tetap bisa dibuka.
+
 ## 5. Yang dikirim balik
 
 Isi ini, lalu kirim apa adanya:
@@ -223,8 +272,9 @@ Unit test      : lulus / gagal (sebutkan yang gagal; sebutkan targetnya)
 --dnd-cycle    : .... (tempel isi dnd-check.json)
 Ikon           : lulus / gagal (sebutkan tempat yang gagal)
 Jendela/tray   : lulus / gagal (drag, ×, taskbar, tray, resize)
-Manual 4.2     : lulus / gagal (....)
-Otomatis 4.3   : lulus / gagal (....)
+Startup        : lulus / gagal (nilai Run, login otomatis)
+Otomatis 4.2   : lulus / gagal (....)
+Manual 4.3     : lulus / gagal (....)
 Riwayat 4.4    : lulus / gagal (....)
 Kasus tepi 4.5 : lulus / gagal (....)
 Tema 4.6       : lulus / gagal (....)

@@ -1,0 +1,74 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # actions/checkout@v7.0.1
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca  # dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+          targets: x86_64-pc-windows-msvc, i686-pc-windows-msvc
+      - name: Add LLVM resource compiler to PATH
+        run: echo "C:\Program Files\LLVM\bin" >> $env:GITHUB_PATH
+      - name: Build x64
+        run: cargo build -p pungkas-app --release --locked --target x86_64-pc-windows-msvc
+      - name: Build x86
+        run: cargo build -p pungkas-app --release --locked --target i686-pc-windows-msvc
+      - name: Package portable ZIPs
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $version = "${{ github.ref_name }}".TrimStart("v")
+          foreach ($arch in @("x64", "x86")) {
+            $target = if ($arch -eq "x64") { "x86_64-pc-windows-msvc" } else { "i686-pc-windows-msvc" }
+            $folder = "Pungkas-$version-windows-$arch"
+            New-Item -ItemType Directory -Force "dist/$folder" | Out-Null
+            Copy-Item "target/$target/release/pungkas.exe" "dist/$folder/"
+            Copy-Item README.md "dist/$folder/README.md"
+            Copy-Item LICENSE "dist/$folder/LICENSE"
+            Copy-Item THIRD_PARTY_NOTICES.md "dist/$folder/THIRD_PARTY_NOTICES.md"
+            Compress-Archive -Path "dist/$folder" -DestinationPath "dist/$folder.zip"
+          }
+      - name: Generate release checksums
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          Get-ChildItem dist -Filter "Pungkas-*-windows-*.zip" | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
+            "$hash  $($_.Name)"
+          } | Set-Content "dist/SHA256SUMS.txt" -Encoding ascii
+          Get-Content "dist/SHA256SUMS.txt"
+      - name: Create or update release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = "${{ github.ref_name }}"
+          $version = $tag.TrimStart("v")
+          $files = @(
+            "dist/Pungkas-$version-windows-x64.zip",
+            "dist/Pungkas-$version-windows-x86.zip",
+            "dist/SHA256SUMS.txt"
+          )
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $files --clobber
+          } else {
+            gh release create $tag $files --verify-tag --title "Pungkas $version" --generate-notes
+          }
+          if ($LASTEXITCODE -ne 0) { throw "gh release failed" }

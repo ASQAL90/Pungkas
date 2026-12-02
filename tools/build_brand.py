@@ -18,7 +18,7 @@ Outputs:
   assets/brand/pungkas.ico
   assets/brand/pungkas.icns
   assets/icon/icon-*.png, pungkas.ico, pungkas.icns, pungkas.svg
-  crates/app/assets/pungkas.ico, icon-256.rgba
+  crates/app/assets/pungkas.ico, icon-256.rgba, icon-mono-128.rgba
   docs/mock/favicon.png
 """
 
@@ -281,6 +281,10 @@ def main() -> None:
     (app_assets / "pungkas.ico").write_bytes(ico_path.read_bytes())
     icon256 = Image.open(io.BytesIO(pngs["light"][256])).convert("RGBA")
     (app_assets / "icon-256.rgba").write_bytes(icon256.tobytes())
+    # One-colour ribbon for the title bar. White pixels keep the alpha shape;
+    # egui tints the texture with the current theme ink.
+    mono128 = Image.open(io.BytesIO(pngs["mono"][128])).convert("RGBA")
+    (app_assets / "icon-mono-128.rgba").write_bytes(mono128.tobytes())
 
     mock = ROOT / "docs" / "mock"
     if mock.is_dir():

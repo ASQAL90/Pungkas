@@ -33,9 +33,9 @@ pub enum BackgroundStyle {
 #[serde(rename_all = "snake_case")]
 pub enum DndMode {
     /// Show a reminder and open the Settings page. Never changes Windows.
-    #[default]
     Manual,
     /// Use the undocumented quiet-hours COM API while a focus timer runs.
+    #[default]
     Automatic,
 }
 
@@ -53,6 +53,8 @@ pub struct Settings {
     /// The X button hides the window while the tray icon keeps the app alive.
     /// When off, X exits.
     pub close_to_tray: bool,
+    /// Open Pungkas at sign-in through the per-user Run key. On by default.
+    pub start_with_windows: bool,
 }
 
 impl Default for Settings {
@@ -62,11 +64,12 @@ impl Default for Settings {
             background: BackgroundStyle::Desk,
             opacity_percent: 100,
             language: Language::Id,
-            dnd_mode: DndMode::Manual,
+            dnd_mode: DndMode::Automatic,
             sound_enabled: true,
             toast_enabled: true,
             hotkey: "Ctrl+Alt+F".to_owned(),
             close_to_tray: true,
+            start_with_windows: true,
         }
     }
 }
@@ -88,8 +91,9 @@ mod tests {
         assert_eq!(settings.background, BackgroundStyle::Desk);
         assert_eq!(settings.language, Language::Id);
         assert_eq!(settings.opacity_percent, 100);
-        assert_eq!(settings.dnd_mode, DndMode::Manual);
+        assert_eq!(settings.dnd_mode, DndMode::Automatic);
         assert!(settings.close_to_tray);
+        assert!(settings.start_with_windows);
     }
 
     #[test]
@@ -97,6 +101,8 @@ mod tests {
         let settings: Settings = serde_json::from_str(r#"{"language":"en"}"#).unwrap();
         assert!(settings.close_to_tray);
         assert_eq!(settings.language, Language::En);
+        assert_eq!(settings.dnd_mode, DndMode::Automatic);
+        assert!(settings.start_with_windows);
     }
 
     #[test]
@@ -108,6 +114,17 @@ mod tests {
         assert_eq!(settings.opacity_percent, 100);
         settings.set_opacity(75);
         assert_eq!(settings.opacity_percent, 75);
+    }
+
+    #[test]
+    fn startup_choice_is_saved_explicitly() {
+        let settings = Settings {
+            start_with_windows: false,
+            ..Settings::default()
+        };
+        let json = serde_json::to_string(&settings).unwrap();
+        let back: Settings = serde_json::from_str(&json).unwrap();
+        assert!(!back.start_with_windows);
     }
 
     #[test]

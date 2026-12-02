@@ -1,11 +1,21 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+// The Run key is Windows-only; on the host the helpers are kept for tests.
+#[cfg_attr(not(windows), allow(dead_code))]
+mod startup;
+
+// The network half is Windows-only; parsing and staging stay testable here.
+#[cfg_attr(not(windows), allow(dead_code))]
+mod update;
+
 #[cfg(windows)]
 mod windows_dnd;
 
 #[cfg(windows)]
 mod windows_app {
-    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::mpsc::{Receiver, TryRecvError};
+    use std::sync::{Arc, Mutex};
     use std::time::Duration;
 
     use eframe::egui::{self, IconData, TextureHandle, ViewportBuilder};
@@ -24,13 +34,31 @@ mod windows_app {
     use pungkas_ui::{board_view, Lang};
     use tray_icon::menu::{Menu, MenuEvent, MenuItem};
     use tray_icon::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
+    use windows::core::PCWSTR;
+    use windows::Win32::Foundation::{
+        CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, HANDLE, WAIT_OBJECT_0,
+    };
+    use windows::Win32::System::Threading::{
+        CreateEventW, SetEvent, WaitForSingleObject, INFINITE,
+    };
 
+    use crate::update::{self, Phase, UpdateEvent};
     use crate::windows_dnd::QuietHoursCom;
 
     const ICON_SIZE: u32 = 256;
     const ICON_RGBA: &[u8] = include_bytes!("../assets/icon-256.rgba");
+    /// One-colour ribbon for the in-app header. It is tinted with the theme ink.
+    const HEADER_ICON_SIZE: u32 = 128;
+    const HEADER_ICON_RGBA: &[u8] = include_bytes!("../assets/icon-mono-128.rgba");
     const TRAY_SHOW: &str = "pungkas-show";
     const TRAY_QUIT: &str = "pungkas-quit";
+    /// How often the running session confirms Windows still has DND on.
+    const DND_RECHECK_MS: i64 = 4_000;
+    /// Set by the single-instance watcher when another launch asks for the window.
+    static SHOW_REQUESTED: AtomicBool = AtomicBool::new(false);
+    /// The first instance exposes its egui context here so the watcher thread
+    /// can wake the UI without waiting for a timer tick.
+    static WAKE: Mutex<Option<egui::Context>> = Mutex::new(None);
 
     /// Either the manual reminder or the quiet-hours COM controller.
     enum DndBackend {
@@ -59,6 +87,14 @@ mod windows_app {
                 Self::Automatic(session) => session.controller().recovery(),
             }
         }
+
+        /// Read the Windows setting back, not just the last API reply.
+        fn is_active(&mut self) -> Result<bool, DndError> {
+            match self {
+                Self::Manual(session) => session.is_active(),
+                Self::Automatic(session) => session.is_active(),
+            }
+        }
     }
 
     pub struct PungkasApp {
@@ -69,12 +105,19 @@ mod windows_app {
         dnd: DndBackend,
         dnd_running: bool,
         dnd_failed: bool,
+        dnd_checked_at_ms: i64,
         auto_unavailable: bool,
         theme_applied: Option<bool>,
         help_tab: Option<HelpTab>,
         history_open: bool,
         settings_open: bool,
-        icon: Option<TextureHandle>,
+        /// Set when the Run key could not be written or removed.
+        startup_error: bool,
+        /// Last known result of the GitHub release check.
+        update: Phase,
+        /// In-flight check or download. One thread at a time.
+        update_rx: Option<Receiver<UpdateEvent>>,
+        header_icon: Option<TextureHandle>,
         tray: Option<TrayIcon>,
         /// True while the window is hidden behind the tray icon.
         hidden: bool,
@@ -88,6 +131,18 @@ mod windows_app {
             let settings = store.load_settings();
             let pending = store.load_recovery();
             let mut auto_unavailable = false;
+
+            // Rewrite the Run value on every launch so a moved executable still
+            // starts correctly. A disabled option removes the value that an
+            // earlier run may have written.
+            let startup_error = crate::startup::apply(settings.start_with_windows).is_err();
+
+            // A download survives a close, so surface it again next launch.
+            // Otherwise check quietly in the background the first time.
+            let (update, update_rx) = match update::staged_version() {
+                Some(version) => (Phase::Ready(version), None),
+                None => (Phase::Checking, Some(update::start_check())),
+            };
 
             // Finish a change left behind by a run that did not exit cleanly,
             // even if automatic mode has been switched off since.
@@ -128,18 +183,24 @@ mod windows_app {
             let mut session = Session::default();
             session.load_history(store.load_history());
 
-            // The header needs the icon as a texture. The native window icon is
-            // separate: eframe sets that one from IconData.
-            let icon = {
+            // The header uses the one-colour ribbon so it can be tinted with the
+            // theme ink. The native window icon keeps the full-colour tile.
+            let header_icon = {
                 let image = egui::ColorImage::from_rgba_unmultiplied(
-                    [ICON_SIZE as usize, ICON_SIZE as usize],
-                    ICON_RGBA,
+                    [HEADER_ICON_SIZE as usize, HEADER_ICON_SIZE as usize],
+                    HEADER_ICON_RGBA,
                 );
-                Some(
-                    cc.egui_ctx
-                        .load_texture("pungkas-icon", image, egui::TextureOptions::LINEAR),
-                )
+                Some(cc.egui_ctx.load_texture(
+                    "pungkas-header-icon",
+                    image,
+                    egui::TextureOptions::LINEAR,
+                ))
             };
+
+            // Let a second launch wake this window immediately.
+            if let Ok(mut wake) = WAKE.lock() {
+                *wake = Some(cc.egui_ctx.clone());
+            }
 
             Self {
                 session,
@@ -149,16 +210,95 @@ mod windows_app {
                 dnd,
                 dnd_running: false,
                 dnd_failed: false,
+                dnd_checked_at_ms: 0,
                 auto_unavailable,
                 theme_applied: None,
                 help_tab: None,
                 history_open: false,
                 settings_open: false,
-                icon,
+                startup_error,
+                update,
+                update_rx,
+                header_icon,
                 tray: build_tray(),
                 hidden: false,
                 quitting: false,
             }
+        }
+
+        /// Advance the background update job without blocking the UI.
+        fn poll_update(&mut self, ctx: &egui::Context) {
+            let received = self.update_rx.as_ref().map(Receiver::try_recv);
+            match received {
+                Some(Ok(UpdateEvent::Checked(Ok(Some(release))))) => {
+                    self.update = Phase::Available(release);
+                    self.update_rx = None;
+                }
+                Some(Ok(UpdateEvent::Checked(Ok(None)))) => {
+                    self.update = Phase::Current(update::current_version());
+                    self.update_rx = None;
+                }
+                Some(Ok(UpdateEvent::Checked(Err(error)))) => {
+                    self.update = Phase::Failed(error);
+                    self.update_rx = None;
+                }
+                Some(Ok(UpdateEvent::Downloaded(Ok(version)))) => {
+                    self.update = Phase::Ready(version);
+                    self.update_rx = None;
+                }
+                Some(Ok(UpdateEvent::Downloaded(Err(error)))) => {
+                    self.update = Phase::Failed(error);
+                    self.update_rx = None;
+                }
+                Some(Err(TryRecvError::Empty)) => {
+                    ctx.request_repaint_after(Duration::from_millis(200));
+                }
+                Some(Err(TryRecvError::Disconnected)) => {
+                    self.update = Phase::Failed("update worker stopped".to_owned());
+                    self.update_rx = None;
+                }
+                None => {}
+            }
+        }
+
+        fn check_updates(&mut self) {
+            if matches!(self.update, Phase::Checking | Phase::Downloading(_)) {
+                return;
+            }
+            self.update = Phase::Checking;
+            self.update_rx = Some(update::start_check());
+        }
+
+        fn download_update(&mut self) {
+            if let Phase::Available(release) = self.update.clone() {
+                self.update = Phase::Downloading(release.version);
+                self.update_rx = Some(update::start_download(release));
+            }
+        }
+
+        fn restart_for_update(&mut self, ctx: &egui::Context) {
+            match update::launch_apply() {
+                Ok(()) => {
+                    // The helper waits for this process. Bypass the tray rule.
+                    self.quitting = true;
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                }
+                Err(error) => self.update = Phase::Failed(error),
+            }
+        }
+
+        fn update_view(&self) -> settings_view::UpdateView {
+            let mut view = settings_view::UpdateView::default();
+            match &self.update {
+                Phase::Idle => {}
+                Phase::Checking => view.checking = true,
+                Phase::Current(version) => view.current = Some(version.to_string()),
+                Phase::Available(release) => view.available = Some(release.version.to_string()),
+                Phase::Downloading(version) => view.downloading = Some(version.to_string()),
+                Phase::Ready(version) => view.ready = Some(version.to_string()),
+                Phase::Failed(_) => view.failed = true,
+            }
+            view
         }
 
         /// Hide the window when the tray can bring it back, otherwise quit.
@@ -239,32 +379,42 @@ mod windows_app {
                 mode == DndMode::Automatic && matches!(self.dnd, DndBackend::Manual(_));
         }
 
-        fn sync_dnd(&mut self, focus_running: bool) {
-            if focus_running == self.dnd_running {
-                return;
-            }
-
-            if focus_running {
-                match self.dnd.begin() {
-                    Ok(_) => {
-                        self.dnd_failed = false;
-                        if let Some(recovery) = self.dnd.recovery() {
-                            let _ = self.store.save_recovery(recovery);
+        fn sync_dnd(&mut self, focus_running: bool, now: i64) {
+            if focus_running != self.dnd_running {
+                if focus_running {
+                    match self.dnd.begin() {
+                        Ok(_) => {
+                            self.dnd_failed = false;
+                            if let Some(recovery) = self.dnd.recovery() {
+                                let _ = self.store.save_recovery(recovery);
+                            }
                         }
+                        Err(_) => self.dnd_failed = true,
                     }
-                    Err(_) => self.dnd_failed = true,
-                }
-            } else {
-                match self.dnd.end() {
-                    Ok(()) => {
-                        let _ = self.store.clear_recovery();
-                        self.dnd_failed = false;
+                } else {
+                    match self.dnd.end() {
+                        Ok(()) => {
+                            let _ = self.store.clear_recovery();
+                            self.dnd_failed = false;
+                        }
+                        Err(_) => self.dnd_failed = true,
                     }
-                    Err(_) => self.dnd_failed = true,
                 }
+
+                self.dnd_running = focus_running;
+                self.dnd_checked_at_ms = now;
             }
 
-            self.dnd_running = focus_running;
+            // The write already reads the profile back, but another app or the
+            // user can turn DND off during a long session. Re-check now and
+            // then so the banner tells the truth.
+            if focus_running
+                && self.settings.dnd_mode == DndMode::Automatic
+                && now.saturating_sub(self.dnd_checked_at_ms) >= DND_RECHECK_MS
+            {
+                self.dnd_checked_at_ms = now;
+                self.dnd_failed = !matches!(self.dnd.is_active(), Ok(true));
+            }
         }
 
         fn dnd_view(&self, focus_running: bool) -> Option<DndView> {
@@ -308,9 +458,17 @@ mod windows_app {
             let day = local_day(now);
             self.session.poll(now, &day);
             let focus_running = self.session.board.active_slot.is_some();
-            self.sync_dnd(focus_running);
+            self.sync_dnd(focus_running, now);
 
             self.poll_tray(ctx);
+            self.poll_update(ctx);
+
+            // Another launch signalled the show event instead of opening a
+            // second window. Bring this one forward.
+            if SHOW_REQUESTED.swap(false, Ordering::SeqCst) {
+                self.hidden = false;
+                restore_window(ctx);
+            }
         }
 
         fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
@@ -357,7 +515,7 @@ mod windows_app {
                 self.settings.background,
                 dnd_view,
                 break_view,
-                self.icon.as_ref(),
+                self.header_icon.as_ref(),
             );
 
             if self.lang != lang_before {
@@ -480,12 +638,34 @@ mod windows_app {
             }
 
             if self.settings_open {
-                match settings_view::show(ui, self.lang, self.settings.close_to_tray) {
+                match settings_view::show(
+                    ui,
+                    self.lang,
+                    self.settings.close_to_tray,
+                    self.settings.start_with_windows,
+                    self.startup_error,
+                    &self.update_view(),
+                ) {
                     SettingsAction::Close => self.settings_open = false,
                     SettingsAction::SetCloseToTray(value) => {
                         self.settings.close_to_tray = value;
                         let _ = self.store.save_settings(&self.settings);
                     }
+                    SettingsAction::SetStartWithWindows(value) => {
+                        // Only save the choice once Windows accepted it, so the
+                        // checkbox cannot claim a startup entry that failed.
+                        match crate::startup::apply(value) {
+                            Ok(()) => {
+                                self.settings.start_with_windows = value;
+                                self.startup_error = false;
+                                let _ = self.store.save_settings(&self.settings);
+                            }
+                            Err(_) => self.startup_error = true,
+                        }
+                    }
+                    SettingsAction::UpdateCheck => self.check_updates(),
+                    SettingsAction::UpdateDownload => self.download_update(),
+                    SettingsAction::UpdateRestart => self.restart_for_update(ui.ctx()),
                     SettingsAction::None => {}
                 }
             }
@@ -544,7 +724,59 @@ mod windows_app {
             .spawn();
     }
 
+    /// Claim the per-session single-instance event.
+    ///
+    /// A later launch signals `Local\Pungkas.Show` and exits, so the first
+    /// window comes forward instead of a second one opening. `Local\` scopes
+    /// the event to the signed-in session, which matches one desktop.
+    /// Returns false when another instance already owns the window.
+    fn claim_single_instance() -> bool {
+        let name: Vec<u16> = "Local\\Pungkas.Show"
+            .encode_utf16()
+            .chain(std::iter::once(0))
+            .collect();
+        let event = match unsafe { CreateEventW(None, false, false, PCWSTR(name.as_ptr())) } {
+            Ok(handle) => handle,
+            // Without the event, opening the app is better than blocking it.
+            Err(_) => return true,
+        };
+
+        if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
+            unsafe {
+                let _ = SetEvent(event);
+                let _ = CloseHandle(event);
+            }
+            return false;
+        }
+
+        // `HANDLE` is a raw pointer, so pass only its value across threads.
+        let raw = event.0 as usize;
+        std::thread::spawn(move || {
+            let event = HANDLE(raw as *mut core::ffi::c_void);
+            loop {
+                if unsafe { WaitForSingleObject(event, INFINITE) } != WAIT_OBJECT_0 {
+                    break;
+                }
+                SHOW_REQUESTED.store(true, Ordering::SeqCst);
+                if let Ok(wake) = WAKE.lock() {
+                    if let Some(ctx) = wake.as_ref() {
+                        ctx.request_repaint();
+                    }
+                }
+            }
+            unsafe {
+                let _ = CloseHandle(event);
+            }
+        });
+
+        true
+    }
+
     pub fn run() -> eframe::Result<()> {
+        if !claim_single_instance() {
+            return Ok(());
+        }
+
         let icon = IconData {
             rgba: ICON_RGBA.to_vec(),
             width: ICON_SIZE,
@@ -731,6 +963,19 @@ fn dnd_selftest(cycle: bool) -> i32 {
 #[cfg(windows)]
 fn main() -> eframe::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
+
+    // Update helper: the current window has already asked to close. Wait for
+    // it, swap the executable, and start the new build. It never owns the
+    // single-instance event and never opens a window of its own.
+    if args.first().map(String::as_str) == Some("--apply-update") {
+        let parent = args
+            .get(1)
+            .and_then(|pid| pid.parse::<u32>().ok())
+            .unwrap_or(0);
+        update::apply_pending_update(parent);
+        return Ok(());
+    }
+
     if args.iter().any(|arg| arg == "--dnd-check") {
         std::process::exit(dnd_selftest(false));
     }

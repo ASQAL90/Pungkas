@@ -47,8 +47,10 @@ ke implementasi. Ditulis singkat supaya bisa dicek lagi nanti.
 - **Undo tidak menimpa tugas baru.** Kalau slot asal sudah diisi lagi dalam
   jendela 5 detik, tugas yang dibatalkan kembali ke slot kosong pertama. Kalau
   papan penuh, undo ditolak dan entri riwayat tetap ada.
-- **Judul kosong** boleh punya timer, tetapi ✓ nonaktif jika judul kosong dan
-  tidak ada timer berjalan (mengikuti PRD §5.1).
+- **Judul wajib diisi.** Slot kosong atau berisi spasi saja tidak bisa memulai
+  timer dan tidak bisa diselesaikan. Aturan ini ada di `Board::has_title`, jadi
+  UI dan inti memakai satu definisi yang sama. Tombol ▶ dan ✓ tampil redup, dan
+  percobaan start pada slot kosong tidak menjeda timer yang sedang berjalan.
 
 ## Alur selesai dan istirahat
 
@@ -96,12 +98,17 @@ Permintaan pengguna menambah alur setelah timer habis. PRD belum mengaturnya.
 - Jendela utama memakai `decorations(false)` dan `resizable(false)`. Tidak ada
   title bar bawaan; ikon, nama, titik seret, dan tombol ada di header.
   `ViewportCommand::StartDrag` dipanggil saat header atau titik seret di-drag.
-- Header memuat ikon 22 px dari tekstur RGBA 256 px yang sama dengan ikon
-  native, supaya ikon tetap terlihat di dalam form meski title bar dimatikan.
+- Header memuat pita monokrom 22 px dari `icon-mono-128.rgba`, diwarnai dengan
+  tinta tema (`theme::ink`). Ikon jendela native tetap memakai tile penuh warna;
+  hanya chrome di dalam form yang monokrom. Tombol ×, bantuan, latar, tema,
+  riwayat, dan pengaturan digambar sebagai shape, bukan glyph font, sehingga
+  warnanya ikut terang/gelap dan tetap tajam di DPI pecahan.
 - Kolom papan punya header tetap: Tugas, Timer, Prio, Status. Baris dipadatkan
   (dropdown durasi, jam, tombol ▶/❚❚, panah prioritas, tombol ✓ bulat) dan
-  papan berada di `ScrollArea`, jadi delapan slot tetap terjangkau di jendela
-  pendek atau DPI tinggi. Ikon tombol digambar sebagai shape, bukan glyph,
+  `ScrollArea` tetap ada sebagai jaring pengaman, tetapi pada 420×640 kedelapan
+  baris dan header kolom muat tanpa menggulir. `BOARD_CHROME` diukur 184 px dan
+  tinggi baris minimum 38 px; tes `eight_rows_fit_the_default_window_without_scrolling`
+  mengunci batas bawah baris ke-8. Ikon tombol digambar sebagai shape, bukan glyph,
   karena font bawaan tidak punya ✓ atau ❚❚. Label aksesibilitas dan tooltip
   tetap `Mulai`/`Jeda`, `Selesai`/`Finish`, dan `Naik`/`Turun`, bukan `OK`.
 - Label kategori ditulis horizontal di atas tiap kotak, bukan teks vertikal di
@@ -122,8 +129,47 @@ Permintaan pengguna menambah alur setelah timer habis. PRD belum mengaturnya.
 - Menu tray bilingual: "Buka Pungkas / Open Pungkas" dan "Keluar / Quit".
   Klik kiri membuka jendela; klik kanan membuka menu.
 - Z-order "di bawah jendela lain" dari rencana awal tidak dipakai. Jendela ini
-  jendela biasa yang bisa difokuskan; yang penting tidak topmost dan tidak
-  menulis registry.
+  jendela biasa yang bisa difokuskan; yang penting tidak topmost.
+- **Jalankan saat Windows menyala** ada di Pengaturan dan default **menyala**.
+  Pungkas menulis satu nilai `Pungkas` di
+  `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` berisi path exe yang
+  dikutip, jadi path berspasi tetap utuh dan tidak perlu hak administrator.
+  Nilai ditulis ulang tiap peluncuran supaya exe yang dipindah tetap benar;
+  mematikan opsi menghapus nilai itu saja, bukan nilai milik program lain.
+  Kalau registry menolak, pilihan tidak disimpan, checkbox kembali, dan catatan
+  singkat muncul di Pengaturan. Ini satu-satunya registry yang ditulis; jalur
+  DND tidak menulis registry.
+
+## Pembaruan
+
+- **Sumber:** GitHub Releases publik untuk `ASQAL90/Pungkas`, lewat
+  `GET /repos/ASQAL90/Pungkas/releases/latest`. Repo privat tidak bisa dibaca
+  tanpa token, jadi rilis harus publik. Tidak ada token yang disimpan.
+- **Pemeriksaan otomatis saat mulai**, di thread latar. Hasil masuk ke
+  Pengaturan: memeriksa, versi terbaru, versi baru tersedia, mengunduh, siap,
+  atau gagal. Tidak ada popup yang menginterupsi sesi fokus dan tidak ada
+  pemasangan diam-diam.
+- **Aset dipilih dari arsitektur proses**: `-windows-x64.zip` atau
+  `-windows-x86.zip`. Nama ZIP mengikuti `Pungkas-<versi>-windows-<arch>.zip`.
+- **Verifikasi wajib.** Updater memakai digest `sha256:` dari GitHub bila ada;
+  kalau tidak, ia mengambil aset rilis `SHA256SUMS.txt`. Tanpa salah satu
+  sumber, unduhan ditolak. ZIP hanya dibaca untuk satu entri `pungkas.exe`,
+  bukan diekstrak seluruhnya.
+- **Staging** di `%APPDATA%\Pungkas\update\` (`download.zip`,
+  `pungkas.exe`, `pending.json`). Setelah unduhan terverifikasi, tombol
+  **Mulai ulang** menjalankan exe yang sama dengan `--apply-update <pid>`.
+  Helper ini berjalan sebelum single-instance dan tanpa jendela; ia menunggu
+  proses lama keluar, mengganti exe, lalu membuka build baru. Exe lama
+  disimpan sementara sebagai `pungkas-old-<pid>.exe` dan dihapus bila bisa.
+- **Jaringan hanya WinHTTP** (`winhttp.dll`) sehingga tidak ada TLS stack yang
+  ikut dibundel. ZIP membaca deflate lewat crate `zip`; checksum lewat `sha2`.
+  Ini menambah dua dependensi langsung.
+- **Kegagalan tidak mematikan aplikasi.** Unduhan gagal atau checksum salah
+  hanya menampilkan catatan singkat di Pengaturan. Kalau helper gagal setelah
+  proses lama keluar, ia menulis `last-error.txt` dan mencoba membuka exe lama.
+- **Rilis** dibuat oleh `.github/workflows/release.yml` saat tag `v*` di-push:
+  dua ZIP portabel plus `SHA256SUMS.txt` di akar rilis. ZIP sengaja tidak
+  di-commit.
 
 ## Do Not Disturb (DND)
 
@@ -214,12 +260,20 @@ Aturan keselamatan:
 - Saat timer selesai: pulihkan DND **sebelum** mengirim toast "Fokus selesai".
 - Kalau pengguna sudah DND sebelum sesi, kembalikan ke kondisi asli; jangan
   mematikan DND mereka.
-- Pengaturan "Aktifkan DND otomatis saat fokus" default **mati**.
+- Pengaturan "Aktifkan DND otomatis saat fokus" default **menyala** setelah uji
+  pengguna menunjukkan jalur COM bekerja. Pilihan tersimpan tetap menang, dan
+  centang **Otomatis** bisa dimatikan kapan saja.
 
-Strategi A sudah diimplementasikan: banner hanya muncul saat timer fokus
-berjalan, dan tombolnya membuka Settings. Strategi B juga sudah
-diimplementasikan di `platform-neutral` `AutomaticDnd` + wrapper COM Windows,
-tetapi tetap opt-in dan default mati sampai lolos uji Windows.
+`DndSession::is_active` membaca profil Windows kembali, bukan hanya mengingat
+balasan COM. Saat fokus berjalan, status diperiksa ulang tiap 4 detik; kalau DND
+mati di tengah sesi, banner menampilkan catatan singkat "DND belum aktif. Buka
+Pengaturan, nyalakan DND." beserta tombol **Buka pengaturan**. Catatan itu satu
+baris dan tidak menggantikan papan.
+
+Strategi A tetap tersedia: kalau **Otomatis** dimatikan, banner hanya
+mengingatkan dan tombolnya membuka Settings. Strategi B tetap memakai COM
+`QuietHoursSettings` yang tidak resmi, jadi kegagalan selalu jatuh ke pengingat
+manual, bukan ke state setengah aktif.
 
 Verifikasi nyata belum dilakukan karena pengembangan berjalan di Termux. Hasil
 uji Windows 10 22H2 dan Windows 11 22H2/23H2/24H2 harus dicatat di sini sebelum
@@ -231,7 +285,8 @@ strategi B diaktifkan.
   menekan tombol tema pertama kali. Pilihan disimpan di `settings.json`.
 - **Dua latar**: Meja Kertas (hangat, titik halus) dan Lengkung Fokus (lengkung
   navy dengan bloom amber). Keduanya punya versi terang dan gelap. Satu tombol
-  A/B berganti latar; pilihan ikut tersimpan.
+  berganti latar dan menampilkan pratinjau latar tujuan: kisi titik untuk Meja
+  Kertas, lengkung untuk Lengkung Fokus. Pilihan ikut tersimpan.
 - **Satu tombol tema**, bukan dua. Ikon digambar dengan shape, bukan glyph
   Unicode, karena font bawaan egui tidak punya karakter matahari/bulan dan akan
   tampil sebagai tofu di Windows. Tombol menampilkan mode tujuan.
@@ -273,6 +328,10 @@ strategi B diaktifkan.
   antar ukuran.
 - Tile tetap navy di kedua tema. Varian terang dan gelap hanya berbeda pada
   kedalaman gradasi tile dan satu tingkat kecerahan pita.
+- **Chrome memakai versi monokrom.** Pita `pungkas-icon-mono.svg` dirender ke
+  `icon-mono-128.rgba`, lalu diwarnai tinta tema. Tombol toolbar digambar
+  sebagai garis dan bidang monokrom; saat hover, latar chip menjadi tinta dan
+  ikonnya berbalik ke warna latar. Tidak ada ikon berwarna di dalam form.
 
 ## Mock dan verifikasi visual
 
@@ -300,8 +359,12 @@ Ini hanya alat pengembangan lokal; pengguna Windows memakai `cargo` biasa.
 
 ## Lain-lain
 
-- Tidak ada telemetri, iklan, atau jaringan. Tidak ada pemeriksaan versi.
-- Single instance lewat named mutex Win32, bukan file lock.
+- Tidak ada telemetri atau iklan. Satu-satunya koneksi keluar adalah
+  pemeriksaan pembaruan GitHub dan unduhan yang dipilih pengguna.
+- Single instance lewat named auto-reset event `Local\Pungkas.Show`, bukan file
+  lock. Instance pertama menunggu event di thread latar; peluncuran berikutnya
+  memberi sinyal lalu keluar. Sinyal menyalakan `SHOW_REQUESTED` dan
+  `request_repaint`, jadi jendela pertama kembali ke depan tanpa jendela kedua.
 - Penulisan JSON atomik: file sementara + rename. File rusak di-rename ke
   `.bak`, aplikasi mulai kosong, dan kejadiannya dicatat di log.
 - Nama Pungkas diambil dari bahasa Jawa (`memungkasi` = mengakhiri,
