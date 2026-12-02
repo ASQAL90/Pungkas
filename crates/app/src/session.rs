@@ -520,6 +520,7 @@ mod tests {
 
         session.not_yet();
         session.start_break(SHORT_BREAK_MINUTES, now);
+        session.board.set_title(3, "Balas email");
         session.board.start(3, now);
         session.cancel_break_when_working();
 
@@ -550,6 +551,7 @@ mod tests {
     #[test]
     fn cancelling_the_switch_leaves_the_current_timer_alone() {
         let mut session = Session::default();
+        session.board.set_title(0, "Tulis proposal");
         session.board.start(0, T0);
 
         assert!(session.request_switch(2));
@@ -570,6 +572,7 @@ mod tests {
     #[test]
     fn expiry_clears_a_pending_switch() {
         let mut session = Session::default();
+        session.board.set_title(0, "Tulis proposal");
         session.board.start(0, T0);
         assert!(session.request_switch(1));
 

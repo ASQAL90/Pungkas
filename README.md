@@ -3,7 +3,8 @@
 # Pungkas
 
 Papan fokus untuk Windows. Delapan slot, empat kotak prioritas, satu timer.
-Dibuat dengan Rust dan egui. Tanpa WebView, tanpa Electron, tanpa jaringan.
+Dibuat dengan Rust dan egui. Tanpa WebView, tanpa Electron. Jaringan hanya
+untuk memeriksa pembaruan.
 Tersedia build 64-bit (x64) dan 32-bit (x86).
 
 **Status:** pengembangan lokal. Belum ada rilis publik.
@@ -18,15 +19,41 @@ Kalau timer habis, Pungkas bertanya dulu: tugas ini sudah selesai? Tekan
 belum, ambil istirahat 10 menit untuk mengumpulkan niat. Dua timer habis untuk
 tugas yang sama di hari yang sama menawarkan istirahat 20 atau 30 menit.
 
-Saat timer fokus berjalan, banner kecil mengingatkan untuk menyalakan DND.
-Secara default Pungkas tidak mengubah pengaturan Windows; tombolnya membuka
-halaman Focus Assist / DND di Settings. Tidak ada registry yang ditulis.
+Saat timer fokus berjalan, banner kecil mengurus DND. **Otomatis** aktif secara
+default: Pungkas memakai COM `QuietHoursSettings` yang tidak resmi untuk
+menyalakan DND selama timer fokus, membaca profil Windows kembali untuk
+memastikan benar-benar aktif, lalu memulihkannya saat timer berhenti. Jalur DND
+tidak menulis registry. Selama fokus, status dibaca ulang tiap beberapa detik.
 
-Ada satu opsi eksperimental: centang **Otomatis** di banner. Pungkas lalu
-memakai COM `QuietHoursSettings` yang tidak resmi untuk menyalakan DND selama
-timer fokus, dan memulihkannya saat timer berhenti. Default-nya mati. Kalau
-panggilan gagal, Pungkas kembali ke pengingat manual. Detail dan risiko ada di
-[`docs/WINDOWS_FOCUS.md`](docs/WINDOWS_FOCUS.md).
+Kalau DND gagal atau dimatikan di tengah sesi, banner menampilkan catatan singkat
+**DND belum aktif. Buka Pengaturan, nyalakan DND.** dengan tombol
+**Buka pengaturan**. Centang **Otomatis** bisa dimatikan kapan saja; Pungkas lalu
+hanya mengingatkan dan tidak menyentuh pengaturan Windows. Detail dan risiko ada
+di [`docs/WINDOWS_FOCUS.md`](docs/WINDOWS_FOCUS.md).
+
+Judul tugas wajib diisi. Slot kosong atau berisi spasi saja tidak bisa memulai
+timer dan tidak bisa ditandai selesai; tombolnya tampil redup sampai ada tugas
+yang jelas.
+
+Pungkas hanya membuka satu jendela. Menjalankan `pungkas.exe` lagi tidak membuat
+jendela baru; instance pertama dibawa ke depan. Batas delapan slot adalah
+sengaja: fokus pada delapan pekerjaan yang sudah ditulis, dan simpan sisanya
+sebagai antrian kerja, bukan jendela kedua.
+
+Pengaturan punya opsi **Jalankan saat Windows menyala**, aktif secara default.
+Saat opsi ini menyala, Pungkas menulis satu nilai `Pungkas` di
+`HKCU\Software\Microsoft\Windows\CurrentVersion\Run` berisi path aplikasi;
+tidak perlu hak administrator. Mematikan opsi menghapus nilai itu. Ini
+satu-satunya registry yang ditulis Pungkas. Kalau Windows menolak perubahan,
+catatan singkat muncul di Pengaturan dan pilihan tidak berubah.
+
+Pembaruan diambil dari GitHub Releases. Saat mulai, Pungkas memeriksa rilis
+terbaru di latar belakang; kalau ada versi yang lebih baru, Pengaturan
+menampilkan versi itu dan tombol **Unduh dan pasang**. Unduhan diverifikasi
+dengan SHA-256 dari GitHub, lalu **Mulai ulang** memasangnya lewat helper kecil
+yang menunggu proses lama keluar. Tidak ada pemasangan diam-diam dan tidak ada
+data pengguna yang dikirim. Rilis harus publik agar pemeriksaan tanpa login
+bisa berjalan.
 
 Windows menentukan "sedang bermain game" lewat daftar Xbox Game Bar dan deteksi
 fullscreen/Direct3D. Tidak ada API resmi untuk mengaku sebagai game, jadi
@@ -44,9 +71,10 @@ kanan atas membuka daftar itu, terbaru di atas. Selama 5 detik setelah pencatata
 toast di bawah menawarkan **Batalkan**: entri terbaru dihapus dan tugas kembali ke
 slotnya dengan durasi rencana.
 
-Jendela Pungkas tidak memakai title bar bawaan. Ikon, nama, dan titik seret ada
-di header, dan jendela bisa dipindah dari area itu. Ukurannya tetap, tidak bisa
-di-resize. Tombol × menyembunyikan jendela ke tray supaya taskbar bersih; klik
+Jendela Pungkas tidak memakai title bar bawaan. Ikon monokrom, nama, dan titik
+seret ada di header, dan jendela bisa dipindah dari area itu. Ikon header dan
+tombol toolbar mengikuti warna tinta tema terang atau gelap, jadi tetap tenang
+dan terbaca tanpa warna tambahan. Ukurannya tetap, tidak bisa di-resize. Tombol × menyembunyikan jendela ke tray supaya taskbar bersih; klik
 kiri ikon tray atau menu **Buka Pungkas** mengembalikannya. Di Pengaturan, opsi
 **Tutup jendela ke tray** bisa dimatikan, dan × langsung keluar. Kalau tray gagal
 dibuat, × juga keluar supaya jendela tidak pernah hilang tanpa jalan kembali.
@@ -64,8 +92,9 @@ Pindah baris dengan ▲ ▼. Kalau melewati batas kotak, prioritasnya ikut berub
 Itu memang disengaja.
 
 Di kanan atas ada tombol riwayat (jam), pengaturan (tiga garis), tema
-(matahari/bulan), latar A/B, tombol `?` untuk Bantuan, Filosofi, dan Kredit, serta
-× untuk menyembunyikan jendela. Tab Kredit memuat asal kata pungkas:
+(matahari/bulan), pratinjau latar, tombol bantuan untuk Bantuan, Filosofi, dan
+Kredit, serta × untuk menyembunyikan jendela. Semuanya monokrom dan mengikuti
+warna tinta tema. Tab Kredit memuat asal kata pungkas:
 dari bahasa Jawa, KBBI mencatat `memungkasi` berarti mengakhiri dan
 `pungkasan` berarti yang terakhir. P-U-N-G-K-A-S sendiri adalah jembatan
 keledai untuk cara kerja, bukan arti harfiahnya.
@@ -121,8 +150,9 @@ masuk lewat `trait Clock`, jadi tes timer tidak bergantung jam asli.
 
 ## Data
 
-Semua data lokal di `%APPDATA%\Pungkas\`. Tidak ada telemetri dan tidak ada
-permintaan jaringan. Lihat [PRIVACY.md](PRIVACY.md).
+Semua data lokal di `%APPDATA%\Pungkas\`. Tidak ada telemetri. Satu-satunya
+permintaan jaringan adalah pemeriksaan pembaruan ke GitHub. Lihat
+[PRIVACY.md](PRIVACY.md).
 
 ## Mock
 
@@ -141,12 +171,43 @@ MIT. Lihat [LICENSE](LICENSE).
 ---
 
 Pungkas is a Windows focus board built with Rust and egui. It stores data
-locally and never uses the network. The interface is available in Indonesian
-and English. Builds are provided for 64-bit (x64) and 32-bit (x86) Windows.
+locally and contacts GitHub only to check for updates. The interface is
+available in Indonesian and English. Builds are provided for 64-bit (x64) and
+32-bit (x86) Windows.
 
-While a focus timer runs, a small banner reminds you to turn on DND. Pungkas
-does not change Windows settings; the button opens the Focus Assist / DND page.
-No registry values are written.
+While a focus timer runs, a small banner handles DND. **Automatic** is on by
+default: Pungkas uses the undocumented `QuietHoursSettings` COM API to turn DND
+on for the session, reads the Windows profile back to confirm it, and restores it
+when the timer stops. The DND path writes no registry values. The status is
+re-checked every few seconds while focusing.
+
+If DND fails or is turned off mid-session, the banner shows a short note, **DND
+is off. Open Settings and turn on DND.**, with an **Open settings** button. The
+**Automatic** checkbox can be cleared at any time; Pungkas then only reminds you
+and leaves Windows alone. See [`docs/WINDOWS_FOCUS.md`](docs/WINDOWS_FOCUS.md).
+
+A task needs a title. An empty slot, or one containing only spaces, cannot start
+a timer and cannot be marked finished; its buttons stay dimmed until the task is
+written.
+
+Pungkas keeps a single window. Running `pungkas.exe` again does not open another
+window; the first instance comes forward. The limit of eight slots is
+deliberate: focus on eight written tasks and keep the rest as a work queue rather
+than a second window.
+
+Settings offers **Run at Windows startup**, which is on by default. While it is
+on, Pungkas writes a single `Pungkas` value under
+`HKCU\Software\Microsoft\Windows\CurrentVersion\Run` containing the application
+path; administrator rights are not required. Turning the option off removes that
+value. This is the only registry value Pungkas writes. If Windows rejects the
+change, a short note appears in Settings and the choice stays as it was.
+
+Updates come from GitHub Releases. At launch Pungkas checks the latest release
+in the background; when a newer version exists, Settings shows it with a
+**Download and install** button. The download is verified with the SHA-256
+digest from GitHub, and **Restart** installs it through a small helper that
+waits for the old process to exit. There is no silent install and no user data
+is sent. Releases must be public so the unauthenticated check can read them.
 
 Windows decides "when playing a game" from the Xbox Game Bar list plus
 fullscreen/Direct3D heuristics. There is no public API for an app to declare
@@ -164,8 +225,10 @@ clock button at the top right opens that list, newest first. For five seconds
 after a task is recorded, a toast at the bottom offers **Undo**: the newest entry
 is removed and the task returns to its slot with its planned duration.
 
-Pungkas does not use the native title bar. The icon, name, and drag dots live in
-the header, and the whole window moves from that area. The size is fixed. The ×
+Pungkas does not use the native title bar. A monochrome icon, the name, and drag
+dots live in the header, and the whole window moves from that area. The header
+mark and toolbar buttons follow the ink of the light or dark theme, which keeps
+the chrome quiet without extra colour. The size is fixed. The ×
 button hides the window to the tray so the taskbar stays clean; left-clicking the
 tray icon or choosing **Open Pungkas** restores it. In Settings, **Close window
 to tray** can be turned off, after which × exits. If the tray cannot be created,

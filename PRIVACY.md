@@ -1,10 +1,19 @@
 # Privasi
 
-Pungkas tidak mengirim data ke mana pun.
+Pungkas tidak mengirim data pengguna ke mana pun. Satu-satunya koneksi keluar
+adalah pemeriksaan pembaruan ke GitHub.
 
-- Tidak ada telemetri, analitik, iklan, atau pemeriksaan versi.
-- Tidak ada koneksi jaringan. Aplikasi tidak membuka socket.
-- Tidak ada akun dan tidak ada login.
+- Tidak ada telemetri, analitik, iklan, atau akun.
+- Tidak ada login dan tidak ada ID perangkat.
+- Pemeriksaan pembaruan meminta
+  `https://api.github.com/repos/ASQAL90/Pungkas/releases/latest` dengan
+  User-Agent `Pungkas-updater`. Seperti membuka situs web, GitHub melihat alamat
+  IP dan User-Agent koneksi itu.
+- Judul tugas, riwayat, pengaturan, dan berkas lokal tidak ikut dikirim.
+- Unduhan pembaruan diambil dari aset rilis GitHub dan diverifikasi dengan
+  SHA-256 sebelum dipasang.
+- Tanpa jaringan, semua fitur papan dan timer tetap berjalan; hanya pembaruan
+  yang tidak tersedia.
 
 ## Yang disimpan
 
@@ -12,20 +21,20 @@ Hanya di komputer ini, di `%APPDATA%\Pungkas\`:
 
 | File | Isi |
 |------|-----|
-| `state.json` | Delapan slot, judul tugas, durasi, state timer |
-| `settings.json` | Tema, bahasa, opasitas, hotkey, pilihan DND, bunyi, toast |
+| `settings.json` | Tema, bahasa, latar, pilihan DND, tray, startup Windows |
 | `history.json` | Tugas yang selesai: judul, waktu lokal, durasi rencana dan fokus (maks 5000) |
-| `logs/` | Log lokal untuk mencari masalah |
+| `dnd-recovery.json` | Profil DND sementara, kalau sesi fokus berakhir tidak normal |
+| `update/` | Unduhan pembaruan yang belum dipasang dan catatan galat helper |
 
 File ditulis atomik (tulis sementara, lalu rename). Tidak ada data yang
-dikirim keluar dari folder itu.
+dikirim keluar dari folder itu, kecuali permintaan pembaruan di atas.
 
 ## Menghapus data
 
 Tutup Pungkas, lalu hapus folder `%APPDATA%\Pungkas\`. Semua tugas, pengaturan,
-dan riwayat hilang. Tidak ada salinan di tempat lain.
+riwayat, dan unduhan pembaruan hilang. Tidak ada salinan di tempat lain.
 
 ## Lisensi pihak ketiga
 
-Pungkas memakai pustaka open source (egui, serde, chrono, dan lain-lain).
-Daftar dan lisensinya ada di `THIRD_PARTY_NOTICES.md`.
+Pungkas memakai pustaka open source (egui, serde, chrono, zip, sha2, dan
+lain-lain). Daftar dan lisensinya ada di `THIRD_PARTY_NOTICES.md`.

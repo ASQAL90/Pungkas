@@ -95,13 +95,28 @@ pub struct Strings {
     pub settings_intro: &'static str,
     pub close_to_tray: &'static str,
     pub close_to_tray_hint: &'static str,
+    pub start_with_windows: &'static str,
+    pub start_with_windows_hint: &'static str,
+    pub start_with_windows_failed: &'static str,
+    pub update_title: &'static str,
+    pub update_checking: &'static str,
+    /// Contains one `{}` for the running version.
+    pub update_current: &'static str,
+    /// Contains one `{}` for the new version.
+    pub update_available: &'static str,
+    pub update_download: &'static str,
+    /// Contains one `{}` for the new version.
+    pub update_downloading: &'static str,
+    pub update_ready: &'static str,
+    pub update_restart: &'static str,
+    pub update_failed: &'static str,
+    pub update_check: &'static str,
+    pub update_note: &'static str,
     pub tray_note: &'static str,
     pub theme_light: &'static str,
     pub theme_dark: &'static str,
     pub bg_desk: &'static str,
     pub bg_arc: &'static str,
-    pub bg_desk_short: &'static str,
-    pub bg_arc_short: &'static str,
     pub help_intro: &'static str,
     pub help_category_bodies: [&'static str; 4],
     pub help_title: &'static str,
@@ -180,7 +195,7 @@ pub static ID: Strings = Strings {
     dnd_reminder: "Fokus jalan. Nyalakan DND dari pusat notifikasi.",
     dnd_auto: "Otomatis",
     dnd_auto_on: "DND aktif selama fokus.",
-    dnd_auto_failed: "DND otomatis gagal. Nyalakan manual.",
+    dnd_auto_failed: "DND belum aktif. Buka Pengaturan, nyalakan DND.",
     dnd_auto_hint: "Eksperimental. Pakai API quiet hours yang tidak resmi.",
     open_settings: "Buka pengaturan",
     dnd_shortcut_hint: "Windows 11: Win + N. Windows 10: Win + A.",
@@ -197,13 +212,25 @@ pub static ID: Strings = Strings {
     settings_intro: "Perilaku jendela.",
     close_to_tray: "Tutup jendela ke tray",
     close_to_tray_hint: "Jendela disembunyikan dari taskbar. Buka lagi lewat ikon tray.",
+    start_with_windows: "Jalankan saat Windows menyala",
+    start_with_windows_hint: "Pungkas dibuka otomatis setiap login. Tidak perlu hak administrator.",
+    start_with_windows_failed: "Tidak bisa mengubah startup Windows. Coba lagi.",
+    update_title: "Pembaruan",
+    update_checking: "Memeriksa pembaruan…",
+    update_current: "Sudah versi terbaru ({}).",
+    update_available: "Versi {} tersedia.",
+    update_download: "Unduh dan pasang",
+    update_downloading: "Mengunduh {}…",
+    update_ready: "Siap dipasang. Mulai ulang untuk memperbarui.",
+    update_restart: "Mulai ulang",
+    update_failed: "Tidak bisa memeriksa pembaruan. Coba lagi.",
+    update_check: "Periksa lagi",
+    update_note: "Diperiksa dari GitHub. Tanpa telemetri, tanpa data pribadi.",
     tray_note: "Ikon tray aktif selama Pungkas berjalan. Menunya berisi Buka dan Keluar.",
     theme_light: "Mode terang",
     theme_dark: "Mode gelap",
     bg_desk: "Latar meja kertas",
     bg_arc: "Latar lengkung fokus",
-    bg_desk_short: "A",
-    bg_arc_short: "B",
     help_intro: "Mana yang dikerjakan dulu? Lihat empat kotak.",
     help_category_bodies: [
         "Penting + mendesak. Ada dampak, ada tenggat.",
@@ -250,7 +277,7 @@ pub static ID: Strings = Strings {
     credit_created_by: "Dibuat oleh",
     credit_name: "Muhammad Nashiruddin Al-Asqalani",
     credit_tech: "Rust + egui. Tanpa WebView.",
-    credit_data: "Data disimpan di komputer ini. Tanpa telemetri, tanpa jaringan.",
+    credit_data: "Data disimpan di komputer ini. Tanpa telemetri. Jaringan hanya untuk memeriksa pembaruan.",
     credit_thanks: "Terima kasih: Eisenhower, Pomodoro (Francesco Cirillo), egui.",
     credit_link: "github.com/ASQAL90/Pungkas",
     credit_license: "Lisensi MIT. © 2026 Muhammad Nashiruddin Al-Asqalani.",
@@ -317,7 +344,7 @@ pub static EN: Strings = Strings {
     dnd_reminder: "Focus is running. Turn on DND from the notification center.",
     dnd_auto: "Automatic",
     dnd_auto_on: "DND is on for this focus session.",
-    dnd_auto_failed: "Automatic DND failed. Turn it on manually.",
+    dnd_auto_failed: "DND is off. Open Settings and turn on DND.",
     dnd_auto_hint: "Experimental. Uses the undocumented quiet hours API.",
     open_settings: "Open settings",
     dnd_shortcut_hint: "Windows 11: Win + N. Windows 10: Win + A.",
@@ -335,13 +362,25 @@ pub static EN: Strings = Strings {
     settings_intro: "Window behaviour.",
     close_to_tray: "Close window to tray",
     close_to_tray_hint: "The window is hidden from the taskbar. Restore it from the tray icon.",
+    start_with_windows: "Run at Windows startup",
+    start_with_windows_hint: "Pungkas opens automatically at sign-in. Administrator rights are not required.",
+    start_with_windows_failed: "Windows startup could not be changed. Please try again.",
+    update_title: "Updates",
+    update_checking: "Checking for updates…",
+    update_current: "You are on the latest version ({}).",
+    update_available: "Version {} is available.",
+    update_download: "Download and install",
+    update_downloading: "Downloading {}…",
+    update_ready: "Ready to install. Restart to update.",
+    update_restart: "Restart",
+    update_failed: "Could not check for updates. Try again.",
+    update_check: "Check again",
+    update_note: "Checked from GitHub. No telemetry, no personal data.",
     tray_note: "The tray icon stays active while Pungkas runs. Its menu offers Open and Quit.",
     theme_light: "Light mode",
     theme_dark: "Dark mode",
     bg_desk: "Paper desk background",
     bg_arc: "Focus arc background",
-    bg_desk_short: "A",
-    bg_arc_short: "B",
     help_intro: "Which task comes first? Look at the four boxes.",
     help_category_bodies: [
         "Important and urgent. It has impact and a deadline.",
@@ -388,7 +427,7 @@ pub static EN: Strings = Strings {
     credit_created_by: "Created by",
     credit_name: "Muhammad Nashiruddin Al-Asqalani",
     credit_tech: "Rust + egui. No WebView.",
-    credit_data: "Data is stored on this computer. No telemetry, no network.",
+    credit_data: "Data is stored on this computer. No telemetry. The network is used only to check for updates.",
     credit_thanks: "Acknowledgements: Eisenhower, Pomodoro (Francesco Cirillo), egui.",
     credit_link: "github.com/ASQAL90/Pungkas",
     credit_license: "MIT License. © 2026 Muhammad Nashiruddin Al-Asqalani.",
@@ -436,6 +475,20 @@ mod tests {
             assert!(!strings.dnd_auto_failed.is_empty());
             assert!(!strings.open_settings.is_empty());
             assert!(!strings.dnd_shortcut_hint.is_empty());
+            assert!(!strings.start_with_windows.is_empty());
+            assert!(!strings.start_with_windows_hint.is_empty());
+            assert!(!strings.start_with_windows_failed.is_empty());
+            assert!(!strings.update_title.is_empty());
+            assert!(!strings.update_checking.is_empty());
+            assert_eq!(strings.update_current.matches("{}").count(), 1);
+            assert_eq!(strings.update_available.matches("{}").count(), 1);
+            assert_eq!(strings.update_downloading.matches("{}").count(), 1);
+            assert!(!strings.update_download.is_empty());
+            assert!(!strings.update_ready.is_empty());
+            assert!(!strings.update_restart.is_empty());
+            assert!(!strings.update_failed.is_empty());
+            assert!(!strings.update_check.is_empty());
+            assert!(!strings.update_note.is_empty());
             assert!(!strings.switch_title.is_empty());
             assert_eq!(strings.switch_body.matches("{}").count(), 2);
             assert!(!strings.switch_confirm.is_empty());

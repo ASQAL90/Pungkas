@@ -136,7 +136,7 @@ fn paint_desk(painter: &Painter, rect: Rect, dark: bool) {
                 rect.right() - rect.width() * 0.18,
                 rect.top() + rect.height() * 0.12,
             ),
-            Color32::from_rgba_unmultiplied(190, 118, 24, 8),
+            Color32::from_rgba_unmultiplied(190, 118, 24, 16),
         )
     } else {
         (
@@ -151,7 +151,7 @@ fn paint_desk(painter: &Painter, rect: Rect, dark: bool) {
 
     // A soft horizontal seam near the top, like the edge of a paper stack.
     let seam = if dark {
-        Color32::from_rgba_unmultiplied(255, 255, 255, 8)
+        Color32::from_rgba_unmultiplied(255, 255, 255, 14)
     } else {
         Color32::from_rgba_unmultiplied(120, 96, 64, 10)
     };
@@ -167,8 +167,8 @@ fn paint_desk(painter: &Painter, rect: Rect, dark: bool) {
 fn paint_arc(painter: &Painter, rect: Rect, dark: bool) {
     let (arc_color, thin_color) = if dark {
         (
-            Color32::from_rgba_unmultiplied(52, 98, 190, 70),
-            Color32::from_rgba_unmultiplied(124, 199, 255, 26),
+            Color32::from_rgba_unmultiplied(52, 98, 190, 104),
+            Color32::from_rgba_unmultiplied(124, 199, 255, 46),
         )
     } else {
         (
@@ -186,7 +186,7 @@ fn paint_arc(painter: &Painter, rect: Rect, dark: bool) {
     painter.circle_stroke(center, radius * 0.78, Stroke::new(2.0, thin_color));
 
     let bloom_color = if dark {
-        Color32::from_rgba_unmultiplied(180, 110, 20, 9)
+        Color32::from_rgba_unmultiplied(180, 110, 20, 42)
     } else {
         Color32::from_rgba_unmultiplied(255, 176, 64, 10)
     };
@@ -218,17 +218,19 @@ fn bloom(painter: &Painter, center: egui::Pos2, radius: f32, color: Color32) {
 }
 
 fn dot_grid(painter: &Painter, rect: Rect, dark: bool) {
-    let color = if dark {
-        Color32::from_rgba_unmultiplied(243, 234, 217, 9)
+    // The dark dots need a little more body than the mock's 4%: egui draws
+    // them as hard-edged circles and the texture otherwise disappears.
+    let (color, radius) = if dark {
+        (Color32::from_rgba_unmultiplied(243, 234, 217, 24), 1.2)
     } else {
-        Color32::from_rgba_unmultiplied(43, 38, 32, 10)
+        (Color32::from_rgba_unmultiplied(43, 38, 32, 10), 1.1)
     };
     let step = 34.0;
     let mut y = rect.top() + 14.0;
     while y < rect.bottom() {
         let mut x = rect.left() + 14.0;
         while x < rect.right() {
-            painter.circle_filled(pos2(x, y), 1.1, color);
+            painter.circle_filled(pos2(x, y), radius, color);
             x += step;
         }
         y += step;

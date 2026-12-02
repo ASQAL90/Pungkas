@@ -170,7 +170,7 @@ mod tests {
     }
 
     #[test]
-    fn settings_survive_without_dnd_mode_field() {
+    fn settings_without_dnd_mode_default_to_automatic() {
         let store = Store::at(temp_dir("legacy"));
         fs::create_dir_all(store.dir()).unwrap();
         fs::write(
@@ -181,6 +181,7 @@ mod tests {
 
         let settings = store.load_settings();
         assert_eq!(settings.theme, Theme::Dark);
-        assert_eq!(settings.dnd_mode, DndMode::Manual);
+        assert_eq!(settings.dnd_mode, DndMode::Automatic);
+        assert!(settings.start_with_windows);
     }
 }

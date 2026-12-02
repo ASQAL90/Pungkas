@@ -57,6 +57,8 @@ pub trait DndController {
     fn capability(&self) -> DndCapability;
     fn enable(&mut self) -> Result<(), DndError>;
     fn restore(&mut self) -> Result<(), DndError>;
+    /// Whether Windows is currently silencing notifications.
+    fn is_enabled(&mut self) -> Result<bool, DndError>;
 }
 
 /// Default strategy. It never changes Windows settings.
@@ -74,6 +76,10 @@ impl DndController for ManualDnd {
 
     fn restore(&mut self) -> Result<(), DndError> {
         Ok(())
+    }
+
+    fn is_enabled(&mut self) -> Result<bool, DndError> {
+        Ok(false)
     }
 }
 
@@ -107,6 +113,15 @@ impl<C: DndController> DndSession<C> {
 
     pub fn changed_by_app(&self) -> bool {
         self.changed_by_app
+    }
+
+    /// Ask the controller whether DND is on right now. Manual mode always
+    /// reports false because the app cannot see the Windows setting.
+    pub fn is_active(&mut self) -> Result<bool, DndError> {
+        if self.capability() == DndCapability::Manual {
+            return Ok(false);
+        }
+        self.controller.is_enabled()
     }
 
     /// True when the user must enable DND by hand.
@@ -263,6 +278,11 @@ impl<A: QuietHoursApi> DndController for AutomaticDnd<A> {
         AutomaticDnd::enable(self)
     }
 
+    fn is_enabled(&mut self) -> Result<bool, DndError> {
+        let current = self.api.current_profile()?;
+        Ok(Self::is_already_silent(&current))
+    }
+
     fn restore(&mut self) -> Result<(), DndError> {
         let Some(recovery) = self.recovery.clone() else {
             return Ok(());
@@ -334,6 +354,10 @@ mod tests {
             self.enabled = false;
             Ok(())
         }
+
+        fn is_enabled(&mut self) -> Result<bool, DndError> {
+            Ok(self.enabled)
+        }
     }
 
     fn automatic_session() -> DndSession<FakeDnd> {
@@ -400,6 +424,19 @@ mod tests {
         assert_eq!(session.end_focus(), Ok(()));
         assert!(!session.controller.enabled);
         assert_eq!(session.controller.restores.get(), 2);
+    }
+
+    #[test]
+    fn session_reports_whether_dnd_is_active() {
+        let mut manual = DndSession::new(ManualDnd);
+        assert_eq!(manual.is_active(), Ok(false));
+
+        let mut session = automatic_session();
+        assert_eq!(session.is_active(), Ok(false));
+        session.begin_focus().unwrap();
+        assert_eq!(session.is_active(), Ok(true));
+        session.end_focus().unwrap();
+        assert_eq!(session.is_active(), Ok(false));
     }
 
     #[test]
