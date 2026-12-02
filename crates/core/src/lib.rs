@@ -20,10 +20,10 @@ pub use dnd::{
     AutomaticDnd, DndBegin, DndCapability, DndController, DndError, DndRecovery, DndSession,
     ManualDnd, QuietHoursApi, PROFILE_ALARMS_ONLY, PROFILE_PRIORITY_ONLY, PROFILE_UNRESTRICTED,
 };
-pub use history::{local_stamp, History, HistoryEntry, MAX_HISTORY};
+pub use history::{local_day, local_stamp, to_csv, to_text, History, HistoryEntry, MAX_HISTORY};
 pub use session::{
     BreakOffer, BreakSession, FinishTracker, ReviewDialog, ReviewStage, LONG_BREAK_AFTER,
     LONG_BREAK_CHOICES, SHORT_BREAK_MINUTES,
 };
 pub use settings::{BackgroundStyle, DndMode, Language, Settings, Theme};
-pub use timer::{is_valid_minutes, TimerState, DEFAULT_MINUTES, DURATIONS};
+pub use timer::{clamp_minutes, is_valid_minutes, TimerState, DEFAULT_MINUTES, DURATIONS};

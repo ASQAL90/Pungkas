@@ -20,6 +20,16 @@ pub struct Undo {
     pub at_ms: i64,
 }
 
+/// A direct ✓ that is waiting for the user to confirm it.
+#[derive(Debug, Clone)]
+pub struct FinishConfirm {
+    pub slot: usize,
+    pub title: String,
+    /// The timer was running when the dialog opened and should resume if the
+    /// user cancels.
+    resume: bool,
+}
+
 #[derive(Debug, Clone)]
 struct BreakState {
     slot: usize,
@@ -39,6 +49,8 @@ pub struct Session {
     pending_switch: Option<usize>,
     /// The completion that can still be undone.
     undo: Option<Undo>,
+    /// A direct finish waiting for confirmation.
+    finish_confirm: Option<FinishConfirm>,
     /// Set when the history changed and the app should write it to disk.
     history_dirty: bool,
 }
@@ -209,6 +221,66 @@ impl Session {
             || self.undo.is_some()
     }
 
+    /// Ask before finishing a task that is not done yet. A running timer is
+    /// paused for the duration of the dialog.
+    pub fn request_finish(&mut self, index: usize, now_unix_ms: i64) -> bool {
+        if self.review.is_some() || self.finish_confirm.is_some() || !self.board.has_title(index) {
+            return false;
+        }
+        let (resume, title) = {
+            let Some(slot) = self.board.slots.get(index) else {
+                return false;
+            };
+            if slot.timer.is_finished() {
+                return false;
+            }
+            (slot.timer.is_running(), slot.title.clone())
+        };
+
+        if resume {
+            self.board.pause(index, now_unix_ms);
+        }
+        self.finish_confirm = Some(FinishConfirm {
+            slot: index,
+            title,
+            resume,
+        });
+        true
+    }
+
+    pub fn finish_confirm(&self) -> Option<&FinishConfirm> {
+        self.finish_confirm.as_ref()
+    }
+
+    /// True while a finish dialog is holding a timer that was running. DND
+    /// should stay on for this short pause, then end when the task is done.
+    pub fn finish_holds_focus(&self) -> bool {
+        self.finish_confirm
+            .as_ref()
+            .is_some_and(|pending| pending.resume)
+    }
+
+    /// Cancel the dialog and continue the timer that was running before.
+    pub fn cancel_finish(&mut self, now_unix_ms: i64) {
+        let Some(pending) = self.finish_confirm.take() else {
+            return;
+        };
+        if pending.resume && self.board.has_title(pending.slot) {
+            self.board.start(pending.slot, now_unix_ms);
+        }
+    }
+
+    /// Confirm the direct finish and record it like the review path.
+    pub fn confirm_finish(&mut self, now_unix_ms: i64) {
+        let Some(pending) = self.finish_confirm.take() else {
+            return;
+        };
+        if let Some(done) = self.board.complete(pending.slot, now_unix_ms) {
+            self.record_completion(pending.slot, done, now_unix_ms);
+        }
+        self.tracker.reset();
+    }
+
     /// Record a completion from either path: the two-step review or a direct
     /// ✓ on a task that was not finished yet.
     pub fn record_completion(&mut self, slot: usize, done: CompletedTask, now_unix_ms: i64) {
@@ -242,6 +314,16 @@ impl Session {
     pub fn undo_pending(&self, now_unix_ms: i64) -> Option<(&str, u32)> {
         let undo = self.undo.as_ref()?;
         Some((undo.title.as_str(), self.undo_seconds_left(now_unix_ms)?))
+    }
+
+    /// Remaining fraction of the five-second window, from 1.0 down to 0.0.
+    pub fn undo_progress(&self, now_unix_ms: i64) -> Option<f32> {
+        let undo = self.undo.as_ref()?;
+        let elapsed = now_unix_ms.saturating_sub(undo.at_ms);
+        if elapsed >= UNDO_WINDOW_MS {
+            return None;
+        }
+        Some(1.0 - elapsed as f32 / UNDO_WINDOW_MS as f32)
     }
 
     /// Drop the pending undo once its window has closed, so the app stops
@@ -580,5 +662,57 @@ mod tests {
 
         assert_eq!(session.pending_switch(), None);
         assert!(session.review.is_some());
+    }
+
+    #[test]
+    fn direct_finish_pauses_until_confirmed() {
+        let mut session = Session::default();
+        session.board.set_title(0, "Tulis proposal");
+        session.board.start(0, T0);
+
+        assert!(session.request_finish(0, T0 + 60_000));
+        assert!(session.finish_confirm().is_some());
+        assert!(session.finish_holds_focus());
+        assert!(!session.board.slots[0].timer.is_running());
+        assert_eq!(session.board.active_slot, None);
+        assert!(session.history.is_empty());
+
+        session.confirm_finish(T0 + 61_000);
+        assert!(session.finish_confirm().is_none());
+        assert!(!session.finish_holds_focus());
+        assert!(session.board.slots[0].title.is_empty());
+        assert_eq!(session.history.len(), 1);
+        assert_eq!(session.undo_seconds_left(T0 + 61_000), Some(5));
+    }
+
+    #[test]
+    fn cancelling_a_direct_finish_resumes_the_timer() {
+        let mut session = Session::default();
+        session.board.set_title(0, "Tulis proposal");
+        session.board.start(0, T0);
+
+        assert!(session.request_finish(0, T0 + 60_000));
+        session.cancel_finish(T0 + 90_000);
+
+        assert!(session.finish_confirm().is_none());
+        assert_eq!(session.board.active_slot, Some(0));
+        assert!(session.board.slots[0].timer.is_running());
+        assert_eq!(
+            session.board.slots[0].timer.remaining_secs(T0 + 90_000),
+            1740
+        );
+        assert!(session.history.is_empty());
+    }
+
+    #[test]
+    fn direct_finish_is_rejected_for_blank_and_finished_tasks() {
+        let mut session = Session::default();
+        assert!(!session.request_finish(0, T0));
+
+        session.board.set_title(0, "Tulis proposal");
+        session.board.start(0, T0);
+        session.poll(T0 + THIRTY_MIN, DAY);
+        session.dismiss_review();
+        assert!(!session.request_finish(0, T0 + THIRTY_MIN));
     }
 }

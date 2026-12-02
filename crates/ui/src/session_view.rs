@@ -51,6 +51,15 @@ pub enum SwitchAction {
     Cancel,
 }
 
+/// What the finish confirmation asks the app to do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum FinishAction {
+    #[default]
+    None,
+    Confirm,
+    Cancel,
+}
+
 /// What the break banner asks the app to do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum BreakAction {
@@ -311,6 +320,49 @@ pub fn switch_dialog(
             ui.add_space(5.0);
             if wide_button(ui, strings.switch_confirm, None, ink).clicked() {
                 action = SwitchAction::Confirm;
+            }
+        });
+
+    action
+}
+
+/// Confirm a direct ✓ on a task whose timer has not finished yet.
+///
+/// The app pauses a running timer while this is open and resumes it on cancel,
+/// so the confirmation cannot eat focus time.
+pub fn finish_dialog(ui: &mut egui::Ui, lang: Lang, title: &str) -> FinishAction {
+    let strings = lang.strings();
+    let dark = ui.visuals().dark_mode;
+    let mut action = FinishAction::None;
+    let title = if title.trim().is_empty() {
+        strings.untitled_task
+    } else {
+        title
+    };
+    let body = strings.finish_confirm_body.replacen("{}", title, 1);
+
+    egui::Modal::new(egui::Id::unique("pungkas-finish"))
+        .backdrop_color(Color32::from_black_alpha(150))
+        .show(ui.ctx(), |ui| {
+            ui.set_width(300.0);
+            ui.label(
+                RichText::new(strings.finish_confirm_title)
+                    .size(17.0)
+                    .strong()
+                    .color(theme::ink(dark)),
+            );
+            ui.add_space(6.0);
+            ui.add(egui::Label::new(RichText::new(body).size(13.0).color(theme::ink(dark))).wrap());
+            ui.add_space(10.0);
+
+            let ink = theme::ink(dark);
+            let bg = theme::background(dark);
+            if wide_button(ui, strings.finish_confirm_yes, Some(ink), bg).clicked() {
+                action = FinishAction::Confirm;
+            }
+            ui.add_space(5.0);
+            if wide_button(ui, strings.finish_confirm_cancel, None, ink).clicked() {
+                action = FinishAction::Cancel;
             }
         });
 
@@ -651,6 +703,36 @@ mod tests {
         let _ = harness.get_by_label(
             "Timer \"(tanpa judul)\" masih jalan. Kalau pindah ke \"(tanpa judul)\", fokus tugas pertama terputus.",
         );
+    }
+
+    #[test]
+    fn finish_confirmation_names_the_task_and_reports_the_choice() {
+        let action = std::cell::Cell::new(FinishAction::None);
+        let mut harness = Harness::new_ui(|ui| {
+            let next = finish_dialog(ui, Lang::Id, "Tulis proposal");
+            if next != FinishAction::None {
+                action.set(next);
+            }
+        });
+        harness.run();
+
+        let _ = harness.get_by_label("Selesaikan tugas?");
+        let _ = harness.get_by_label_contains("Tulis proposal");
+        harness.get_by_label("Batal").click();
+        harness.run();
+        assert_eq!(action.get(), FinishAction::Cancel);
+
+        let action = std::cell::Cell::new(FinishAction::None);
+        let mut harness = Harness::new_ui(|ui| {
+            let next = finish_dialog(ui, Lang::Id, "Tulis proposal");
+            if next != FinishAction::None {
+                action.set(next);
+            }
+        });
+        harness.run();
+        harness.get_by_label("Ya, selesaikan").click();
+        harness.run();
+        assert_eq!(action.get(), FinishAction::Confirm);
     }
 
     #[test]

@@ -19,6 +19,17 @@ pub fn background(dark: bool) -> Color32 {
     }
 }
 
+/// Base colour for the painted canvas. The arc style uses a cooler paper so
+/// the blue bend has something to sit on; the desk style keeps the warm paper.
+pub fn canvas(dark: bool, style: BackgroundStyle) -> Color32 {
+    match (style, dark) {
+        (BackgroundStyle::Arc, false) => Color32::from_rgb(0xf7, 0xf3, 0xea),
+        (BackgroundStyle::Arc, true) => Color32::from_rgb(0x12, 0x14, 0x1c),
+        (BackgroundStyle::Desk, false) => LIGHT_BG,
+        (BackgroundStyle::Desk, true) => DARK_BG,
+    }
+}
+
 pub fn ink(dark: bool) -> Color32 {
     if dark {
         DARK_INK
@@ -121,7 +132,7 @@ pub fn row_active(dark: bool) -> Color32 {
 /// Paint the chosen background artwork. The painter is already clipped to the
 /// panel, so large arcs and blooms can safely run off the edges.
 pub fn paint_background(painter: &Painter, rect: Rect, dark: bool, style: BackgroundStyle) {
-    painter.rect_filled(rect, 0.0, background(dark));
+    painter.rect_filled(rect, 0.0, canvas(dark, style));
     match style {
         BackgroundStyle::Desk => paint_desk(painter, rect, dark),
         BackgroundStyle::Arc => paint_arc(painter, rect, dark),
@@ -136,7 +147,7 @@ fn paint_desk(painter: &Painter, rect: Rect, dark: bool) {
                 rect.right() - rect.width() * 0.18,
                 rect.top() + rect.height() * 0.12,
             ),
-            Color32::from_rgba_unmultiplied(190, 118, 24, 16),
+            Color32::from_rgba_unmultiplied(214, 142, 42, 34),
         )
     } else {
         (
@@ -144,36 +155,38 @@ fn paint_desk(painter: &Painter, rect: Rect, dark: bool) {
                 rect.left() + rect.width() * 0.16,
                 rect.top() + rect.height() * 0.06,
             ),
-            Color32::from_rgba_unmultiplied(255, 198, 112, 11),
+            Color32::from_rgba_unmultiplied(255, 190, 98, 20),
         )
     };
     bloom(painter, center, rect.width() * 0.95, color);
 
     // A soft horizontal seam near the top, like the edge of a paper stack.
     let seam = if dark {
-        Color32::from_rgba_unmultiplied(255, 255, 255, 14)
+        Color32::from_rgba_unmultiplied(255, 255, 255, 34)
     } else {
-        Color32::from_rgba_unmultiplied(120, 96, 64, 10)
+        Color32::from_rgba_unmultiplied(120, 96, 64, 20)
     };
     painter.line_segment(
         [
             pos2(rect.left(), rect.top() + rect.height() * 0.16),
             pos2(rect.right(), rect.top() + rect.height() * 0.16),
         ],
-        Stroke::new(1.0, seam),
+        Stroke::new(1.2, seam),
     );
 }
 
 fn paint_arc(painter: &Painter, rect: Rect, dark: bool) {
-    let (arc_color, thin_color) = if dark {
+    let (arc_color, thin_color, inner_color) = if dark {
         (
-            Color32::from_rgba_unmultiplied(52, 98, 190, 104),
-            Color32::from_rgba_unmultiplied(124, 199, 255, 46),
+            Color32::from_rgba_unmultiplied(58, 108, 205, 138),
+            Color32::from_rgba_unmultiplied(132, 206, 255, 92),
+            Color32::from_rgba_unmultiplied(72, 130, 220, 52),
         )
     } else {
         (
-            Color32::from_rgba_unmultiplied(23, 65, 143, 26),
-            Color32::from_rgba_unmultiplied(46, 134, 216, 18),
+            Color32::from_rgba_unmultiplied(23, 65, 143, 42),
+            Color32::from_rgba_unmultiplied(46, 134, 216, 30),
+            Color32::from_rgba_unmultiplied(23, 65, 143, 14),
         )
     };
 
@@ -183,12 +196,13 @@ fn paint_arc(painter: &Painter, rect: Rect, dark: bool) {
     );
     let radius = rect.width() * 1.02;
     painter.circle_stroke(center, radius, Stroke::new(rect.width() * 0.11, arc_color));
-    painter.circle_stroke(center, radius * 0.78, Stroke::new(2.0, thin_color));
+    painter.circle_stroke(center, radius * 0.78, Stroke::new(2.4, thin_color));
+    painter.circle_stroke(center, radius * 0.60, Stroke::new(1.4, inner_color));
 
     let bloom_color = if dark {
-        Color32::from_rgba_unmultiplied(180, 110, 20, 42)
+        Color32::from_rgba_unmultiplied(196, 124, 30, 54)
     } else {
-        Color32::from_rgba_unmultiplied(255, 176, 64, 10)
+        Color32::from_rgba_unmultiplied(255, 176, 64, 18)
     };
     bloom(
         painter,
@@ -221,9 +235,9 @@ fn dot_grid(painter: &Painter, rect: Rect, dark: bool) {
     // The dark dots need a little more body than the mock's 4%: egui draws
     // them as hard-edged circles and the texture otherwise disappears.
     let (color, radius) = if dark {
-        (Color32::from_rgba_unmultiplied(243, 234, 217, 24), 1.2)
+        (Color32::from_rgba_unmultiplied(243, 234, 217, 38), 1.25)
     } else {
-        (Color32::from_rgba_unmultiplied(43, 38, 32, 10), 1.1)
+        (Color32::from_rgba_unmultiplied(43, 38, 32, 16), 1.1)
     };
     let step = 34.0;
     let mut y = rect.top() + 14.0;

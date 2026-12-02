@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::timer::{is_valid_minutes, minutes_to_secs, TimerState, DEFAULT_MINUTES};
+use crate::timer::{clamp_minutes, is_valid_minutes, minutes_to_secs, TimerState, DEFAULT_MINUTES};
 
 /// The board always has exactly eight slots.
 pub const SLOT_COUNT: usize = 8;
@@ -198,6 +198,80 @@ impl Board {
         true
     }
 
+    /// Move a slot to another position, shifting the slots in between. The
+    /// active timer follows its task, so dragging a row never loses focus.
+    pub fn move_to(&mut self, from: usize, to: usize) -> bool {
+        if from >= SLOT_COUNT || to >= SLOT_COUNT || from == to {
+            return false;
+        }
+
+        if from < to {
+            self.slots[from..=to].rotate_left(1);
+        } else {
+            self.slots[to..=from].rotate_right(1);
+        }
+
+        self.active_slot = self.active_slot.map(|active| {
+            if active == from {
+                to
+            } else if from < to && active > from && active <= to {
+                active - 1
+            } else if to < from && active >= to && active < from {
+                active + 1
+            } else {
+                active
+            }
+        });
+        true
+    }
+
+    /// Make a board loaded from disk safe to use. Titles are capped, durations
+    /// are snapped to an allowed value, only one timer may keep running, and
+    /// `active_slot` must point at that timer.
+    pub fn normalize(&mut self, now_unix_ms: i64) {
+        let saved_active = self.active_slot;
+
+        for slot in &mut self.slots {
+            slot.title = truncate_title(&slot.title);
+            slot.focus_minutes = clamp_minutes(slot.focus_minutes);
+            let total_secs = minutes_to_secs(slot.focus_minutes);
+
+            if slot.title.trim().is_empty() {
+                slot.timer = TimerState::idle(slot.focus_minutes);
+                continue;
+            }
+
+            slot.timer = match &slot.timer {
+                TimerState::Idle { remaining_secs } | TimerState::Paused { remaining_secs }
+                    if *remaining_secs == 0 || *remaining_secs > total_secs =>
+                {
+                    TimerState::idle(slot.focus_minutes)
+                }
+                TimerState::Running { total_secs: 0, .. } => TimerState::idle(slot.focus_minutes),
+                timer => timer.clone(),
+            };
+        }
+
+        let running: Vec<usize> = self
+            .slots
+            .iter()
+            .enumerate()
+            .filter_map(|(index, slot)| slot.timer.is_running().then_some(index))
+            .collect();
+        let active = saved_active
+            .filter(|index| running.contains(index))
+            .or_else(|| running.first().copied());
+
+        if let Some(active) = active {
+            for index in running {
+                if index != active {
+                    self.slots[index].timer.pause(now_unix_ms);
+                }
+            }
+        }
+        self.active_slot = active;
+    }
+
     /// Finish a task: record it, then clear the slot in place. An empty slot,
     /// or one whose title was erased, cannot be finished.
     pub fn complete(&mut self, index: usize, now_unix_ms: i64) -> Option<CompletedTask> {
@@ -348,6 +422,83 @@ mod tests {
         board.swap(1, 2);
         assert_eq!(Board::quadrant(2), Quadrant::Q2);
         assert_eq!(board.slots[2].title, "Tugas batas");
+    }
+
+    #[test]
+    fn move_to_shifts_the_slots_between_and_keeps_the_timer() {
+        let mut board = Board::default();
+        for index in 0..5 {
+            board.set_title(index, &format!("tugas {index}"));
+        }
+        board.start(0, T0);
+        assert!(board.move_to(0, 3));
+
+        assert_eq!(
+            board
+                .slots
+                .iter()
+                .map(|s| s.title.as_str())
+                .collect::<Vec<_>>()[..4],
+            ["tugas 1", "tugas 2", "tugas 3", "tugas 0"]
+        );
+        assert_eq!(board.active_slot, Some(3));
+        assert!(board.slots[3].timer.is_running());
+
+        assert!(board.move_to(4, 1));
+        assert_eq!(
+            board
+                .slots
+                .iter()
+                .map(|s| s.title.as_str())
+                .collect::<Vec<_>>()[..5],
+            ["tugas 1", "tugas 4", "tugas 2", "tugas 3", "tugas 0"]
+        );
+        assert_eq!(board.active_slot, Some(4));
+        assert!(board.slots[4].timer.is_running());
+        assert!(!board.move_to(2, 2));
+    }
+
+    #[test]
+    fn normalize_repairs_a_board_loaded_from_disk() {
+        let mut board = Board::default();
+        board.slots[0].title = "x".repeat(80);
+        board.slots[0].focus_minutes = 61;
+        board.slots[0].timer = TimerState::Idle { remaining_secs: 0 };
+        board.slots[1].title = "Dua".to_owned();
+        board.slots[1].timer = TimerState::Running {
+            ends_at_unix_ms: T0 + 60_000,
+            total_secs: 1800,
+        };
+        board.slots[2].title = "Tiga".to_owned();
+        board.slots[2].timer = TimerState::Running {
+            ends_at_unix_ms: T0 + 90_000,
+            total_secs: 1800,
+        };
+        board.active_slot = Some(2);
+
+        board.normalize(T0);
+
+        assert_eq!(board.slots[0].title.chars().count(), MAX_TITLE_CHARS);
+        assert_eq!(board.slots[0].focus_minutes, 60);
+        assert_eq!(board.slots[0].timer, TimerState::idle(60));
+        assert!(!board.slots[1].timer.is_running());
+        assert!(board.slots[2].timer.is_running());
+        assert_eq!(board.active_slot, Some(2));
+    }
+
+    #[test]
+    fn normalize_clears_blank_slots_and_orphan_active_timer() {
+        let mut board = Board::default();
+        board.slots[0].title = "   ".to_owned();
+        board.slots[0].timer = TimerState::Running {
+            ends_at_unix_ms: T0 + 60_000,
+            total_secs: 1800,
+        };
+        board.active_slot = Some(0);
+
+        board.normalize(T0);
+        assert_eq!(board.active_slot, None);
+        assert_eq!(board.slots[0].timer, TimerState::idle(DEFAULT_MINUTES));
     }
 
     #[test]

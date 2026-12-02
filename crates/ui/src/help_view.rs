@@ -267,6 +267,25 @@ fn credits_tab(ui: &mut egui::Ui, strings: &Strings, dark: bool, accent: Color32
     );
     muted(ui, strings.credit_license, dark);
 
+    ui.add_space(8.0);
+    muted(ui, strings.credit_contact, dark);
+    ui.hyperlink_to(
+        RichText::new(strings.credit_email).size(11.5),
+        format!("mailto:{}", strings.credit_email),
+    );
+    ui.hyperlink_to(
+        RichText::new(strings.credit_linkedin).size(11.5),
+        "https://www.linkedin.com/in/madinalani",
+    );
+    ui.add_space(2.0);
+    muted(
+        ui,
+        &strings
+            .update_version
+            .replace("{}", env!("CARGO_PKG_VERSION")),
+        dark,
+    );
+
     ui.add_space(6.0);
     egui::CollapsingHeader::new(
         RichText::new(strings.licenses)
@@ -324,6 +343,8 @@ mod tests {
 
         let _ = harness.get_by_label("Asal nama");
         let _ = harness.get_by_label("Muhammad Nashiruddin Al-Asqalani");
+        let _ = harness.get_by_label("madinalani@gmail.com");
+        let _ = harness.get_by_label("linkedin.com/in/madinalani");
     }
 
     #[test]

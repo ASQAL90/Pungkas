@@ -8,11 +8,12 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use pungkas_core::{DndRecovery, History, Settings};
+use pungkas_core::{Board, DndRecovery, History, Settings};
 
 const SETTINGS_FILE: &str = "settings.json";
 const RECOVERY_FILE: &str = "dnd-recovery.json";
 const HISTORY_FILE: &str = "history.json";
+const BOARD_FILE: &str = "board.json";
 
 /// Everything the app persists between runs.
 #[derive(Debug, Default)]
@@ -65,6 +66,16 @@ impl Store {
         write_json(&self.dir.join(HISTORY_FILE), history)
     }
 
+    /// Eight task slots, their timer state, and the active slot. A missing or
+    /// damaged file is an empty board, not a startup failure.
+    pub fn load_board(&self) -> Board {
+        read_json(&self.dir.join(BOARD_FILE)).unwrap_or_default()
+    }
+
+    pub fn save_board(&self, board: &Board) -> io::Result<()> {
+        write_json(&self.dir.join(BOARD_FILE), board)
+    }
+
     pub fn clear_recovery(&self) -> io::Result<()> {
         match fs::remove_file(self.dir.join(RECOVERY_FILE)) {
             Ok(()) => Ok(()),
@@ -108,6 +119,7 @@ mod tests {
         assert_eq!(store.load_settings(), Settings::default());
         assert!(store.load_recovery().is_none());
         assert!(store.load_history().is_empty());
+        assert_eq!(store.load_board(), Board::default());
     }
 
     #[test]
@@ -141,6 +153,22 @@ mod tests {
         store.save_history(&history).unwrap();
         assert_eq!(store.load_history(), history);
         assert!(store.load_history().latest().is_some());
+    }
+
+    #[test]
+    fn board_round_trip_keeps_titles_and_timer_state() {
+        let store = Store::at(temp_dir("board"));
+        let mut board = Board::default();
+        board.set_title(0, "Tulis proposal");
+        board.set_minutes(0, 45);
+        board.start(0, 1_700_000_000_000);
+
+        store.save_board(&board).unwrap();
+        let back = store.load_board();
+        assert_eq!(back, board);
+        assert_eq!(back.active_slot, Some(0));
+        assert!(back.slots[0].timer.is_running());
+        assert!(!store.dir().join("board.tmp").exists());
     }
 
     #[test]

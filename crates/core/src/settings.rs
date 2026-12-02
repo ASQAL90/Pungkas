@@ -55,6 +55,10 @@ pub struct Settings {
     pub close_to_tray: bool,
     /// Open Pungkas at sign-in through the per-user Run key. On by default.
     pub start_with_windows: bool,
+    /// Check GitHub at launch and every 24 hours while the app runs.
+    pub auto_check_updates: bool,
+    /// A release the user asked to skip. A newer version notifies again.
+    pub ignored_update: Option<String>,
 }
 
 impl Default for Settings {
@@ -70,6 +74,8 @@ impl Default for Settings {
             hotkey: "Ctrl+Alt+F".to_owned(),
             close_to_tray: true,
             start_with_windows: true,
+            auto_check_updates: true,
+            ignored_update: None,
         }
     }
 }
@@ -94,6 +100,8 @@ mod tests {
         assert_eq!(settings.dnd_mode, DndMode::Automatic);
         assert!(settings.close_to_tray);
         assert!(settings.start_with_windows);
+        assert!(settings.auto_check_updates);
+        assert!(settings.ignored_update.is_none());
     }
 
     #[test]
@@ -103,6 +111,21 @@ mod tests {
         assert_eq!(settings.language, Language::En);
         assert_eq!(settings.dnd_mode, DndMode::Automatic);
         assert!(settings.start_with_windows);
+        assert!(settings.auto_check_updates);
+        assert!(settings.ignored_update.is_none());
+    }
+
+    #[test]
+    fn ignored_update_is_saved_explicitly() {
+        let settings = Settings {
+            auto_check_updates: false,
+            ignored_update: Some("0.2.0".to_owned()),
+            ..Settings::default()
+        };
+        let json = serde_json::to_string(&settings).unwrap();
+        let back: Settings = serde_json::from_str(&json).unwrap();
+        assert!(!back.auto_check_updates);
+        assert_eq!(back.ignored_update.as_deref(), Some("0.2.0"));
     }
 
     #[test]

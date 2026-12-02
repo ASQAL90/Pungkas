@@ -32,8 +32,14 @@ hanya mengingatkan dan tidak menyentuh pengaturan Windows. Detail dan risiko ada
 di [`docs/WINDOWS_FOCUS.md`](docs/WINDOWS_FOCUS.md).
 
 Judul tugas wajib diisi. Slot kosong atau berisi spasi saja tidak bisa memulai
-timer dan tidak bisa ditandai selesai; tombolnya tampil redup sampai ada tugas
-yang jelas.
+timer dan tidak bisa menandai selesai; tombolnya tampil redup sampai ada tugas
+yang jelas. Menekan ✓ pada tugas yang belum selesai selalu meminta konfirmasi
+dulu. Kalau timer sedang jalan, timer dijeda selama dialog terbuka dan lanjut
+lagi bila dibatalkan.
+
+Tugas yang sudah diisi tetap ada setelah aplikasi ditutup. Papan disimpan di
+`%APPDATA%\Pungkas\board.json` setiap kali berubah, dan timer tetap menghitung
+dengan jam dinding, jadi sisa waktunya benar saat aplikasi dibuka lagi.
 
 Pungkas hanya membuka satu jendela. Menjalankan `pungkas.exe` lagi tidak membuat
 jendela baru; instance pertama dibawa ke depan. Batas delapan slot adalah
@@ -47,13 +53,20 @@ tidak perlu hak administrator. Mematikan opsi menghapus nilai itu. Ini
 satu-satunya registry yang ditulis Pungkas. Kalau Windows menolak perubahan,
 catatan singkat muncul di Pengaturan dan pilihan tidak berubah.
 
-Pembaruan diambil dari GitHub Releases. Saat mulai, Pungkas memeriksa rilis
-terbaru di latar belakang; kalau ada versi yang lebih baru, Pengaturan
-menampilkan versi itu dan tombol **Unduh dan pasang**. Unduhan diverifikasi
-dengan SHA-256 dari GitHub, lalu **Mulai ulang** memasangnya lewat helper kecil
-yang menunggu proses lama keluar. Tidak ada pemasangan diam-diam dan tidak ada
-data pengguna yang dikirim. Rilis harus publik agar pemeriksaan tanpa login
-bisa berjalan.
+Pembaruan diambil dari GitHub Releases. Pemeriksaan otomatis aktif secara
+default: sekali saat aplikasi dibuka, lalu setiap 24 jam selama aplikasi
+berjalan. Hasil otomatis hanya menandai ikon Pengaturan dengan titik kecil.
+Membuka Pengaturan atau menekan **Periksa pembaruan** menampilkan dialog rilis
+berisi ringkasan catatan rilis dan pilihan **Perbarui sekarang**, **Nanti**, atau
+**Abaikan versi ini**. Versi yang diabaikan hanya dilewati sampai versi yang
+lebih baru muncul lagi, dan pemeriksaan manual tetap menampilkannya.
+
+Bagian Pembaruan selalu menampilkan **Versi saat ini 0.1.0**; kalau ada rilis
+baru, tampil sebagai `0.1.0 » 0.2.0`. Unduhan diverifikasi dengan SHA-256 dari
+GitHub, disimpan terpisah per arsitektur, lalu **Mulai ulang** memasangnya lewat
+helper kecil yang menunggu proses lama keluar. Tidak ada pemasangan diam-diam
+dan tidak ada data pengguna yang dikirim. Rilis harus publik agar pemeriksaan
+tanpa login bisa berjalan.
 
 Windows menentukan "sedang bermain game" lewat daftar Xbox Game Bar dan deteksi
 fullscreen/Direct3D. Tidak ada API resmi untuk mengaku sebagai game, jadi
@@ -67,9 +80,17 @@ lama tetap jalan sampai perpindahan dikonfirmasi. Pindah timer dianggap
 distraksi, jadi itu harus jadi pilihan sadar.
 
 Tugas yang selesai dicatat di riwayat lokal, maksimal 5000 entri. Tombol jam di
-kanan atas membuka daftar itu, terbaru di atas. Selama 5 detik setelah pencatatan,
-toast di bawah menawarkan **Batalkan**: entri terbaru dihapus dan tugas kembali ke
-slotnya dengan durasi rencana.
+kanan atas membuka daftar itu, terbaru di atas. Daftar bisa disaring lewat
+kalender berdasarkan tanggal, ditampilkan 10 entri per halaman, dan filter
+kembali ke **Semua tanggal** setiap kali panel dibuka. **Salin** menyalin semua
+entri yang cocok dengan filter sebagai teks satu baris per tugas; **Ekspor CSV**
+menyimpannya lewat dialog **Simpan sebagai** bawaan Windows, juga untuk semua
+halaman yang cocok.
+
+Selama 5 detik setelah pencatatan, bilah lebar di bawah menawarkan **Batalkan**
+dengan bilah kemajuan tipis: entri terbaru dihapus dan tugas kembali ke slotnya
+dengan durasi rencana. Judul panjang dipotong dengan elipsis agar tombol
+**Batalkan** tidak pernah terdorong keluar.
 
 Jendela Pungkas tidak memakai title bar bawaan. Ikon monokrom, nama, dan titik
 seret ada di header, dan jendela bisa dipindah dari area itu. Ikon header dan
@@ -88,8 +109,10 @@ Prioritasnya sederhana:
 | Q3 | Tidak penting, mendesak | Didelegasikan |
 | Q4 | Tidak penting, tidak mendesak | Dibuang atau ditunda |
 
-Pindah baris dengan ▲ ▼. Kalau melewati batas kotak, prioritasnya ikut berubah.
-Itu memang disengaja.
+Pindah baris dengan ▲ ▼, atau seret titik di kiri baris. Hanya titik itu yang
+bisa memulai seret, jadi memilih teks atau menekan tombol tidak pernah
+memindahkan tugas. Baris lain bergeser, dan kalau melewati batas kotak,
+prioritasnya ikut berubah. Itu memang disengaja.
 
 Di kanan atas ada tombol riwayat (jam), pengaturan (tiga garis), tema
 (matahari/bulan), pratinjau latar, tombol bantuan untuk Bantuan, Filosofi, dan
@@ -97,7 +120,9 @@ Kredit, serta × untuk menyembunyikan jendela. Semuanya monokrom dan mengikuti
 warna tinta tema. Tab Kredit memuat asal kata pungkas:
 dari bahasa Jawa, KBBI mencatat `memungkasi` berarti mengakhiri dan
 `pungkasan` berarti yang terakhir. P-U-N-G-K-A-S sendiri adalah jembatan
-keledai untuk cara kerja, bukan arti harfiahnya.
+keledai untuk cara kerja, bukan arti harfiahnya. Tab itu juga memuat kontak
+`madinalani@gmail.com` dan LinkedIn sebagai tautan yang bisa diklik, serta versi
+aplikasi.
 
 ## Jalankan
 
@@ -188,7 +213,13 @@ and leaves Windows alone. See [`docs/WINDOWS_FOCUS.md`](docs/WINDOWS_FOCUS.md).
 
 A task needs a title. An empty slot, or one containing only spaces, cannot start
 a timer and cannot be marked finished; its buttons stay dimmed until the task is
-written.
+written. Pressing ✓ on a task that has not finished always asks for confirmation
+first. If its timer is running, the timer pauses while the dialog is open and
+resumes when the dialog is cancelled.
+
+Filled tasks survive closing the app. The board is written to
+`%APPDATA%\Pungkas\board.json` whenever it changes, and timers keep counting by
+wall clock, so the remaining time is correct when the app is reopened.
 
 Pungkas keeps a single window. Running `pungkas.exe` again does not open another
 window; the first instance comes forward. The limit of eight slots is
@@ -202,12 +233,20 @@ path; administrator rights are not required. Turning the option off removes that
 value. This is the only registry value Pungkas writes. If Windows rejects the
 change, a short note appears in Settings and the choice stays as it was.
 
-Updates come from GitHub Releases. At launch Pungkas checks the latest release
-in the background; when a newer version exists, Settings shows it with a
-**Download and install** button. The download is verified with the SHA-256
-digest from GitHub, and **Restart** installs it through a small helper that
-waits for the old process to exit. There is no silent install and no user data
-is sent. Releases must be public so the unauthenticated check can read them.
+Updates come from GitHub Releases. Automatic checks are on by default: once at
+launch and every 24 hours while the app runs. An automatic result only marks the
+Settings icon with a small dot. Opening Settings or pressing **Check for
+updates** shows a release dialog with the release summary and the choices
+**Update now**, **Later**, and **Ignore this version**. Ignoring skips only that
+version; a newer one notifies again, and a manual check still shows the ignored
+version so the choice can be changed.
+
+The Updates section always shows **Current version 0.1.0**; when a release is
+available it reads `0.1.0 » 0.2.0`. The download is verified with the SHA-256
+digest from GitHub, staged separately per architecture, and **Restart** installs
+it through a small helper that waits for the old process to exit. There is no
+silent install and no user data is sent. Releases must be public so the
+unauthenticated check can read them.
 
 Windows decides "when playing a game" from the Xbox Game Bar list plus
 fullscreen/Direct3D heuristics. There is no public API for an app to declare
@@ -221,9 +260,16 @@ keeps running until the switch is confirmed. Switching focus is treated as a
 distraction, so it must be a deliberate choice.
 
 Completed tasks are recorded in a local history capped at 5000 entries. The
-clock button at the top right opens that list, newest first. For five seconds
-after a task is recorded, a toast at the bottom offers **Undo**: the newest entry
-is removed and the task returns to its slot with its planned duration.
+clock button at the top right opens that list, newest first. A calendar filters
+it by date, ten entries fit on a page, and the filter resets to **All dates**
+each time the panel opens. **Copy** puts every entry matching the filter on the
+clipboard as one line per task; **Export CSV** saves them through the native
+Windows **Save As** dialog, across all matching pages.
+
+For five seconds after a task is recorded, a full-width bar at the bottom offers
+**Undo** with a thin progress bar: the newest entry is removed and the task
+returns to its slot with its planned duration. Long titles are ellipsized so the
+**Undo** button is never pushed out of the bar.
 
 Pungkas does not use the native title bar. A monochrome icon, the name, and drag
 dots live in the header, and the whole window moves from that area. The header
@@ -238,7 +284,8 @@ The top-right buttons open the history, settings, switch the theme, switch betwe
 backgrounds, open Help, Philosophy, and Credits, and hide the window. The Credits tab records the origin of the
 name: `pungkas` is Javanese, and KBBI lists `memungkasi` (to end) and
 `pungkasan` (the last). P-U-N-G-K-A-S is a working mnemonic, not the literal
-meaning.
+meaning. It also lists `madinalani@gmail.com` and LinkedIn as clickable links,
+plus the application version.
 
 On Windows, `.\scripts\build-windows.ps1` builds both architectures:
 `target\x86_64-pc-windows-msvc\release\pungkas.exe` and
