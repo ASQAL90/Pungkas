@@ -7,9 +7,10 @@ use std::collections::BTreeSet;
 
 use chrono::{Datelike, Local, NaiveDate};
 use egui::{
-    pos2, Align, Align2, Color32, CornerRadius, Id, Layout, Margin, RichText, Stroke, Vec2,
+    pos2, Align, Align2, Color32, CornerRadius, Id, Layout, Margin, PopupCloseBehavior, RichText,
+    Sense, Stroke, Vec2,
 };
-use pungkas_core::{local_stamp, to_csv, to_text, History, HistoryEntry};
+use pungkas_core::{local_stamp, to_csv, to_text, History, HistoryEntry, TextLabels};
 
 use crate::i18n::{Lang, Strings};
 use crate::theme;
@@ -208,9 +209,23 @@ fn filter_row(
         let response = ui.add(button);
         response.clone().on_hover_text(strings.history_date_filter);
 
-        egui::Popup::menu(&response)
-            .width(226.0)
-            .show(|ui| calendar(ui, strings, dark, accent, state, days));
+        // A toggle popup rather than a menu: menu popups close on any click,
+        // which made the month arrows dismiss the calendar. This one only
+        // closes on an outside click or after a date is picked.
+        let frame = egui::Frame::new()
+            .fill(theme::background(dark))
+            .stroke(Stroke::new(1.0, theme::edge(dark)))
+            .corner_radius(CornerRadius::same(7))
+            .inner_margin(Margin::same(8));
+        egui::Popup::from_toggle_button_response(&response)
+            .close_behavior(PopupCloseBehavior::CloseOnClickOutside)
+            .width(252.0)
+            .gap(4.0)
+            .frame(frame)
+            .show(|ui| {
+                ui.set_width(236.0);
+                calendar(ui, strings, dark, accent, state, days);
+            });
 
         if state.day.is_some()
             && ui
@@ -218,9 +233,9 @@ fn filter_row(
                     egui::Button::new(
                         RichText::new(strings.history_all_dates)
                             .size(11.5)
-                            .color(theme::muted(dark)),
+                            .color(theme::ink(dark)),
                     )
-                    .frame(false),
+                    .min_size(Vec2::new(0.0, 24.0)),
                 )
                 .clicked()
         {
@@ -248,7 +263,15 @@ fn action_row(
             .clicked()
         {
             *action = HistoryAction::Copy {
-                text: to_text(filtered),
+                text: to_text(
+                    filtered,
+                    TextLabels {
+                        planned: strings.history_planned,
+                        focused: strings.history_focused,
+                        minutes: strings.minutes,
+                        untitled: strings.untitled_task,
+                    },
+                ),
                 count: filtered.len(),
             };
         }
@@ -331,56 +354,65 @@ fn calendar(
         .as_deref()
         .and_then(|day| NaiveDate::parse_from_str(day, "%Y-%m-%d").ok());
     let mut month = month_start(state, selected, today);
+    let nav = Vec2::new(26.0, 24.0);
 
     ui.horizontal(|ui| {
-        if ui
-            .add(egui::Button::new(RichText::new("<").size(13.0)).frame(false))
-            .clicked()
-        {
+        ui.spacing_mut().item_spacing.x = 4.0;
+        if calendar_nav(ui, dark, "<", strings.history_prev_month, nav).clicked() {
             month = shift_month(month, -1);
             state.month = month.format("%Y-%m").to_string();
         }
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            if ui
-                .add(egui::Button::new(RichText::new(">").size(13.0)).frame(false))
-                .clicked()
-            {
-                month = shift_month(month, 1);
-                state.month = month.format("%Y-%m").to_string();
-            }
-        });
-        ui.label(
-            RichText::new(format!(
-                "{} {}",
-                strings.months[month.month0() as usize],
-                month.year()
-            ))
-            .size(12.0)
-            .strong()
-            .color(theme::ink(dark)),
+        // Reserve the middle column before the right arrow so the month and
+        // year stay centred instead of being pushed by a right-to-left layout.
+        let label_width = (ui.available_width() - nav.x - 4.0).max(80.0);
+        ui.allocate_ui_with_layout(
+            Vec2::new(label_width, nav.y),
+            Layout::centered_and_justified(egui::Direction::TopDown),
+            |ui| {
+                ui.label(
+                    RichText::new(format!(
+                        "{} {}",
+                        strings.months[month.month0() as usize],
+                        month.year()
+                    ))
+                    .size(12.5)
+                    .strong()
+                    .color(theme::ink(dark)),
+                );
+            },
         );
+        if calendar_nav(ui, dark, ">", strings.history_next_month, nav).clicked() {
+            month = shift_month(month, 1);
+            state.month = month.format("%Y-%m").to_string();
+        }
     });
 
-    ui.add_space(2.0);
-    egui::Grid::new(("pungkas-calendar", state.month.as_str()))
+    ui.add_space(4.0);
+    egui::Grid::new(("pungkas-calendar", month.format("%Y-%m").to_string()))
         .num_columns(7)
-        .spacing(Vec2::new(1.0, 1.0))
+        .spacing(Vec2::new(2.0, 2.0))
         .show(ui, |ui| {
-            for weekday in strings.weekdays {
-                ui.allocate_ui_with_layout(
-                    Vec2::new(28.0, 14.0),
-                    Layout::centered_and_justified(egui::Direction::TopDown),
-                    |ui| {
-                        ui.label(RichText::new(weekday).size(9.5).color(theme::muted(dark)));
-                    },
+            for (index, weekday) in strings.weekdays.iter().enumerate() {
+                let weekend = index >= 5;
+                let (rect, response) =
+                    ui.allocate_exact_size(Vec2::new(32.0, 16.0), Sense::hover());
+                ui.painter().text(
+                    rect.center(),
+                    Align2::CENTER_CENTER,
+                    *weekday,
+                    egui::FontId::proportional(9.5),
+                    if weekend { accent } else { theme::muted(dark) },
                 );
+                response
+                    .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, *weekday));
             }
             ui.end_row();
 
             let offset = month.weekday().num_days_from_monday() as usize;
             for _ in 0..offset {
-                ui.label("");
+                ui.allocate_exact_size(Vec2::new(32.0, 28.0), Sense::hover());
             }
+
             let mut column = offset;
             for day in 1..=days_in_month(month) {
                 let date = NaiveDate::from_ymd_opt(month.year(), month.month(), day)
@@ -389,6 +421,42 @@ fn calendar(
                 let has_entries = days.contains(&key);
                 let is_selected = state.day.as_deref() == Some(key.as_str());
                 let is_today = date == today;
+                let weekend = column % 7 >= 5;
+
+                let (rect, response) =
+                    ui.allocate_exact_size(Vec2::new(32.0, 28.0), Sense::click());
+                let hovered = response.hovered();
+                let fill = if is_selected {
+                    Some(accent)
+                } else if hovered {
+                    Some(Color32::from_rgba_unmultiplied(
+                        accent.r(),
+                        accent.g(),
+                        accent.b(),
+                        if dark { 40 } else { 30 },
+                    ))
+                } else if weekend {
+                    Some(Color32::from_rgba_unmultiplied(
+                        accent.r(),
+                        accent.g(),
+                        accent.b(),
+                        if dark { 20 } else { 14 },
+                    ))
+                } else {
+                    None
+                };
+                if let Some(fill) = fill {
+                    ui.painter().rect_filled(rect, CornerRadius::same(4), fill);
+                }
+                if is_today && !is_selected {
+                    ui.painter().rect_stroke(
+                        rect.shrink(1.0),
+                        CornerRadius::same(4),
+                        Stroke::new(1.2, accent),
+                        egui::StrokeKind::Inside,
+                    );
+                }
+
                 let color = if is_selected {
                     theme::background(dark)
                 } else if has_entries {
@@ -396,31 +464,85 @@ fn calendar(
                 } else {
                     theme::muted(dark)
                 };
-                let mut text = RichText::new(day.to_string()).size(11.0).color(color);
-                if is_today {
-                    text = text.strong();
+                let text_y = if has_entries {
+                    rect.center().y - 2.5
+                } else {
+                    rect.center().y
+                };
+                ui.painter().text(
+                    pos2(rect.center().x, text_y),
+                    Align2::CENTER_CENTER,
+                    day.to_string(),
+                    egui::FontId::proportional(if is_today || is_selected { 11.5 } else { 11.0 }),
+                    color,
+                );
+                if has_entries {
+                    ui.painter().circle_filled(
+                        pos2(rect.center().x, rect.bottom() - 5.0),
+                        1.6,
+                        if is_selected {
+                            theme::background(dark)
+                        } else {
+                            accent
+                        },
+                    );
                 }
-                let button = egui::Button::new(text)
-                    .frame(is_selected)
-                    .fill(if is_selected {
-                        accent
-                    } else {
-                        Color32::TRANSPARENT
-                    })
-                    .min_size(Vec2::new(28.0, 22.0));
-                if ui.add(button).clicked() {
+
+                let mut full_date = format!(
+                    "{} {} {}",
+                    day,
+                    strings.months[month.month0() as usize],
+                    month.year()
+                );
+                if has_entries {
+                    full_date.push_str(" · ");
+                    full_date.push_str(strings.history_marker_hint);
+                }
+                response.widget_info(|| {
+                    egui::WidgetInfo::selected(egui::Role::Button, true, is_selected, &full_date)
+                });
+                crate::cursor::pointing(&response);
+                if response.clicked() {
                     state.day = Some(key);
                     state.page = 0;
                     state.month = month.format("%Y-%m").to_string();
                     state.message = None;
                     ui.close();
                 }
+
                 column += 1;
                 if column.is_multiple_of(7) {
                     ui.end_row();
                 }
             }
         });
+
+    ui.add_space(5.0);
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 5.0;
+        let (dot, _) = ui.allocate_exact_size(Vec2::new(8.0, 8.0), Sense::hover());
+        ui.painter().circle_filled(dot.center(), 2.0, accent);
+        ui.label(
+            RichText::new(strings.history_marker_hint)
+                .size(10.0)
+                .color(theme::muted(dark)),
+        );
+    });
+}
+
+fn calendar_nav(
+    ui: &mut egui::Ui,
+    dark: bool,
+    label: &str,
+    hint: &str,
+    size: Vec2,
+) -> egui::Response {
+    let response = ui.add_sized(
+        size,
+        egui::Button::new(RichText::new(label).size(13.0).color(theme::ink(dark))),
+    );
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, hint));
+    response.on_hover_text(hint)
 }
 
 fn month_start(state: &HistoryState, selected: Option<NaiveDate>, today: NaiveDate) -> NaiveDate {
@@ -501,6 +623,9 @@ fn meta(entry: &HistoryEntry, strings: &Strings) -> String {
 /// `seconds` is the whole seconds left in the five-second window and
 /// `progress` is the remaining fraction, drawn as the bottom progress bar.
 pub fn undo_toast(ui: &mut egui::Ui, lang: Lang, title: &str, seconds: u32, progress: f32) -> bool {
+    const UNDO_WINDOW_MS: f32 = 5_000.0;
+    const ENTRANCE_MS: f32 = 160.0;
+
     let strings = lang.strings();
     let dark = ui.visuals().dark_mode;
     let mut undone = false;
@@ -508,8 +633,16 @@ pub fn undo_toast(ui: &mut egui::Ui, lang: Lang, title: &str, seconds: u32, prog
     let fill = theme::ink(dark);
     let fg = theme::background(dark);
 
+    // Slide up from just below the edge when the toast first appears. The
+    // progress fraction is continuous, so the bar itself moves at the frame
+    // rate instead of jumping once a second.
+    let age = (1.0 - progress.clamp(0.0, 1.0)) * UNDO_WINDOW_MS;
+    let t = (age / ENTRANCE_MS).clamp(0.0, 1.0);
+    let ease = 1.0 - (1.0 - t).powi(3);
+    let rise = (1.0 - ease) * 12.0;
+
     egui::Area::new(Id::unique("pungkas-undo"))
-        .anchor(Align2::CENTER_BOTTOM, Vec2::new(0.0, -8.0))
+        .anchor(Align2::CENTER_BOTTOM, Vec2::new(0.0, -8.0 + rise))
         // Above the board, below the modal overlays.
         .order(egui::Order::Middle)
         .show(ui.ctx(), |ui| {
@@ -663,9 +796,67 @@ mod tests {
                 assert_eq!(count, 2);
                 assert!(text.contains("Tulis proposal"));
                 assert!(text.contains("Balas email"));
+                assert!(text.contains("30 mnt rencana"));
+                assert!(text.contains("30 mnt fokus"));
             }
             other => panic!("unexpected action: {other:?}"),
         }
+    }
+
+    #[test]
+    fn calendar_marks_days_with_history_and_keeps_navigation_open() {
+        let mut history = History::default();
+        history.push(entry("Tulis proposal", 30));
+        let day = history.latest().unwrap().local_day();
+        let date = NaiveDate::parse_from_str(&day, "%Y-%m-%d").unwrap();
+        let strings = Lang::Id.strings();
+        let marked = format!(
+            "{} {} {} · {}",
+            date.day(),
+            strings.months[date.month0() as usize],
+            date.year(),
+            strings.history_marker_hint,
+        );
+
+        let mut state = HistoryState {
+            month: day[..7].to_string(),
+            ..HistoryState::default()
+        };
+        let mut harness = Harness::new_ui(|ui| {
+            let _ = show(ui, Lang::Id, &history, &mut state);
+        });
+        harness.run();
+
+        harness.get_by_label("Kalender: Semua tanggal").click();
+        harness.run();
+
+        let _ = harness.get_by_label(&marked);
+        let _ = harness.get_by_label("Sab");
+        let _ = harness.get_by_label("Min");
+        let _ = harness.get_by_label("Ada riwayat");
+
+        let month = format!("{} {}", strings.months[date.month0() as usize], date.year());
+        let _ = harness.get_by_label(&month);
+
+        harness.get_by_label("Bulan berikutnya").click();
+        harness.run();
+
+        let next = shift_month(
+            NaiveDate::from_ymd_opt(date.year(), date.month(), 1).unwrap(),
+            1,
+        );
+        let next_label = format!("{} {}", strings.months[next.month0() as usize], next.year());
+        let _ = harness.get_by_label(&next_label);
+
+        // Going back and picking the marked day must apply the filter and
+        // dismiss the popup.
+        harness.get_by_label("Bulan sebelumnya").click();
+        harness.run();
+        harness.get_by_label(&marked).click();
+        harness.run();
+        let _ = harness.get_by_label("Riwayat");
+        drop(harness);
+        assert_eq!(state.day.as_deref(), Some(day.as_str()));
     }
 
     #[test]

@@ -537,6 +537,25 @@ mod tests {
     }
 
     #[test]
+    fn undo_progress_moves_smoothly_and_stops_at_the_end() {
+        let mut session = Session::default();
+        session.board.set_title(0, "Tulis proposal");
+        let done = session.board.complete(0, T0).unwrap();
+        session.record_completion(0, done, T0);
+
+        let mut previous = session.undo_progress(T0).unwrap();
+        assert!((previous - 1.0).abs() < f32::EPSILON);
+        for step in 1..=49 {
+            let now = T0 + step * 100;
+            let next = session.undo_progress(now).unwrap();
+            assert!(next < previous, "progress must keep shrinking");
+            assert!(next >= 0.0);
+            previous = next;
+        }
+        assert_eq!(session.undo_progress(T0 + UNDO_WINDOW_MS), None);
+    }
+
+    #[test]
     fn review_completion_also_arms_the_undo() {
         let mut session = finished_session();
         let now = T0 + THIRTY_MIN;

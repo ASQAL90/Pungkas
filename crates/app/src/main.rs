@@ -144,8 +144,13 @@ mod windows_app {
             // a task row should move the window or the row, not paint a cursor.
             // Text edits keep their own selection behaviour. This is global so
             // modal overlays and the tray menu follow the same rule.
-            cc.egui_ctx
-                .all_styles_mut(|style| style.interaction.selectable_labels = false);
+            cc.egui_ctx.all_styles_mut(|style| {
+                style.interaction.selectable_labels = false;
+                // Standard buttons in the overlays get an outline in both
+                // themes, so an action never looks like plain text.
+                let dark = style.visuals.dark_mode;
+                pungkas_ui::theme::style_widgets(style, dark);
+            });
 
             let store = Store::default_location();
             let settings = store.load_settings();
@@ -898,7 +903,11 @@ mod windows_app {
             // Starting a focus timer is a clear signal to stop the break.
             self.session.cancel_break_when_working();
 
-            if self.session.needs_repaint() {
+            if self.session.undo_progress(now).is_some() {
+                // The undo bar shrinks over five seconds; a one-second repaint
+                // made it jump in five visible steps. Drive it at frame rate.
+                ui.ctx().request_repaint_after(Duration::from_millis(16));
+            } else if self.session.needs_repaint() {
                 ui.ctx().request_repaint_after(Duration::from_secs(1));
             }
         }

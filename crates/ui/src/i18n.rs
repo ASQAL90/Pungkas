@@ -153,6 +153,10 @@ pub struct Strings {
     pub history_next: &'static str,
     pub history_calendar: &'static str,
     pub history_export_hint: &'static str,
+    /// Legend under the calendar for days with completed sessions.
+    pub history_marker_hint: &'static str,
+    pub history_prev_month: &'static str,
+    pub history_next_month: &'static str,
     /// Monday-first short weekday labels for the calendar.
     pub weekdays: [&'static str; 7],
     pub months: [&'static str; 12],
@@ -303,6 +307,9 @@ pub static ID: Strings = Strings {
     history_next: "Halaman berikutnya",
     history_calendar: "Kalender",
     history_export_hint: "Mengikuti filter tanggal.",
+    history_marker_hint: "Ada riwayat",
+    history_prev_month: "Bulan sebelumnya",
+    history_next_month: "Bulan berikutnya",
     weekdays: ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"],
     months: [
         "Januari",
@@ -501,6 +508,9 @@ pub static EN: Strings = Strings {
     history_next: "Next page",
     history_calendar: "Calendar",
     history_export_hint: "Follows the date filter.",
+    history_marker_hint: "Has history",
+    history_prev_month: "Previous month",
+    history_next_month: "Next month",
     weekdays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
     months: [
         "January",
@@ -645,6 +655,9 @@ mod tests {
             assert_eq!(strings.history_page.matches("{}").count(), 2);
             assert_eq!(strings.history_copied.matches("{}").count(), 1);
             assert!(!strings.history_export_hint.is_empty());
+            assert!(!strings.history_marker_hint.is_empty());
+            assert!(!strings.history_prev_month.is_empty());
+            assert!(!strings.history_next_month.is_empty());
             assert_eq!(strings.weekdays.len(), 7);
             assert_eq!(strings.months.len(), 12);
             assert!(!strings.credit_contact.is_empty());

@@ -82,15 +82,18 @@ distraksi, jadi itu harus jadi pilihan sadar.
 Tugas yang selesai dicatat di riwayat lokal, maksimal 5000 entri. Tombol jam di
 kanan atas membuka daftar itu, terbaru di atas. Daftar bisa disaring lewat
 kalender berdasarkan tanggal, ditampilkan 10 entri per halaman, dan filter
-kembali ke **Semua tanggal** setiap kali panel dibuka. **Salin** menyalin semua
-entri yang cocok dengan filter sebagai teks satu baris per tugas; **Ekspor CSV**
-menyimpannya lewat dialog **Simpan sebagai** bawaan Windows, juga untuk semua
-halaman yang cocok.
+kembali ke **Semua tanggal** setiap kali panel dibuka. Kalender menandai hari
+yang punya riwayat dengan titik, menyorot Sabtu dan Minggu, dan menandai hari
+ini dengan garis aksen. **Salin** menyalin semua entri yang cocok dengan filter
+sebagai teks satu baris per tugas, lengkap dengan menit rencana dan menit fokus;
+**Ekspor CSV** menyimpannya lewat dialog **Simpan sebagai** bawaan Windows, juga
+untuk semua halaman yang cocok.
 
 Selama 5 detik setelah pencatatan, bilah lebar di bawah menawarkan **Batalkan**
-dengan bilah kemajuan tipis: entri terbaru dihapus dan tugas kembali ke slotnya
-dengan durasi rencana. Judul panjang dipotong dengan elipsis agar tombol
-**Batalkan** tidak pernah terdorong keluar.
+dengan bilah kemajuan tipis yang bergerak mulus mengikuti waktu: entri terbaru
+dihapus dan tugas kembali ke slotnya dengan durasi rencana. Judul panjang
+dipotong dengan elipsis agar tombol **Batalkan** tidak pernah terdorong keluar,
+dan bilahnya naik halus saat pertama muncul.
 
 Jendela Pungkas tidak memakai title bar bawaan. Ikon monokrom, nama, dan titik
 seret ada di header, dan jendela bisa dipindah dari area itu. Ikon header dan
@@ -111,13 +114,18 @@ Prioritasnya sederhana:
 
 Pindah baris dengan ▲ ▼, atau seret titik di kiri baris. Hanya titik itu yang
 bisa memulai seret, jadi memilih teks atau menekan tombol tidak pernah
-memindahkan tugas. Baris lain bergeser, dan kalau melewati batas kotak,
-prioritasnya ikut berubah. Itu memang disengaja.
+memindahkan tugas. Saat diseret, salinan baris ikut menempel di bawah kursor
+sebagai bayangan, baris asal meredup, dan garis aksen menunjukkan tempat
+tujuan. Baris lain bergeser, dan kalau melewati batas kotak, prioritasnya ikut
+berubah. Itu memang disengaja.
 
 Di kanan atas ada tombol riwayat (jam), pengaturan (tiga garis), tema
 (matahari/bulan), pratinjau latar, tombol bantuan untuk Bantuan, Filosofi, dan
 Kredit, serta × untuk menyembunyikan jendela. Semuanya monokrom dan mengikuti
-warna tinta tema. Tab Kredit memuat asal kata pungkas:
+warna tinta tema. Di panel riwayat, bantuan, pengaturan, dan dialog, tombol
+memakai outline yang jelas dan berubah saat hover, jadi aksi tidak tampak
+seperti teks biasa; aksi utama tetap terisi tinta. Tab Kredit memuat asal kata
+pungkas:
 dari bahasa Jawa, KBBI mencatat `memungkasi` berarti mengakhiri dan
 `pungkasan` berarti yang terakhir. P-U-N-G-K-A-S sendiri adalah jembatan
 keledai untuk cara kerja, bukan arti harfiahnya. Tab itu juga memuat kontak
@@ -184,8 +192,9 @@ permintaan jaringan adalah pemeriksaan pembaruan ke GitHub. Lihat
 Buka `docs/mock/index.html` di browser. Mock ini meniru jendela 420×640:
 papan, timer, popup selesai dua langkah, istirahat 10/20/30 menit, riwayat,
 undo 5 detik, dan overlay Bantuan / Filosofi / Kredit dalam dua bahasa. Dua
-latar (Meja Kertas dan Lengkung Fokus) punya versi terang dan gelap, dengan
-satu tombol tema dan satu tombol latar. Aplikasi mengikuti ukuran, warna, dan
+latar (Meja Kertas dan Lengkung Fokus) punya versi terang dan gelap; lengkung
+mengikuti geometri mock dan tekstur gelapnya dibuat lebih tegas, dengan satu
+tombol tema dan satu tombol latar. Aplikasi mengikuti ukuran, warna, dan
 susunan mock ini; rotasi kotak ±0.25° tidak ditiru agar teks tetap tajam. Mock
 bukan aplikasi sebenarnya.
 

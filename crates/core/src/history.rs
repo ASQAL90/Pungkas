@@ -74,21 +74,40 @@ pub fn local_day(unix_ms: i64) -> String {
         .unwrap_or_default()
 }
 
+/// Labels the UI supplies for the plain-text copy body.
+#[derive(Debug, Clone, Copy)]
+pub struct TextLabels<'a> {
+    pub planned: &'a str,
+    pub focused: &'a str,
+    pub minutes: &'a str,
+    pub untitled: &'a str,
+}
+
 /// Plain-text copy body for the selected entries, one line per task.
 ///
 /// The clipboard keeps the same order as the panel and stays free of tabs or
-/// markup, so it pastes cleanly into a note or a message.
-pub fn to_text(entries: &[&HistoryEntry]) -> String {
+/// markup, so it pastes cleanly into a note or a message. Each line carries the
+/// planned and focused minutes, matching the CSV columns.
+pub fn to_text(entries: &[&HistoryEntry], labels: TextLabels<'_>) -> String {
     let mut text = String::new();
     for entry in entries {
         let title = if entry.title.trim().is_empty() {
-            "(tanpa judul)"
+            labels.untitled
         } else {
             entry.title.trim()
         };
         text.push_str(&local_stamp(entry.completed_at_unix_ms));
         text.push_str(" — ");
         text.push_str(title);
+        text.push_str(&format!(
+            " · {} {} {} · {} {} {}",
+            entry.planned_minutes,
+            labels.minutes,
+            labels.planned,
+            entry.focused_minutes,
+            labels.minutes,
+            labels.focused,
+        ));
         text.push('\n');
     }
     text
@@ -203,12 +222,22 @@ mod tests {
         history.push(entry("Balas email"));
 
         let rows = history.matching_newest_first(None);
-        let text = to_text(&rows);
+        let text = to_text(
+            &rows,
+            TextLabels {
+                planned: "rencana",
+                focused: "fokus",
+                minutes: "mnt",
+                untitled: "(tanpa judul)",
+            },
+        );
         let lines: Vec<_> = text.lines().collect();
         assert_eq!(lines.len(), 2);
         assert!(lines[0].contains("Balas email"));
         assert!(lines[1].contains("Tulis proposal"));
         assert!(lines[1].contains(" — "));
+        assert!(lines[1].contains("30 mnt rencana"));
+        assert!(lines[1].contains("30 mnt fokus"));
     }
 
     #[test]
