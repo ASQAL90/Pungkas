@@ -935,6 +935,36 @@ fn slot_row(
             );
         });
 
+    // Hold a copy of the row under the pointer, so the drag reads as moving
+    // the task rather than drawing a laser line somewhere on the board.
+    if dragging_this {
+        if let (Some(origin), Some(pointer)) = (
+            ui.input(|input| input.pointer.press_origin()),
+            ui.ctx().pointer_latest_pos(),
+        ) {
+            let offset = origin - frame.response.rect.min;
+            let title = if board.slots[index].title.trim().is_empty() {
+                strings.untitled_task
+            } else {
+                board.slots[index].title.as_str()
+            };
+            let time = if finished {
+                strings.finished.to_owned()
+            } else {
+                format_time(remaining)
+            };
+            paint_drag_ghost(
+                ui.ctx(),
+                pointer - offset,
+                frame.response.rect.size(),
+                title,
+                &time,
+                quadrant,
+                dark,
+            );
+        }
+    }
+
     if let Some(source) = frame.response.dnd_hover_payload::<DragRow>() {
         let source = source.0;
         if source != index {
@@ -951,14 +981,16 @@ fn slot_row(
                 ],
                 Stroke::new(2.5, accent),
             );
-            if ui.input(|input| input.pointer.any_released()) {
-                board.move_to(source, index);
-            }
+        }
+    }
+    if let Some(source) = frame.response.dnd_release_payload::<DragRow>() {
+        if source.0 != index {
+            board.move_to(source.0, index);
         }
     }
 
     let fill = if dragging_this {
-        theme::row_hover(dark)
+        theme::row_dragging(dark)
     } else if running {
         theme::row_active(dark)
     } else if frame.response.hovered() {
@@ -970,6 +1002,87 @@ fn slot_row(
         background,
         egui::Shape::rect_filled(frame.response.rect, CornerRadius::same(4), fill),
     );
+    if dragging_this {
+        ui.painter().rect_stroke(
+            frame.response.rect,
+            CornerRadius::same(4),
+            Stroke::new(1.0, accent),
+            egui::StrokeKind::Inside,
+        );
+    }
+}
+
+/// A floating copy of the dragged row. It is painted on the tooltip layer, so
+/// the board's scroll clip and the rows below it cannot cover it.
+fn paint_drag_ghost(
+    ctx: &egui::Context,
+    pos: egui::Pos2,
+    size: Vec2,
+    title: &str,
+    time: &str,
+    quadrant: Quadrant,
+    dark: bool,
+) {
+    let accent = theme::quadrant_accent(quadrant, dark);
+    let width = (size.x - 6.0).max(60.0);
+    let height = (size.y - 2.0).max(34.0);
+    let shadow = egui::epaint::Shadow {
+        offset: [0, 4],
+        blur: 14,
+        spread: 0,
+        color: Color32::from_black_alpha(if dark { 130 } else { 60 }),
+    };
+
+    egui::Area::new(egui::Id::unique("pungkas-drag-ghost"))
+        .order(egui::Order::Tooltip)
+        .fixed_pos(pos)
+        .interactable(false)
+        .show(ctx, |ui| {
+            egui::Frame::new()
+                .fill(theme::drag_ghost(quadrant, dark))
+                .stroke(Stroke::new(1.5, accent))
+                .corner_radius(CornerRadius::same(4))
+                .inner_margin(Margin::symmetric(3, 1))
+                .shadow(shadow)
+                .show(ui, |ui| {
+                    ui.set_width(width);
+                    ui.allocate_ui_with_layout(
+                        Vec2::new(width, height),
+                        Layout::left_to_right(Align::Center),
+                        |ui| {
+                            ui.spacing_mut().item_spacing.x = 6.0;
+                            let (stripe, _) = ui.allocate_exact_size(
+                                Vec2::new(3.0, height - 8.0),
+                                egui::Sense::hover(),
+                            );
+                            ui.painter()
+                                .rect_filled(stripe, CornerRadius::same(2), accent);
+
+                            let time_width = 48.0;
+                            let title_width = (ui.available_width() - time_width - 6.0).max(20.0);
+                            ui.add_sized(
+                                Vec2::new(title_width, 20.0),
+                                egui::Label::new(
+                                    RichText::new(title)
+                                        .size(13.0)
+                                        .strong()
+                                        .color(theme::ink(dark)),
+                                )
+                                .truncate(),
+                            );
+                            ui.add_sized(
+                                Vec2::new(time_width, 20.0),
+                                egui::Label::new(
+                                    RichText::new(time)
+                                        .font(FontId::monospace(11.5))
+                                        .strong()
+                                        .color(theme::ink(dark)),
+                                ),
+                            );
+                        },
+                    );
+                });
+        });
 }
 
 /// Filled play triangle, or pause bars while the timer runs.

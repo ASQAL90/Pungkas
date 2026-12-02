@@ -206,6 +206,26 @@ Permintaan pengguna menambah alur setelah timer habis. PRD belum mengaturnya.
   lewat `GetSaveFileNameW`.
 - **Undo** tampil sebagai bilah penuh di bawah dengan latar kontras tinggi,
   bilah kemajuan 3 px, judul berelipsis, dan tombol **Batalkan** selebar tetap.
+  Selama undo aktif aplikasi meminta repaint tiap 16 ms, jadi bilah bergerak
+  mulus alih-alih melompat sekali per detik; bilah juga naik halus 160 ms saat
+  pertama muncul.
+- **Salin membawa rencana dan fokus.** Satu baris per tugas berisi stempel
+  waktu, judul, menit rencana, dan menit fokus, memakai label bahasa yang
+  sedang aktif. CSV sudah punya kolom yang sama, jadi keduanya konsisten.
+- **Kalender riwayat** memakai popup toggle dengan `CloseOnClickOutside`, bukan
+  menu `CloseOnClick`, supaya panah bulan tidak menutup kalender. Header bulan
+  dan tahun dipusatkan, hari bertitik menandai tanggal yang punya riwayat,
+  Sabtu/Minggu memakai aksen, dan hari ini diberi outline. Tanggal terpilih
+  mengisi sel dengan aksen. Panel tetap 10 entri per halaman.
+- **Baris yang diseret punya bayangan.** Salinan baris digambar di layer
+  tooltip dan mengikuti offset pegangan, baris asal meredup, dan garis drop
+  tetap menjadi penanda tujuan. Ini membuat seret terasa memindahkan tugas,
+  bukan menggambar garis di papan.
+- **Tombol standar punya outline.** `theme::style_widgets` diterapkan ke style
+  terang dan gelap: idle transparan dengan outline, hover memakai veil lembut
+  dan outline lebih kuat, active lebih pekat. Aksi utama tetap terisi tinta.
+  Tombol `frame(false)` di dialog diubah menjadi tombol outlined, dan tab
+  Bantuan/Filosofi/Kredit menjadi tombol tersegmentasi.
 
 ## Do Not Disturb (DND)
 
@@ -334,6 +354,11 @@ strategi B diaktifkan.
   memakai bloom sudut, garis sambung horizontal, dan kisi titik; Lengkung Fokus
   memakai dua lengkung konsentris tanpa titik pusat. Siluet tekstur dibuat lebih
   pekat di tema gelap, bukan sekadar versi terang yang diredupkan.
+- **Geometri lengkung mengikuti mock.** Pusat lingkaran di 116% lebar dan -16%
+  tinggi, radius sampai sudut terjauh, pita utama 53.5–63%, dan garis tipis
+  70–70.7%. Posisi lama menaruh pita di belakang papan; posisi ini membuatnya
+  melintasi title bar, margin, dan celah kotak. Alpha arc, bloom, seam, dan
+  kisi titik dinaikkan khusus untuk tema gelap.
 - **Mock dipakai penuh untuk tampilan.** Padding 10 px, title bar 40 px dengan
   tiga titik seret, header kolom huruf kapital, chip 24 px, jarak kotak 7 px,
   dan padding kotak 5 px mengikuti `docs/mock/index.html`. Delapan baris berbagi

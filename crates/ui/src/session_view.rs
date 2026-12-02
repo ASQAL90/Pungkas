@@ -458,9 +458,9 @@ fn ask_step(
             egui::Button::new(
                 RichText::new(strings.later)
                     .size(12.0)
-                    .color(theme::muted(dark)),
+                    .color(theme::ink(dark)),
             )
-            .frame(false),
+            .min_size(Vec2::new(0.0, 24.0)),
         )
         .clicked()
     {

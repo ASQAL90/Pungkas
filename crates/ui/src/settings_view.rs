@@ -127,13 +127,7 @@ pub fn update_dialog(ui: &mut egui::Ui, lang: Lang, view: &UpdateDialogView) -> 
             }
 
             ui.add_space(8.0);
-            if ui
-                .add(
-                    egui::Button::new(RichText::new(strings.update_now).size(12.5))
-                        .min_size(Vec2::new(ui.available_width(), 30.0)),
-                )
-                .clicked()
-            {
+            if primary_button(ui, dark, strings.update_now, 30.0).clicked() {
                 action = UpdateDialogAction::Download;
             }
             ui.add_space(4.0);
@@ -155,7 +149,7 @@ pub fn update_dialog(ui: &mut egui::Ui, lang: Lang, view: &UpdateDialogView) -> 
                                 .size(11.0)
                                 .color(theme::muted(dark)),
                         )
-                        .frame(false),
+                        .min_size(Vec2::new(0.0, 24.0)),
                     )
                     .clicked()
                 {
@@ -169,7 +163,7 @@ pub fn update_dialog(ui: &mut egui::Ui, lang: Lang, view: &UpdateDialogView) -> 
                                     .size(11.0)
                                     .color(accent),
                             )
-                            .frame(false),
+                            .min_size(Vec2::new(0.0, 24.0)),
                         )
                         .clicked()
                     {
@@ -383,26 +377,14 @@ fn update_section(
         } else {
             muted(ui, strings.update_available.replace("{}", new));
         }
-        if ui
-            .add(
-                egui::Button::new(RichText::new(strings.update_download).size(12.0))
-                    .min_size(Vec2::new(0.0, 26.0)),
-            )
-            .clicked()
-        {
+        if primary_button(ui, dark, strings.update_download, 26.0).clicked() {
             *action = SettingsAction::UpdateDownload;
         }
     } else if let Some(new) = &update.downloading {
         muted(ui, strings.update_downloading.replace("{}", new));
     } else if update.ready.is_some() {
         muted(ui, strings.update_ready.to_owned());
-        if ui
-            .add(
-                egui::Button::new(RichText::new(strings.update_restart).size(12.0))
-                    .min_size(Vec2::new(0.0, 26.0)),
-            )
-            .clicked()
-        {
+        if primary_button(ui, dark, strings.update_restart, 26.0).clicked() {
             *action = SettingsAction::UpdateRestart;
         }
     } else if update.failed {
@@ -465,6 +447,20 @@ fn update_section(
         )
         .wrap(),
     );
+}
+
+/// Filled action button: the one primary choice in a dialog or section.
+fn primary_button(ui: &mut egui::Ui, dark: bool, label: &str, height: f32) -> egui::Response {
+    ui.add(
+        egui::Button::new(
+            RichText::new(label)
+                .size(12.5)
+                .color(theme::background(dark)),
+        )
+        .fill(theme::ink(dark))
+        .stroke(Stroke::new(1.5, theme::ink(dark)))
+        .min_size(Vec2::new(ui.available_width(), height)),
+    )
 }
 
 #[cfg(test)]

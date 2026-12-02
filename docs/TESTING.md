@@ -105,8 +105,9 @@ Belum dijalankan. Centang setelah aplikasi nyata bisa dibuka.
       30 menit; ganti hari atau ganti judul mengembalikan tawaran 10 menit.
 - [ ] ✓ pada tugas idle/berjalan membuka dialog konfirmasi; "Batal" mengembalikan
       timer yang tadi berjalan, "Ya, selesaikan" mencatat riwayat.
-- [ ] ✓ mengosongkan slot; bilah undo selebar jendela punya bilah kemajuan dan
-      tetap menampilkan tombol Batalkan meski judul panjang.
+- [ ] ✓ mengosongkan slot; bilah undo selebar jendela punya bilah kemajuan yang
+      bergerak mulus dan tetap menampilkan tombol Batalkan meski judul panjang.
+- [ ] Bilah undo naik halus saat muncul, lalu habis tepat setelah 5 detik.
 - [ ] Undo 5 detik mengembalikan tugas dan menghapus entri riwayat terbaru.
 - [ ] Riwayat menyimpan waktu lokal dan bertahan setelah restart.
 - [ ] Tutup aplikasi dengan papan terisi, buka lagi: semua judul, durasi, dan
@@ -114,8 +115,14 @@ Belum dijalankan. Centang setelah aplikasi nyata bisa dibuka.
 - [ ] Riwayat: filter kalender, 10 entri per halaman, Salin dan Ekspor CSV
       mengikuti filter di semua halaman; dialog Simpan sebagai bawaan Windows
       muncul dan file CSV terbuka rapi di Excel.
-- [ ] Seret titik kiri baris memindahkan tugas; baris lain bergeser; timer yang
-      aktif ikut pindah. Menyeret judul tidak memindahkan baris dan tidak
+- [ ] Kalender: panah bulan tidak menutup popup, bulan dan tahun terlihat di
+      tengah, hari bertitik menandai tanggal berisi riwayat, Sabtu/Minggu
+      memakai aksen, hari ini ber-outline, dan tanggal terpilih terisi.
+- [ ] Salin menghasilkan satu baris per tugas dengan menit rencana dan menit
+      fokus; labelnya mengikuti bahasa aktif.
+- [ ] Seret titik kiri baris memindahkan tugas; salinan baris menempel di kursor,
+      baris asal meredup, garis tujuan terlihat, baris lain bergeser, dan timer
+      yang aktif ikut pindah. Menyeret judul tidak memindahkan baris dan tidak
       menyeleksi teks.
 - [ ] Kursor berubah jadi tangan saat menunjuk timer/prioritas/selesai, jadi
       teks di kolom judul, cakar saat menyeret, dan dilarang di tombol redup.
@@ -242,6 +249,20 @@ privat; pemeriksaan akan gagal dan itu benar.
       dengan `Get-FileHash` di Windows.
 - [ ] ZIP pengguna tidak memuat folder `brand/`; isinya hanya exe, README,
       LICENSE, THIRD_PARTY_NOTICES, dan SHA256SUMS.txt.
+
+### Tema, latar, dan tombol
+
+- [ ] Tema gelap + **Lengkung Fokus**: pita lengkung terlihat di title bar,
+      margin, dan celah kotak, bukan hanya di belakang papan.
+- [ ] Tema gelap + **Meja Kertas**: bloom sudut, seam, dan kisi titik masih
+      terlihat tanpa membuat teks sulit dibaca.
+- [ ] Tema terang tetap lembut; tidak ada pita yang menabrak teks.
+- [ ] Tombol di Riwayat, Bantuan, Pengaturan, dan dialog punya outline saat
+      diam, veil saat hover, dan outline lebih kuat saat ditekan.
+- [ ] Tombol utama (Perbarui sekarang, Unduh dan pasang, Mulai ulang, Ya
+      selesaikan) terisi tinta dengan teks warna latar.
+- [ ] Tab Bantuan/Filosofi/Kredit terlihat sebagai tombol tersegmentasi; tab
+      aktif terisi tinta.
 
 ### Ketahanan
 

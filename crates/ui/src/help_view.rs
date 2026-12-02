@@ -1,4 +1,4 @@
-use egui::{Align, Color32, CornerRadius, Layout, Margin, RichText, Stroke};
+use egui::{Align, Color32, CornerRadius, Layout, Margin, RichText, Stroke, Vec2};
 use pungkas_core::Quadrant;
 
 use crate::i18n::{Lang, Strings};
@@ -71,15 +71,47 @@ pub fn show(ui: &mut egui::Ui, lang: Lang, tab: &mut HelpTab) -> HelpAction {
 
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                for (value, label) in [
+                // Three touching buttons form one segmented control: the outer
+                // corners stay rounded, the inner corners are square.
+                ui.spacing_mut().item_spacing.x = 0.0;
+                let tabs = [
                     (HelpTab::Help, strings.help),
                     (HelpTab::Philosophy, strings.philosophy),
                     (HelpTab::Credits, strings.credits),
-                ] {
-                    if ui
-                        .selectable_label(*tab == value, RichText::new(label).size(12.5))
-                        .clicked()
-                    {
+                ];
+                let last = tabs.len() - 1;
+                for (index, (value, label)) in tabs.into_iter().enumerate() {
+                    let selected = *tab == value;
+                    let text = RichText::new(label).size(12.5).color(if selected {
+                        theme::background(dark)
+                    } else {
+                        theme::ink(dark)
+                    });
+                    let radius = match index {
+                        0 => CornerRadius {
+                            nw: 5,
+                            sw: 5,
+                            ne: 0,
+                            se: 0,
+                        },
+                        index if index == last => CornerRadius {
+                            nw: 0,
+                            sw: 0,
+                            ne: 5,
+                            se: 5,
+                        },
+                        _ => CornerRadius::same(0),
+                    };
+                    let mut button = egui::Button::new(text)
+                        .selected(selected)
+                        .corner_radius(radius)
+                        .min_size(Vec2::new(0.0, 26.0));
+                    if selected {
+                        button = button
+                            .fill(theme::ink(dark))
+                            .stroke(Stroke::new(1.5, theme::ink(dark)));
+                    }
+                    if ui.add(button).clicked() {
                         *tab = value;
                     }
                 }

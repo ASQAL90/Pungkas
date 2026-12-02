@@ -1,4 +1,4 @@
-use egui::{pos2, Color32, Painter, Rect, Stroke};
+use egui::{pos2, Color32, CornerRadius, Painter, Rect, Stroke, Style};
 use pungkas_core::{BackgroundStyle, Quadrant};
 
 pub const LIGHT_BG: Color32 = Color32::from_rgb(0xf8, 0xf1, 0xe4);
@@ -52,6 +52,90 @@ pub fn edge(dark: bool) -> Color32 {
     } else {
         Color32::from_rgba_unmultiplied(43, 38, 32, 56)
     }
+}
+
+/// Outline for a normal button. A little stronger than [`edge`] so a button
+/// still reads as a button on the paper background, not as a text label.
+pub fn button_edge(dark: bool) -> Color32 {
+    if dark {
+        Color32::from_rgba_unmultiplied(243, 234, 217, 96)
+    } else {
+        Color32::from_rgba_unmultiplied(43, 38, 32, 88)
+    }
+}
+
+fn button_hover(dark: bool) -> Color32 {
+    if dark {
+        Color32::from_rgba_unmultiplied(243, 234, 217, 28)
+    } else {
+        Color32::from_rgba_unmultiplied(43, 38, 32, 18)
+    }
+}
+
+fn button_active(dark: bool) -> Color32 {
+    if dark {
+        Color32::from_rgba_unmultiplied(243, 234, 217, 48)
+    } else {
+        Color32::from_rgba_unmultiplied(43, 38, 32, 34)
+    }
+}
+
+/// Source row while its copy is held under the pointer.
+pub fn row_dragging(dark: bool) -> Color32 {
+    if dark {
+        Color32::from_rgba_unmultiplied(255, 255, 255, 8)
+    } else {
+        Color32::from_rgba_unmultiplied(43, 38, 32, 10)
+    }
+}
+
+/// Lifted sticky-note fill for the floating drag copy.
+pub fn drag_ghost(quadrant_kind: Quadrant, dark: bool) -> Color32 {
+    let base = quadrant(quadrant_kind, dark);
+    let lift = if dark {
+        Color32::from_rgb(0x2e, 0x31, 0x3c)
+    } else {
+        Color32::WHITE
+    };
+    mix(base, lift, if dark { 0.18 } else { 0.42 })
+}
+
+fn mix(left: Color32, right: Color32, amount: f32) -> Color32 {
+    let t = amount.clamp(0.0, 1.0);
+    let channel = |a: u8, b: u8| (a as f32 + (b as f32 - a as f32) * t).round() as u8;
+    Color32::from_rgb(
+        channel(left.r(), right.r()),
+        channel(left.g(), right.g()),
+        channel(left.b(), right.b()),
+    )
+}
+
+/// Give every standard button a visible outline, a soft hover veil, and a
+/// pressed state. The board's custom chips paint themselves, but the history,
+/// help, settings, and dialog overlays all use standard egui widgets.
+pub fn style_widgets(style: &mut Style, dark: bool) {
+    style.spacing.button_padding = egui::vec2(9.0, 4.0);
+
+    let text_stroke = Stroke::new(1.0, ink(dark));
+    let widgets = &mut style.visuals.widgets;
+
+    widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
+    widgets.inactive.bg_fill = Color32::TRANSPARENT;
+    widgets.inactive.bg_stroke = Stroke::new(1.2, button_edge(dark));
+    widgets.inactive.fg_stroke = text_stroke;
+    widgets.inactive.corner_radius = CornerRadius::same(5);
+
+    widgets.hovered.weak_bg_fill = button_hover(dark);
+    widgets.hovered.bg_fill = button_hover(dark);
+    widgets.hovered.bg_stroke = Stroke::new(1.5, ink(dark));
+    widgets.hovered.fg_stroke = text_stroke;
+    widgets.hovered.corner_radius = CornerRadius::same(5);
+
+    widgets.active.weak_bg_fill = button_active(dark);
+    widgets.active.bg_fill = button_active(dark);
+    widgets.active.bg_stroke = Stroke::new(1.5, ink(dark));
+    widgets.active.fg_stroke = text_stroke;
+    widgets.active.corner_radius = CornerRadius::same(5);
 }
 
 pub fn finished(dark: bool) -> Color32 {
@@ -147,7 +231,7 @@ fn paint_desk(painter: &Painter, rect: Rect, dark: bool) {
                 rect.right() - rect.width() * 0.18,
                 rect.top() + rect.height() * 0.12,
             ),
-            Color32::from_rgba_unmultiplied(214, 142, 42, 34),
+            Color32::from_rgba_unmultiplied(214, 142, 42, 56),
         )
     } else {
         (
@@ -155,16 +239,21 @@ fn paint_desk(painter: &Painter, rect: Rect, dark: bool) {
                 rect.left() + rect.width() * 0.16,
                 rect.top() + rect.height() * 0.06,
             ),
-            Color32::from_rgba_unmultiplied(255, 190, 98, 20),
+            Color32::from_rgba_unmultiplied(255, 190, 98, 26),
         )
     };
-    bloom(painter, center, rect.width() * 0.95, color);
+    bloom(
+        painter,
+        center,
+        egui::vec2(rect.width() * 0.95, rect.height() * 0.62),
+        color,
+    );
 
     // A soft horizontal seam near the top, like the edge of a paper stack.
     let seam = if dark {
-        Color32::from_rgba_unmultiplied(255, 255, 255, 34)
+        Color32::from_rgba_unmultiplied(255, 255, 255, 52)
     } else {
-        Color32::from_rgba_unmultiplied(120, 96, 64, 20)
+        Color32::from_rgba_unmultiplied(120, 96, 64, 22)
     };
     painter.line_segment(
         [
@@ -175,59 +264,80 @@ fn paint_desk(painter: &Painter, rect: Rect, dark: bool) {
     );
 }
 
-fn paint_arc(painter: &Painter, rect: Rect, dark: bool) {
-    let (arc_color, thin_color, inner_color) = if dark {
+/// Main and thin arc colours. Kept separate so a test can check that the dark
+/// band really differs from its canvas.
+fn arc_colors(dark: bool) -> (Color32, Color32, Color32) {
+    if dark {
         (
-            Color32::from_rgba_unmultiplied(58, 108, 205, 138),
-            Color32::from_rgba_unmultiplied(132, 206, 255, 92),
-            Color32::from_rgba_unmultiplied(72, 130, 220, 52),
+            Color32::from_rgba_unmultiplied(52, 98, 190, 112),
+            Color32::from_rgba_unmultiplied(124, 199, 255, 88),
+            Color32::from_rgba_unmultiplied(180, 110, 20, 64),
         )
     } else {
         (
-            Color32::from_rgba_unmultiplied(23, 65, 143, 42),
+            Color32::from_rgba_unmultiplied(23, 65, 143, 38),
             Color32::from_rgba_unmultiplied(46, 134, 216, 30),
-            Color32::from_rgba_unmultiplied(23, 65, 143, 14),
+            Color32::from_rgba_unmultiplied(255, 176, 64, 36),
         )
-    };
+    }
+}
 
+fn paint_arc(painter: &Painter, rect: Rect, dark: bool) {
+    let (arc_color, thin_color, bloom_color) = arc_colors(dark);
+
+    // The mock's arc is a circle centred outside the top-right corner. Its
+    // radius reaches the farthest corner, so the main band crosses the title
+    // bar and the left edge instead of hiding behind the board.
     let center = pos2(
-        rect.right() + rect.width() * 0.10,
-        rect.top() + rect.height() * 0.02,
+        rect.right() + rect.width() * 0.16,
+        rect.top() - rect.height() * 0.16,
     );
-    let radius = rect.width() * 1.02;
-    painter.circle_stroke(center, radius, Stroke::new(rect.width() * 0.11, arc_color));
-    painter.circle_stroke(center, radius * 0.78, Stroke::new(2.4, thin_color));
-    painter.circle_stroke(center, radius * 0.60, Stroke::new(1.4, inner_color));
+    let radius = [
+        rect.left_top(),
+        rect.right_top(),
+        rect.left_bottom(),
+        rect.right_bottom(),
+    ]
+    .into_iter()
+    .map(|corner| corner.distance(center))
+    .fold(0.0_f32, f32::max);
 
-    let bloom_color = if dark {
-        Color32::from_rgba_unmultiplied(196, 124, 30, 54)
-    } else {
-        Color32::from_rgba_unmultiplied(255, 176, 64, 18)
-    };
+    // CSS stops: 53.5%–63% for the wide band, 70%–70.7% for the hairline.
+    painter.circle_stroke(
+        center,
+        radius * 0.5825,
+        Stroke::new(radius * 0.095, arc_color),
+    );
+    painter.circle_stroke(
+        center,
+        radius * 0.7035,
+        Stroke::new((radius * 0.007).max(1.5), thin_color),
+    );
+
     bloom(
         painter,
         pos2(
-            rect.left() + rect.width() * 0.12,
-            rect.bottom() - rect.height() * 0.10,
+            rect.left() + rect.width() * 0.04,
+            rect.bottom() + rect.height() * 0.08,
         ),
-        rect.width() * 0.72,
+        egui::vec2(rect.width() * 0.80, rect.height() * 0.70),
         bloom_color,
     );
 }
 
-fn bloom(painter: &Painter, center: egui::Pos2, radius: f32, color: Color32) {
-    // Layered low-alpha circles approximate a radial glow without a shader.
+fn bloom(painter: &Painter, center: egui::Pos2, radius: egui::Vec2, color: Color32) {
+    // Layered low-alpha ellipses approximate a radial glow without a shader.
     for step in (1..=7).rev() {
         let t = step as f32 / 7.0;
         let alpha = (color.a() as f32 * (1.0 - t).powf(1.35)) as u8;
         if alpha == 0 {
             continue;
         }
-        painter.circle_filled(
+        painter.add(egui::Shape::ellipse_filled(
             center,
             radius * t,
             Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), alpha),
-        );
+        ));
     }
 }
 
@@ -235,9 +345,9 @@ fn dot_grid(painter: &Painter, rect: Rect, dark: bool) {
     // The dark dots need a little more body than the mock's 4%: egui draws
     // them as hard-edged circles and the texture otherwise disappears.
     let (color, radius) = if dark {
-        (Color32::from_rgba_unmultiplied(243, 234, 217, 38), 1.25)
+        (Color32::from_rgba_unmultiplied(243, 234, 217, 48), 1.25)
     } else {
-        (Color32::from_rgba_unmultiplied(43, 38, 32, 16), 1.1)
+        (Color32::from_rgba_unmultiplied(43, 38, 32, 18), 1.1)
     };
     let step = 34.0;
     let mut y = rect.top() + 14.0;
@@ -277,6 +387,48 @@ mod tests {
         for style in [BackgroundStyle::Desk, BackgroundStyle::Arc] {
             let _ = style;
             assert_ne!(background(false), background(true));
+        }
+    }
+
+    fn composite(background: Color32, overlay: Color32) -> Color32 {
+        let [red, green, blue, alpha] = overlay.to_srgba_unmultiplied();
+        let alpha = f32::from(alpha) / 255.0;
+        let channel = |back: u8, front: u8| {
+            (f32::from(back) * (1.0 - alpha) + f32::from(front) * alpha).round() as u8
+        };
+        Color32::from_rgb(
+            channel(background.r(), red),
+            channel(background.g(), green),
+            channel(background.b(), blue),
+        )
+    }
+
+    fn distance(left: Color32, right: Color32) -> u16 {
+        let channel = |a: u8, b: u8| u16::from(a.abs_diff(b));
+        channel(left.r(), right.r()) + channel(left.g(), right.g()) + channel(left.b(), right.b())
+    }
+
+    #[test]
+    fn dark_arc_and_thin_band_stand_out_from_the_canvas() {
+        let canvas = canvas(true, BackgroundStyle::Arc);
+        let (arc, thin, bloom) = arc_colors(true);
+        assert!(distance(composite(canvas, arc), canvas) >= 45);
+        assert!(distance(composite(canvas, thin), canvas) >= 30);
+        assert!(distance(composite(canvas, bloom), canvas) >= 12);
+    }
+
+    #[test]
+    fn buttons_are_outlined_and_hover_keeps_the_text_readable() {
+        for dark in [false, true] {
+            let mut style = Style::default();
+            style_widgets(&mut style, dark);
+            let widgets = &style.visuals.widgets;
+            assert_eq!(widgets.inactive.weak_bg_fill, Color32::TRANSPARENT);
+            assert!(widgets.inactive.bg_stroke.width >= 1.0);
+            assert_eq!(widgets.inactive.bg_stroke.color, button_edge(dark));
+            assert_ne!(widgets.hovered.weak_bg_fill, widgets.inactive.weak_bg_fill);
+            assert_eq!(widgets.hovered.fg_stroke.color, ink(dark));
+            assert_eq!(widgets.hovered.bg_stroke.color, ink(dark));
         }
     }
 }
