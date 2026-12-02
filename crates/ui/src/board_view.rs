@@ -1,20 +1,12 @@
 use egui::{
     pos2, Align, Align2, Color32, CornerRadius, FontId, Layout, Margin, RichText, Stroke, Vec2,
 };
-use pungkas_core::{
-    BackgroundStyle, Board, CompletedTask, Quadrant, DURATIONS, MAX_TITLE_CHARS, SLOT_COUNT,
-};
+use pungkas_core::{BackgroundStyle, Board, Quadrant, DURATIONS, MAX_TITLE_CHARS, SLOT_COUNT};
 
+use crate::cursor;
 use crate::i18n::{Lang, Strings};
 use crate::session_view::{self, BreakAction, BreakView, DndAction, DndView};
 use crate::theme;
-
-/// A task the user completed with a direct ✓, plus the slot it left.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CompletedSlot {
-    pub slot: usize,
-    pub task: CompletedTask,
-}
 
 /// What the board asks the app to do after this frame.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -23,8 +15,8 @@ pub struct BoardResponse {
     /// should open the finish review instead of clearing the slot.
     pub review_request: Option<usize>,
     /// The user pressed ✓ on a slot that was still running or idle. The app
-    /// should record the task and offer the 5-second undo.
-    pub completed: Option<CompletedSlot>,
+    /// should ask for confirmation before recording it.
+    pub finish_request: Option<usize>,
     /// The user pressed ▶ on another slot while a timer runs.
     pub switch_request: Option<usize>,
     pub theme_toggle: bool,
@@ -40,6 +32,7 @@ pub struct BoardResponse {
 /// Fixed widths for the slot columns, shared by the header and every row.
 #[derive(Debug, Clone, Copy)]
 struct RowMetrics {
+    grip: f32,
     title: f32,
     timer: f32,
     prio: f32,
@@ -48,14 +41,16 @@ struct RowMetrics {
 
 impl RowMetrics {
     const GAP: f32 = 5.0;
+    const GRIP: f32 = 11.0;
     const TIMER: f32 = 68.0;
     const PRIO: f32 = 24.0;
     const DONE: f32 = 30.0;
 
     fn for_width(content_width: f32) -> Self {
-        let fixed = Self::TIMER + Self::PRIO + Self::DONE + Self::GAP * 3.0;
+        let fixed = Self::GRIP + Self::TIMER + Self::PRIO + Self::DONE + Self::GAP * 4.0;
         Self {
-            title: (content_width - fixed).max(64.0),
+            grip: Self::GRIP,
+            title: (content_width - fixed).max(58.0),
             timer: Self::TIMER,
             prio: Self::PRIO,
             done: Self::DONE,
@@ -63,9 +58,13 @@ impl RowMetrics {
     }
 
     fn total(&self) -> f32 {
-        self.title + self.timer + self.prio + self.done + Self::GAP * 3.0
+        self.grip + self.title + self.timer + self.prio + self.done + Self::GAP * 4.0
     }
 }
+
+/// Payload carried by a row's grip while the user drags it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct DragRow(usize);
 
 /// The mock keeps the whole widget inset from the window edge.
 const PAD_X: f32 = 10.0;
@@ -107,6 +106,7 @@ pub fn show(
     dnd_view: Option<DndView>,
     break_view: Option<BreakView>,
     header_icon: Option<&egui::TextureHandle>,
+    settings_badge: bool,
 ) -> BoardResponse {
     let dark = ui.visuals().dark_mode;
     theme::paint_background(ui.painter(), ui.max_rect(), dark, background);
@@ -132,6 +132,7 @@ pub fn show(
                 dnd_view,
                 break_view,
                 header_icon,
+                settings_badge,
             )
         },
     )
@@ -148,6 +149,7 @@ fn show_content(
     dnd_view: Option<DndView>,
     break_view: Option<BreakView>,
     header_icon: Option<&egui::TextureHandle>,
+    settings_badge: bool,
 ) -> BoardResponse {
     let dark = ui.visuals().dark_mode;
     let strings = lang.strings();
@@ -160,6 +162,7 @@ fn show_content(
         dark,
         background,
         header_icon,
+        settings_badge,
         &mut response,
     );
 
@@ -245,6 +248,7 @@ fn show_content(
 }
 
 /// Title bar: drag dots, app icon, brand, tagline, then the action chips.
+#[allow(clippy::too_many_arguments)]
 fn titlebar(
     ui: &mut egui::Ui,
     strings: &Strings,
@@ -252,6 +256,7 @@ fn titlebar(
     dark: bool,
     background: BackgroundStyle,
     header_icon: Option<&egui::TextureHandle>,
+    settings_badge: bool,
     response: &mut BoardResponse,
 ) {
     let width = ui.available_width();
@@ -280,6 +285,7 @@ fn titlebar(
                 )
                 .sense(egui::Sense::drag()),
             );
+            cursor::drag(&brand);
             if brand.drag_started() {
                 ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
             }
@@ -299,6 +305,7 @@ fn titlebar(
                     .truncate()
                     .sense(egui::Sense::drag()),
                 );
+                cursor::drag(&tagline);
                 if tagline.drag_started() {
                     ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
                 }
@@ -310,7 +317,7 @@ fn titlebar(
                 if close_chip(ui, dark, strings.close).clicked() {
                     response.hide_request = true;
                 }
-                if settings_chip(ui, dark, strings.settings).clicked() {
+                if settings_chip(ui, dark, strings.settings, settings_badge).clicked() {
                     response.settings_request = true;
                 }
                 if help_chip(ui, dark, strings.help).clicked() {
@@ -361,6 +368,7 @@ fn column_header(ui: &mut egui::Ui, metrics: &RowMetrics, strings: &Strings, dar
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = RowMetrics::GAP;
         ui.add_space(LABEL_INDENT);
+        header_cell(ui, metrics.grip, "", dark);
         header_cell(ui, metrics.title, strings.task, dark);
         header_cell(ui, metrics.timer, strings.timer, dark);
         header_cell(ui, metrics.prio, strings.priority, dark);
@@ -370,7 +378,7 @@ fn column_header(ui: &mut egui::Ui, metrics: &RowMetrics, strings: &Strings, dar
 
 fn header_cell(ui: &mut egui::Ui, width: f32, text: &str, dark: bool) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(Vec2::new(width, 14.0), egui::Sense::hover());
-    if rect.is_positive() {
+    if rect.is_positive() && !text.is_empty() {
         ui.painter().text(
             rect.center(),
             Align2::CENTER_CENTER,
@@ -378,9 +386,9 @@ fn header_cell(ui: &mut egui::Ui, width: f32, text: &str, dark: bool) -> egui::R
             FontId::proportional(10.5),
             theme::muted(dark),
         );
+        // Announce the original case; only the painted label is upper case.
+        response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, text));
     }
-    // Announce the original case; only the painted label is upper case.
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, text));
     response
 }
 
@@ -422,6 +430,7 @@ fn drag_dots(ui: &mut egui::Ui, dark: bool) -> egui::Response {
         ui.painter()
             .circle_filled(centre + Vec2::new(offset, 0.0), 2.5, theme::edge(dark));
     }
+    cursor::drag(&response);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, "Drag window"));
     response
 }
@@ -467,6 +476,7 @@ fn text_chip(
         FontId::proportional(size),
         fg,
     );
+    cursor::pointing(&response);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
     response.on_hover_text(hint)
 }
@@ -497,6 +507,7 @@ fn close_chip(ui: &mut egui::Ui, dark: bool, hint: &str) -> egui::Response {
         ],
         stroke,
     );
+    cursor::pointing(&response);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, hint));
     response.on_hover_text(hint)
 }
@@ -519,6 +530,7 @@ fn help_chip(ui: &mut egui::Ui, dark: bool, hint: &str) -> egui::Response {
         FontId::proportional(8.0),
         fg,
     );
+    cursor::pointing(&response);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, hint));
     response.on_hover_text(hint)
 }
@@ -541,28 +553,50 @@ fn background_chip(
     let painter = ui.painter();
     match target {
         BackgroundStyle::Desk => {
-            for row in -1..=1 {
-                for column in -1..=1 {
+            // Paper desk: a corner glow, a horizontal seam, then the dot grid.
+            let arc: Vec<egui::Pos2> = (0..=9)
+                .map(|step| {
+                    let t = step as f32 / 9.0;
+                    let angle = std::f32::consts::PI * (0.5 + 0.5 * t);
+                    centre + Vec2::new(angle.cos() * 5.4, angle.sin() * 5.4)
+                })
+                .collect();
+            painter.add(egui::Shape::line(arc, Stroke::new(1.2, fg)));
+            painter.line_segment(
+                [
+                    pos2(centre.x - 6.0, centre.y - 1.4),
+                    pos2(centre.x + 6.0, centre.y - 1.4),
+                ],
+                Stroke::new(1.1, fg),
+            );
+            for row in 0..2 {
+                for column in 0..3 {
                     painter.circle_filled(
-                        centre + Vec2::new(column as f32 * 3.4, row as f32 * 3.4),
-                        0.95,
+                        pos2(
+                            centre.x - 4.0 + column as f32 * 4.0,
+                            centre.y + 2.2 + row as f32 * 3.2,
+                        ),
+                        0.8,
                         fg,
                     );
                 }
             }
         }
         BackgroundStyle::Arc => {
-            let points: Vec<egui::Pos2> = (0..=18)
-                .map(|step| {
-                    let t = step as f32 / 18.0;
-                    let angle = std::f32::consts::PI * (0.15 + 1.25 * t);
-                    centre + Vec2::new(angle.cos() * 5.6, angle.sin() * 5.6)
-                })
-                .collect();
-            painter.add(egui::Shape::line(points, Stroke::new(1.3, fg)));
-            painter.circle_filled(centre + Vec2::new(-2.6, 3.2), 1.1, fg);
+            // Two concentric arcs, no centre dot.
+            for (radius, width) in [(6.3_f32, 1.3_f32), (4.1, 1.0)] {
+                let points: Vec<egui::Pos2> = (0..=16)
+                    .map(|step| {
+                        let t = step as f32 / 16.0;
+                        let angle = std::f32::consts::PI * (0.15 + 1.25 * t);
+                        centre + Vec2::new(angle.cos() * radius, angle.sin() * radius)
+                    })
+                    .collect();
+                painter.add(egui::Shape::line(points, Stroke::new(width, fg)));
+            }
         }
     }
+    cursor::pointing(&response);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, hint));
     response.on_hover_text(hint)
 }
@@ -598,6 +632,7 @@ fn theme_chip(ui: &mut egui::Ui, dark: bool, hint: &str) -> egui::Response {
         painter.circle_filled(centre, 5.0, fg);
         painter.circle_filled(centre + Vec2::new(2.4, -1.7), 4.4, bite);
     }
+    cursor::pointing(&response);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, hint));
     response.on_hover_text(hint)
 }
@@ -618,12 +653,13 @@ fn history_chip(ui: &mut egui::Ui, dark: bool, hint: &str) -> egui::Response {
         Stroke::new(1.3, fg),
     );
     painter.line_segment([centre, centre + Vec2::new(2.6, 1.3)], Stroke::new(1.3, fg));
+    cursor::pointing(&response);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, hint));
     response.on_hover_text(hint)
 }
 
 /// Settings chip: three sliders.
-fn settings_chip(ui: &mut egui::Ui, dark: bool, hint: &str) -> egui::Response {
+fn settings_chip(ui: &mut egui::Ui, dark: bool, hint: &str, badge: bool) -> egui::Response {
     let (rect, response, hovered) = chip_shell(ui, dark, Vec2::splat(CHIP));
     let fg = if hovered {
         theme::background(dark)
@@ -645,6 +681,13 @@ fn settings_chip(ui: &mut egui::Ui, dark: bool, hint: &str) -> egui::Response {
             if hovered { fg } else { theme::background(dark) },
         );
     }
+    if badge {
+        // A small dot marks an update the automatic check has already found.
+        let dot = pos2(rect.right() - 4.0, rect.top() + 4.0);
+        painter.circle_filled(dot, 3.2, theme::background(dark));
+        painter.circle_filled(dot, 2.1, theme::quadrant_accent(Quadrant::Q2, dark));
+    }
+    cursor::pointing(&response);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, hint));
     response.on_hover_text(hint)
 }
@@ -666,12 +709,8 @@ fn slot_row(
     let finished = board.slots[index].timer.is_finished();
     let remaining = board.slots[index].timer.remaining_secs(now_unix_ms);
     let accent = theme::quadrant_accent(quadrant, dark);
+    let mut dragging_this = false;
 
-    let fill = if running {
-        theme::row_active(dark)
-    } else {
-        theme::row_veil(dark)
-    };
     let stroke = if running {
         Stroke::new(1.5, accent)
     } else {
@@ -694,6 +733,30 @@ fn slot_row(
                 |ui| {
                     ui.spacing_mut().item_spacing.x = RowMetrics::GAP;
 
+                    // Priority grip: the only place a row can be dragged from, so
+                    // selecting text or pressing a button never moves the task.
+                    let (grip_rect, grip) = ui.allocate_exact_size(
+                        Vec2::new(metrics.grip, inner_height),
+                        egui::Sense::drag(),
+                    );
+                    let centre = grip_rect.center();
+                    for row in [-2.4_f32, 2.4] {
+                        for column in [-2.4_f32, 2.4] {
+                            ui.painter().circle_filled(
+                                centre + Vec2::new(column, row),
+                                0.9,
+                                theme::muted(dark),
+                            );
+                        }
+                    }
+                    cursor::drag(&grip);
+                    dragging_this = grip.dragged();
+                    grip.dnd_set_drag_payload(DragRow(index));
+                    grip.widget_info(|| {
+                        egui::WidgetInfo::labeled(egui::Role::Button, true, strings.drag_hint)
+                    });
+                    let _ = grip.on_hover_text(strings.drag_hint);
+
                     // Task field: transparent with a single underline, like the mock.
                     let task = ui.add_sized(
                         Vec2::new(metrics.title, 24.0),
@@ -704,6 +767,7 @@ fn slot_row(
                             .hint_text(format!("{} {}", strings.task, index + 1))
                             .char_limit(MAX_TITLE_CHARS),
                     );
+                    cursor::text(&task);
                     let line = if task.has_focus() {
                         accent
                     } else {
@@ -771,6 +835,7 @@ fn slot_row(
                                 .inner;
                             // ComboBox only sets its current value, not a name. Give screen readers
                             // and the UI test something to announce ("mnt 1").
+                            cursor::pointing(&combo.response);
                             combo.response.widget_info(|| {
                                 let mut info = egui::WidgetInfo::new(egui::Role::ComboBox);
                                 info.label = Some(format!("{} {}", strings.minutes, index + 1));
@@ -860,18 +925,46 @@ fn slot_row(
                         if finished {
                             // A finished timer must go through the two-step review.
                             response.review_request = Some(index);
-                        } else if let Some(task) = board.complete(index, now_unix_ms) {
-                            response.completed = Some(CompletedSlot { slot: index, task });
+                        } else {
+                            // Ask first; the app pauses the timer while the dialog
+                            // is open and resumes it if the user cancels.
+                            response.finish_request = Some(index);
                         }
                     }
                 },
             );
         });
 
-    let fill = if frame.response.hovered() && !running {
+    if let Some(source) = frame.response.dnd_hover_payload::<DragRow>() {
+        let source = source.0;
+        if source != index {
+            cursor::drop_target(&frame.response, true);
+            let y = if source < index {
+                frame.response.rect.top()
+            } else {
+                frame.response.rect.bottom()
+            };
+            ui.painter().line_segment(
+                [
+                    pos2(frame.response.rect.left(), y),
+                    pos2(frame.response.rect.right(), y),
+                ],
+                Stroke::new(2.5, accent),
+            );
+            if ui.input(|input| input.pointer.any_released()) {
+                board.move_to(source, index);
+            }
+        }
+    }
+
+    let fill = if dragging_this {
+        theme::row_hover(dark)
+    } else if running {
+        theme::row_active(dark)
+    } else if frame.response.hovered() {
         theme::row_hover(dark)
     } else {
-        fill
+        theme::row_veil(dark)
     };
     ui.painter().set(
         background,
@@ -929,6 +1022,8 @@ fn go_button(
             Stroke::NONE,
         ));
     }
+    cursor::pointing(&response);
+    cursor::enabled(&response, enabled);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, hint));
     response.on_hover_text(hint)
 }
@@ -978,6 +1073,7 @@ fn prio_button(
         ]
     };
     painter.add(egui::Shape::convex_polygon(points, fg, Stroke::NONE));
+    cursor::enabled(&response, enabled);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, hint));
     if enabled {
         response.on_hover_text(hint)
@@ -1032,6 +1128,7 @@ fn done_button(
         Stroke::new(2.0, ink),
     );
 
+    cursor::enabled(&response, enabled);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, hint));
     if enabled {
         response.on_hover_text(hint)
@@ -1068,6 +1165,7 @@ mod tests {
                 None,
                 None,
                 None,
+                false,
             );
         });
         harness.run();
@@ -1100,6 +1198,7 @@ mod tests {
                 None,
                 None,
                 None,
+                false,
             );
             flags.set((
                 flags.get().0 || response.theme_toggle,
@@ -1147,6 +1246,7 @@ mod tests {
                 Some(view),
                 None,
                 None,
+                false,
             );
         });
         harness.run();
@@ -1175,6 +1275,7 @@ mod tests {
                 None,
                 None,
                 None,
+                false,
             );
             if response.switch_request.is_some() {
                 switch.set(response.switch_request);
@@ -1211,6 +1312,7 @@ mod tests {
                 None,
                 None,
                 None,
+                false,
             );
             flags.set((
                 flags.get().0 || response.settings_request,
@@ -1242,6 +1344,7 @@ mod tests {
                 None,
                 None,
                 None,
+                false,
             );
         });
         harness.run();
@@ -1268,6 +1371,7 @@ mod tests {
                 None,
                 None,
                 None,
+                false,
             );
         });
         harness.run();
@@ -1289,12 +1393,12 @@ mod tests {
     }
 
     #[test]
-    fn finish_button_completes_an_idle_task() {
+    fn finish_button_asks_for_confirmation() {
         use std::cell::{Cell, RefCell};
 
         let board = RefCell::new(Board::default());
         board.borrow_mut().slots[0].title = "Tulis catatan".to_owned();
-        let completed = Cell::new(None);
+        let requested = Cell::new(None);
         let mut lang = Lang::Id;
         let mut harness = Harness::new_ui(|ui| {
             let response = show(
@@ -1306,9 +1410,10 @@ mod tests {
                 None,
                 None,
                 None,
+                false,
             );
-            if let Some(done) = response.completed {
-                completed.set(Some(done.slot));
+            if response.finish_request.is_some() {
+                requested.set(response.finish_request);
             }
         });
         harness.run();
@@ -1320,8 +1425,8 @@ mod tests {
             .click();
         harness.run();
 
-        assert_eq!(completed.get(), Some(0));
-        assert!(board.borrow().slots[0].title.is_empty());
+        assert_eq!(requested.get(), Some(0));
+        assert_eq!(board.borrow().slots[0].title, "Tulis catatan");
     }
 
     #[test]
@@ -1338,6 +1443,7 @@ mod tests {
                 None,
                 None,
                 None,
+                false,
             );
         });
         harness.run();
@@ -1367,6 +1473,7 @@ mod tests {
                     None,
                     None,
                     None,
+                    false,
                 );
             });
         harness.run();

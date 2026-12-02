@@ -10,6 +10,7 @@ description = "egui views for Pungkas."
 [dependencies]
 pungkas-core = { path = "../core" }
 egui.workspace = true
+chrono.workspace = true
 
 [dev-dependencies]
 egui_kittest = "0.37.0"

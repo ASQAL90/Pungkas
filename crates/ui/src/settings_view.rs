@@ -16,6 +16,7 @@ pub enum SettingsAction {
     Close,
     SetCloseToTray(bool),
     SetStartWithWindows(bool),
+    SetAutoCheck(bool),
     UpdateCheck,
     UpdateDownload,
     UpdateRestart,
@@ -31,6 +32,154 @@ pub struct UpdateView {
     pub downloading: Option<String>,
     pub ready: Option<String>,
     pub failed: bool,
+    /// The running version, always shown under the section title.
+    pub version: String,
+    pub auto_check: bool,
+    /// Version the user asked to skip, when it matches the offered release.
+    pub ignored_version: Option<String>,
+}
+
+/// What the release popup asks the app to do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum UpdateDialogAction {
+    #[default]
+    None,
+    Download,
+    Later,
+    Ignore,
+    AllNotes,
+}
+
+/// Data for the release popup.
+#[derive(Debug, Clone, Default)]
+pub struct UpdateDialogView {
+    pub current: String,
+    pub available: String,
+    pub notes: String,
+    pub ignored: bool,
+}
+
+/// Modal shown after a manual check, or when Settings is opened while an
+/// update is waiting. It carries the release summary and the three choices.
+pub fn update_dialog(ui: &mut egui::Ui, lang: Lang, view: &UpdateDialogView) -> UpdateDialogAction {
+    let strings = lang.strings();
+    let dark = ui.visuals().dark_mode;
+    let mut action = UpdateDialogAction::None;
+    let accent = theme::quadrant_accent(pungkas_core::Quadrant::Q2, dark);
+
+    let frame = egui::Frame::new()
+        .fill(theme::background(dark))
+        .stroke(Stroke::new(1.5, theme::edge(dark)))
+        .corner_radius(CornerRadius::same(8))
+        .inner_margin(Margin::same(12));
+
+    egui::Modal::new(egui::Id::unique("pungkas-update"))
+        .frame(frame)
+        .backdrop_color(Color32::from_black_alpha(160))
+        .show(ui.ctx(), |ui| {
+            ui.set_width(330.0);
+            ui.label(
+                RichText::new(strings.update_dialog_title)
+                    .size(18.0)
+                    .strong()
+                    .color(theme::ink(dark)),
+            );
+            ui.label(
+                RichText::new(
+                    strings
+                        .update_dialog_versions
+                        .replacen("{}", &view.current, 1)
+                        .replacen("{}", &view.available, 1),
+                )
+                .size(12.0)
+                .color(accent),
+            );
+            ui.add_space(6.0);
+            ui.label(
+                RichText::new(strings.update_notes)
+                    .size(12.5)
+                    .strong()
+                    .color(theme::ink(dark)),
+            );
+            ui.add_space(2.0);
+            let notes = if view.notes.trim().is_empty() {
+                strings.update_notes_empty
+            } else {
+                view.notes.trim()
+            };
+            egui::ScrollArea::vertical()
+                .max_height(170.0)
+                .auto_shrink([false, false])
+                .show(ui, |ui| {
+                    ui.add(
+                        egui::Label::new(RichText::new(notes).size(11.5).color(theme::muted(dark)))
+                            .wrap(),
+                    );
+                });
+
+            if view.ignored {
+                ui.add_space(3.0);
+                ui.label(
+                    RichText::new(strings.update_ignored.replace("{}", &view.available))
+                        .size(11.0)
+                        .color(theme::muted(dark)),
+                );
+            }
+
+            ui.add_space(8.0);
+            if ui
+                .add(
+                    egui::Button::new(RichText::new(strings.update_now).size(12.5))
+                        .min_size(Vec2::new(ui.available_width(), 30.0)),
+                )
+                .clicked()
+            {
+                action = UpdateDialogAction::Download;
+            }
+            ui.add_space(4.0);
+            if ui
+                .add(
+                    egui::Button::new(RichText::new(strings.update_later).size(12.0))
+                        .min_size(Vec2::new(ui.available_width(), 26.0)),
+                )
+                .clicked()
+            {
+                action = UpdateDialogAction::Later;
+            }
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                if ui
+                    .add(
+                        egui::Button::new(
+                            RichText::new(strings.update_ignore)
+                                .size(11.0)
+                                .color(theme::muted(dark)),
+                        )
+                        .frame(false),
+                    )
+                    .clicked()
+                {
+                    action = UpdateDialogAction::Ignore;
+                }
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if ui
+                        .add(
+                            egui::Button::new(
+                                RichText::new(strings.update_all_notes)
+                                    .size(11.0)
+                                    .color(accent),
+                            )
+                            .frame(false),
+                        )
+                        .clicked()
+                    {
+                        action = UpdateDialogAction::AllNotes;
+                    }
+                });
+            });
+        });
+
+    action
 }
 
 pub fn show(
@@ -198,14 +347,42 @@ fn update_section(
     );
     ui.add_space(2.0);
 
+    // The running version is always visible, even before the first check.
+    let version = if update.version.is_empty() {
+        update.current.as_deref().unwrap_or("—")
+    } else {
+        update.version.as_str()
+    };
+    let target = update
+        .available
+        .as_ref()
+        .or(update.downloading.as_ref())
+        .or(update.ready.as_ref());
+    let version_text = match target {
+        Some(new) => strings
+            .update_version
+            .replace("{}", &format!("{version} » {new}")),
+        None => strings.update_version.replace("{}", version),
+    };
+    ui.label(
+        RichText::new(version_text)
+            .size(11.5)
+            .color(theme::muted(dark)),
+    );
+
     let muted = |ui: &mut egui::Ui, text: String| {
         ui.add(egui::Label::new(RichText::new(text).size(11.5).color(theme::muted(dark))).wrap());
     };
 
     if update.checking {
         muted(ui, strings.update_checking.to_owned());
-    } else if let Some(version) = &update.available {
-        muted(ui, strings.update_available.replace("{}", version));
+    } else if let Some(new) = &update.available {
+        let ignored = update.ignored_version.as_deref() == Some(new.as_str());
+        if ignored {
+            muted(ui, strings.update_ignored.replace("{}", new));
+        } else {
+            muted(ui, strings.update_available.replace("{}", new));
+        }
         if ui
             .add(
                 egui::Button::new(RichText::new(strings.update_download).size(12.0))
@@ -215,8 +392,8 @@ fn update_section(
         {
             *action = SettingsAction::UpdateDownload;
         }
-    } else if let Some(version) = &update.downloading {
-        muted(ui, strings.update_downloading.replace("{}", version));
+    } else if let Some(new) = &update.downloading {
+        muted(ui, strings.update_downloading.replace("{}", new));
     } else if update.ready.is_some() {
         muted(ui, strings.update_ready.to_owned());
         if ui
@@ -228,21 +405,55 @@ fn update_section(
         {
             *action = SettingsAction::UpdateRestart;
         }
-    } else if let Some(version) = &update.current {
+    } else if update.failed {
+        ui.add(
+            egui::Label::new(
+                RichText::new(strings.update_failed)
+                    .size(11.5)
+                    .color(accent),
+            )
+            .wrap(),
+        );
+    } else if update.current.is_some() {
         muted(ui, strings.update_current.replace("{}", version));
-        check_again(ui, strings, dark, action);
-    } else {
-        if update.failed {
-            ui.add(
-                egui::Label::new(
-                    RichText::new(strings.update_failed)
+    }
+
+    ui.add_space(6.0);
+    let mut auto = update.auto_check;
+    if ui
+        .checkbox(&mut auto, RichText::new(strings.update_auto).size(12.0))
+        .changed()
+    {
+        *action = SettingsAction::SetAutoCheck(auto);
+    }
+    ui.add_space(1.0);
+    ui.add(
+        egui::Label::new(
+            RichText::new(strings.update_auto_hint)
+                .size(10.5)
+                .color(theme::muted(dark)),
+        )
+        .wrap(),
+    );
+
+    ui.add_space(6.0);
+    // A real button, not a text link, so the action is easy to find. It is
+    // hidden while a check or download is already running, and while a staged
+    // build waits for a restart.
+    let can_check = !(update.checking || update.downloading.is_some() || update.ready.is_some());
+    if can_check
+        && ui
+            .add(
+                egui::Button::new(
+                    RichText::new(strings.update_check)
                         .size(11.5)
-                        .color(accent),
+                        .color(theme::ink(dark)),
                 )
-                .wrap(),
-            );
-        }
-        check_again(ui, strings, dark, action);
+                .min_size(Vec2::new(0.0, 26.0)),
+            )
+            .clicked()
+    {
+        *action = SettingsAction::UpdateCheck;
     }
 
     ui.add_space(3.0);
@@ -254,27 +465,6 @@ fn update_section(
         )
         .wrap(),
     );
-}
-
-fn check_again(
-    ui: &mut egui::Ui,
-    strings: &crate::i18n::Strings,
-    dark: bool,
-    action: &mut SettingsAction,
-) {
-    if ui
-        .add(
-            egui::Button::new(
-                RichText::new(strings.update_check)
-                    .size(11.0)
-                    .color(theme::muted(dark)),
-            )
-            .frame(false),
-        )
-        .clicked()
-    {
-        *action = SettingsAction::UpdateCheck;
-    }
 }
 
 #[cfg(test)]
@@ -399,9 +589,63 @@ mod tests {
         harness.run();
 
         let _ = harness.get_by_label("Tidak bisa memeriksa pembaruan. Coba lagi.");
-        harness.get_by_label("Periksa lagi").click();
+        harness.get_by_label("Periksa pembaruan").click();
         harness.run();
         assert_eq!(action.get(), SettingsAction::UpdateCheck);
+    }
+
+    #[test]
+    fn version_and_auto_check_are_visible() {
+        let action = std::cell::Cell::new(SettingsAction::None);
+        let view = UpdateView {
+            version: "0.1.0".to_owned(),
+            auto_check: true,
+            ..UpdateView::default()
+        };
+        let mut harness = Harness::new_ui(|ui| {
+            let next = show(ui, Lang::Id, true, true, false, &view);
+            if next != SettingsAction::None {
+                action.set(next);
+            }
+        });
+        harness.run();
+
+        let _ = harness.get_by_label("Versi saat ini 0.1.0");
+        harness.get_by_label("Periksa pembaruan otomatis").click();
+        harness.run();
+        assert_eq!(action.get(), SettingsAction::SetAutoCheck(false));
+    }
+
+    #[test]
+    fn available_version_shows_the_transition() {
+        let view = UpdateView {
+            version: "0.1.0".to_owned(),
+            available: Some("0.2.0".to_owned()),
+            ..UpdateView::default()
+        };
+        let mut harness = Harness::new_ui(|ui| {
+            let _ = show(ui, Lang::Id, true, true, false, &view);
+        });
+        harness.run();
+
+        let _ = harness.get_by_label("Versi saat ini 0.1.0 » 0.2.0");
+        let _ = harness.get_by_label("Versi 0.2.0 tersedia.");
+    }
+
+    #[test]
+    fn ignored_version_is_labelled() {
+        let view = UpdateView {
+            version: "0.1.0".to_owned(),
+            available: Some("0.2.0".to_owned()),
+            ignored_version: Some("0.2.0".to_owned()),
+            ..UpdateView::default()
+        };
+        let mut harness = Harness::new_ui(|ui| {
+            let _ = show(ui, Lang::Id, true, true, false, &view);
+        });
+        harness.run();
+
+        let _ = harness.get_by_label("Versi 0.2.0 diabaikan.");
     }
     #[test]
     fn settings_fit_the_default_window() {

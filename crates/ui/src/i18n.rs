@@ -112,11 +112,50 @@ pub struct Strings {
     pub update_failed: &'static str,
     pub update_check: &'static str,
     pub update_note: &'static str,
+    /// Contains one `{}` for the running version.
+    pub update_version: &'static str,
+    pub update_auto: &'static str,
+    pub update_auto_hint: &'static str,
+    /// Contains one `{}` for the ignored version.
+    pub update_ignored: &'static str,
+    pub update_dialog_title: &'static str,
+    /// Contains two `{}` placeholders: the running version, then the new one.
+    pub update_dialog_versions: &'static str,
+    pub update_notes: &'static str,
+    pub update_notes_empty: &'static str,
+    pub update_now: &'static str,
+    pub update_later: &'static str,
+    pub update_ignore: &'static str,
+    pub update_all_notes: &'static str,
     pub tray_note: &'static str,
     pub theme_light: &'static str,
     pub theme_dark: &'static str,
     pub bg_desk: &'static str,
     pub bg_arc: &'static str,
+    pub drag_hint: &'static str,
+    pub finish_confirm_title: &'static str,
+    /// Contains one `{}` for the task title.
+    pub finish_confirm_body: &'static str,
+    pub finish_confirm_yes: &'static str,
+    pub finish_confirm_cancel: &'static str,
+    pub history_all_dates: &'static str,
+    pub history_date_filter: &'static str,
+    pub history_empty_day: &'static str,
+    pub history_copy: &'static str,
+    pub history_export: &'static str,
+    /// Contains one `{}` for the number of copied entries.
+    pub history_copied: &'static str,
+    pub history_exported: &'static str,
+    pub history_export_failed: &'static str,
+    /// Contains two `{}` placeholders: the current page, then the page count.
+    pub history_page: &'static str,
+    pub history_previous: &'static str,
+    pub history_next: &'static str,
+    pub history_calendar: &'static str,
+    pub history_export_hint: &'static str,
+    /// Monday-first short weekday labels for the calendar.
+    pub weekdays: [&'static str; 7],
+    pub months: [&'static str; 12],
     pub help_intro: &'static str,
     pub help_category_bodies: [&'static str; 4],
     pub help_title: &'static str,
@@ -134,6 +173,9 @@ pub struct Strings {
     pub credit_data: &'static str,
     pub credit_thanks: &'static str,
     pub credit_link: &'static str,
+    pub credit_contact: &'static str,
+    pub credit_email: &'static str,
+    pub credit_linkedin: &'static str,
     pub credit_license: &'static str,
     pub licenses: &'static str,
     pub licenses_intro: &'static str,
@@ -224,13 +266,58 @@ pub static ID: Strings = Strings {
     update_ready: "Siap dipasang. Mulai ulang untuk memperbarui.",
     update_restart: "Mulai ulang",
     update_failed: "Tidak bisa memeriksa pembaruan. Coba lagi.",
-    update_check: "Periksa lagi",
+    update_check: "Periksa pembaruan",
     update_note: "Diperiksa dari GitHub. Tanpa telemetri, tanpa data pribadi.",
+    update_version: "Versi saat ini {}",
+    update_auto: "Periksa pembaruan otomatis",
+    update_auto_hint: "Saat aplikasi dibuka dan setiap 24 jam.",
+    update_ignored: "Versi {} diabaikan.",
+    update_dialog_title: "Pembaruan tersedia",
+    update_dialog_versions: "{} » {}",
+    update_notes: "Apa yang baru",
+    update_notes_empty: "Catatan rilis tidak tersedia.",
+    update_now: "Perbarui sekarang",
+    update_later: "Nanti",
+    update_ignore: "Abaikan versi ini",
+    update_all_notes: "Lihat semua catatan rilis",
     tray_note: "Ikon tray aktif selama Pungkas berjalan. Menunya berisi Buka dan Keluar.",
     theme_light: "Mode terang",
     theme_dark: "Mode gelap",
     bg_desk: "Latar meja kertas",
     bg_arc: "Latar lengkung fokus",
+    drag_hint: "Seret untuk memindah prioritas",
+    finish_confirm_title: "Selesaikan tugas?",
+    finish_confirm_body: "Tugas \"{}\" akan dicatat di riwayat dan dikosongkan dari papan.",
+    finish_confirm_yes: "Ya, selesaikan",
+    finish_confirm_cancel: "Batal",
+    history_all_dates: "Semua tanggal",
+    history_date_filter: "Pilih tanggal",
+    history_empty_day: "Belum ada riwayat pada tanggal ini.",
+    history_copy: "Salin",
+    history_export: "Ekspor CSV",
+    history_copied: "{} entri disalin.",
+    history_exported: "CSV disimpan.",
+    history_export_failed: "Tidak bisa menyimpan CSV.",
+    history_page: "{} / {}",
+    history_previous: "Halaman sebelumnya",
+    history_next: "Halaman berikutnya",
+    history_calendar: "Kalender",
+    history_export_hint: "Mengikuti filter tanggal.",
+    weekdays: ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"],
+    months: [
+        "Januari",
+        "Februari",
+        "Maret",
+        "April",
+        "Mei",
+        "Juni",
+        "Juli",
+        "Agustus",
+        "September",
+        "Oktober",
+        "November",
+        "Desember",
+    ],
     help_intro: "Mana yang dikerjakan dulu? Lihat empat kotak.",
     help_category_bodies: [
         "Penting + mendesak. Ada dampak, ada tenggat.",
@@ -243,10 +330,10 @@ pub static ID: Strings = Strings {
         "Isi satu tugas per baris. Maks 60 karakter.",
         "Pilih durasi 30–120 menit. Tekan tombol mulai.",
         "Hanya satu timer jalan. Mulai yang lain, ada peringatan dulu.",
-        "Tekan Selesai kalau beres. Ada 5 detik untuk membatalkan.",
+        "Tekan Selesai kalau beres. Konfirmasi dulu, lalu ada 5 detik untuk membatalkan.",
         "Timer habis? Konfirmasi selesai, atau istirahat 10 menit dulu.",
         "Dua timer habis untuk tugas yang sama: tawaran istirahat 20 atau 30 menit.",
-        "Panah atas dan bawah menukar posisi. Pindah kotak berarti ganti prioritas.",
+        "Seret titik di kiri baris untuk memindah prioritas. Panah atas dan bawah tetap bisa dipakai.",
     ],
     philosophy_intro: "PUNGKAS: tujuh langkah singkat.",
     philosophy_rows: &[
@@ -280,6 +367,9 @@ pub static ID: Strings = Strings {
     credit_data: "Data disimpan di komputer ini. Tanpa telemetri. Jaringan hanya untuk memeriksa pembaruan.",
     credit_thanks: "Terima kasih: Eisenhower, Pomodoro (Francesco Cirillo), egui.",
     credit_link: "github.com/ASQAL90/Pungkas",
+    credit_contact: "Kontak",
+    credit_email: "madinalani@gmail.com",
+    credit_linkedin: "linkedin.com/in/madinalani",
     credit_license: "Lisensi MIT. © 2026 Muhammad Nashiruddin Al-Asqalani.",
     licenses: "Lisensi pihak ketiga",
     licenses_intro: "Teks lengkap ada di LICENSE dan THIRD_PARTY_NOTICES di repositori.",
@@ -374,13 +464,58 @@ pub static EN: Strings = Strings {
     update_ready: "Ready to install. Restart to update.",
     update_restart: "Restart",
     update_failed: "Could not check for updates. Try again.",
-    update_check: "Check again",
+    update_check: "Check for updates",
     update_note: "Checked from GitHub. No telemetry, no personal data.",
+    update_version: "Current version {}",
+    update_auto: "Check for updates automatically",
+    update_auto_hint: "At launch and every 24 hours.",
+    update_ignored: "Version {} is ignored.",
+    update_dialog_title: "Update available",
+    update_dialog_versions: "{} » {}",
+    update_notes: "What is new",
+    update_notes_empty: "Release notes are not available.",
+    update_now: "Update now",
+    update_later: "Later",
+    update_ignore: "Ignore this version",
+    update_all_notes: "View all release notes",
     tray_note: "The tray icon stays active while Pungkas runs. Its menu offers Open and Quit.",
     theme_light: "Light mode",
     theme_dark: "Dark mode",
     bg_desk: "Paper desk background",
     bg_arc: "Focus arc background",
+    drag_hint: "Drag to change priority",
+    finish_confirm_title: "Finish this task?",
+    finish_confirm_body: "The task \"{}\" will be recorded in history and cleared from the board.",
+    finish_confirm_yes: "Yes, finish",
+    finish_confirm_cancel: "Cancel",
+    history_all_dates: "All dates",
+    history_date_filter: "Choose a date",
+    history_empty_day: "No history on this date.",
+    history_copy: "Copy",
+    history_export: "Export CSV",
+    history_copied: "{} entries copied.",
+    history_exported: "CSV saved.",
+    history_export_failed: "Could not save the CSV.",
+    history_page: "{} / {}",
+    history_previous: "Previous page",
+    history_next: "Next page",
+    history_calendar: "Calendar",
+    history_export_hint: "Follows the date filter.",
+    weekdays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    months: [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+    ],
     help_intro: "Which task comes first? Look at the four boxes.",
     help_category_bodies: [
         "Important and urgent. It has impact and a deadline.",
@@ -393,10 +528,10 @@ pub static EN: Strings = Strings {
         "Enter one task per row. Maximum 60 characters.",
         "Choose a duration from 30 to 120 minutes. Press Start to begin.",
         "Only one timer runs. Starting another asks for confirmation first.",
-        "Press Finish when the task is done. You have 5 seconds to undo.",
+        "Press Finish when the task is done. Confirm first, then you have 5 seconds to undo.",
         "Time is up? Confirm completion, or take a 10-minute break first.",
         "Two expired timers for the same task offer a 20 or 30 minute break.",
-        "The arrow buttons swap positions. Crossing a box changes the priority.",
+        "Drag the dots at the left of a row to change priority. The arrow buttons still work.",
     ],
     philosophy_intro: "PUNGKAS: seven short steps.",
     philosophy_rows: &[
@@ -430,6 +565,9 @@ pub static EN: Strings = Strings {
     credit_data: "Data is stored on this computer. No telemetry. The network is used only to check for updates.",
     credit_thanks: "Acknowledgements: Eisenhower, Pomodoro (Francesco Cirillo), egui.",
     credit_link: "github.com/ASQAL90/Pungkas",
+    credit_contact: "Contact",
+    credit_email: "madinalani@gmail.com",
+    credit_linkedin: "linkedin.com/in/madinalani",
     credit_license: "MIT License. © 2026 Muhammad Nashiruddin Al-Asqalani.",
     licenses: "Third-party licenses",
     licenses_intro: "Full texts are in LICENSE and THIRD_PARTY_NOTICES in the repository.",
@@ -489,6 +627,29 @@ mod tests {
             assert!(!strings.update_failed.is_empty());
             assert!(!strings.update_check.is_empty());
             assert!(!strings.update_note.is_empty());
+            assert_eq!(strings.update_version.matches("{}").count(), 1);
+            assert!(!strings.update_auto.is_empty());
+            assert!(!strings.update_auto_hint.is_empty());
+            assert_eq!(strings.update_ignored.matches("{}").count(), 1);
+            assert!(!strings.update_dialog_title.is_empty());
+            assert_eq!(strings.update_dialog_versions.matches("{}").count(), 2);
+            assert!(!strings.update_notes.is_empty());
+            assert!(!strings.update_notes_empty.is_empty());
+            assert!(!strings.update_now.is_empty());
+            assert!(!strings.update_later.is_empty());
+            assert!(!strings.update_ignore.is_empty());
+            assert!(!strings.update_all_notes.is_empty());
+            assert!(!strings.drag_hint.is_empty());
+            assert_eq!(strings.finish_confirm_body.matches("{}").count(), 1);
+            assert!(!strings.history_all_dates.is_empty());
+            assert_eq!(strings.history_page.matches("{}").count(), 2);
+            assert_eq!(strings.history_copied.matches("{}").count(), 1);
+            assert!(!strings.history_export_hint.is_empty());
+            assert_eq!(strings.weekdays.len(), 7);
+            assert_eq!(strings.months.len(), 12);
+            assert!(!strings.credit_contact.is_empty());
+            assert!(strings.credit_email.contains('@'));
+            assert!(strings.credit_linkedin.contains("linkedin.com"));
             assert!(!strings.switch_title.is_empty());
             assert_eq!(strings.switch_body.matches("{}").count(), 2);
             assert!(!strings.switch_confirm.is_empty());

@@ -62,7 +62,14 @@ Permintaan pengguna menambah alur setelah timer habis. PRD belum mengaturnya.
   warna aksen dan menampilkan petunjuk. Tekanan kedua mengakhiri tugas, mencatat
   riwayat, dan mengosongkan slot. Tugas tidak hilang di antara dua tekanan.
 - **✓ pada timer yang sudah habis membuka popup yang sama**, bukan langsung
-  menghapus. ✓ pada tugas idle/berjalan tetap menyelesaikan langsung.
+  menghapus. ✓ pada tugas idle/berjalan juga tidak langsung menghapus: dialog
+  konfirmasi singkat muncul dulu. Kalau timer sedang berjalan, timer dijeda
+  selama dialog terbuka dan lanjut lagi bila pengguna membatalkan.
+- **Papan disimpan saat berubah dan saat keluar.** `board.json` memuat delapan
+  slot, durasi, dan status timer. Saat dibuka, data dinormalisasi: judul
+  dipotong ke 60 karakter, durasi dijepit ke 30–120 menit, timer ganda
+  dipangkas ke satu slot aktif, dan timer berjalan tetap dihitung dengan jam
+  dinding. Tugas yang sudah diisi tidak hilang setelah aplikasi ditutup.
 - **Belum selesai berarti istirahat 10 menit.** Tujuannya mengumpulkan niat dan
   fokus sebelum melanjutkan tugas yang sama.
 - **Dua sesi habis berturut-turut untuk tugas yang sama di hari lokal yang sama**
@@ -98,6 +105,18 @@ Permintaan pengguna menambah alur setelah timer habis. PRD belum mengaturnya.
 - Jendela utama memakai `decorations(false)` dan `resizable(false)`. Tidak ada
   title bar bawaan; ikon, nama, titik seret, dan tombol ada di header.
   `ViewportCommand::StartDrag` dipanggil saat header atau titik seret di-drag.
+- **Label tidak bisa dipilih.** `interaction.selectable_labels = false` dipasang
+  global saat aplikasi dibuat, jadi menyeret jendela atau baris tidak pernah
+  memulai seleksi teks, termasuk di overlay modal. `TextEdit` tetap punya
+  seleksi sendiri.
+- **Kursor mengikuti aksi:** `Grab`/`Grabbing` di titik seret jendela dan baris,
+  `Text` di kolom judul, `PointingHand` di timer, prioritas, selesai, dan chip,
+  serta `NotAllowed` di tombol yang redup. Semua digambar lewat helper
+  `crates/ui/src/cursor.rs` supaya konsisten.
+- **Seret baris hanya dari titik kiri.** Titik itu satu-satunya drag source;
+  baris lain menjadi drop target dan menampilkan garis aksen di atas atau
+  bawahnya. Saat dilepas, `Board::move_to` menggeser slot dan mengikuti timer
+  yang sedang aktif. Panah ▲ ▼ tetap ada sebagai jalur alternatif.
 - Header memuat pita monokrom 22 px dari `icon-mono-128.rgba`, diwarnai dengan
   tinta tema (`theme::ink`). Ikon jendela native tetap memakai tile penuh warna;
   hanya chrome di dalam form yang monokrom. Tombol ×, bantuan, latar, tema,
@@ -145,18 +164,26 @@ Permintaan pengguna menambah alur setelah timer habis. PRD belum mengaturnya.
 - **Sumber:** GitHub Releases publik untuk `ASQAL90/Pungkas`, lewat
   `GET /repos/ASQAL90/Pungkas/releases/latest`. Repo privat tidak bisa dibaca
   tanpa token, jadi rilis harus publik. Tidak ada token yang disimpan.
-- **Pemeriksaan otomatis saat mulai**, di thread latar. Hasil masuk ke
-  Pengaturan: memeriksa, versi terbaru, versi baru tersedia, mengunduh, siap,
-  atau gagal. Tidak ada popup yang menginterupsi sesi fokus dan tidak ada
-  pemasangan diam-diam.
+- **Pemeriksaan otomatis aktif secara default**, sekali saat mulai lalu setiap
+  24 jam selama aplikasi berjalan. Bisa dimatikan lewat centang di Pengaturan.
+  Hasil otomatis hanya menandai ikon Pengaturan dengan titik; popup rilis tidak
+  menginterupsi sesi fokus. Membuka Pengaturan atau menekan **Periksa
+  pembaruan** membuka popup berisi catatan rilis dan pilihan **Perbarui
+  sekarang**, **Nanti**, atau **Abaikan versi ini**. Versi yang diabaikan hanya
+  dilewati sampai versi lebih baru muncul; pemeriksaan manual tetap
+  menampilkannya agar pilihan bisa diubah.
+- **Versi selalu terlihat** di bagian Pembaruan: `Versi saat ini 0.1.0`, atau
+  `0.1.0 » 0.2.0` saat ada rilis baru. Panah `→` tidak dipakai karena font
+  bawaan egui tidak memilikinya; `»` dirender dengan benar di kedua tema.
 - **Aset dipilih dari arsitektur proses**: `-windows-x64.zip` atau
   `-windows-x86.zip`. Nama ZIP mengikuti `Pungkas-<versi>-windows-<arch>.zip`.
 - **Verifikasi wajib.** Updater memakai digest `sha256:` dari GitHub bila ada;
   kalau tidak, ia mengambil aset rilis `SHA256SUMS.txt`. Tanpa salah satu
   sumber, unduhan ditolak. ZIP hanya dibaca untuk satu entri `pungkas.exe`,
   bukan diekstrak seluruhnya.
-- **Staging** di `%APPDATA%\Pungkas\update\` (`download.zip`,
-  `pungkas.exe`, `pending.json`). Setelah unduhan terverifikasi, tombol
+- **Staging** di `%APPDATA%\Pungkas\update\<arch>\` (`download.zip`,
+  `pungkas.exe`, `pending.json`), terpisah per arsitektur supaya build x86
+  tidak pernah memasang exe x64. Setelah unduhan terverifikasi, tombol
   **Mulai ulang** menjalankan exe yang sama dengan `--apply-update <pid>`.
   Helper ini berjalan sebelum single-instance dan tanpa jendela; ia menunggu
   proses lama keluar, mengganti exe, lalu membuka build baru. Exe lama
@@ -169,7 +196,16 @@ Permintaan pengguna menambah alur setelah timer habis. PRD belum mengaturnya.
   proses lama keluar, ia menulis `last-error.txt` dan mencoba membuka exe lama.
 - **Rilis** dibuat oleh `.github/workflows/release.yml` saat tag `v*` di-push:
   dua ZIP portabel plus `SHA256SUMS.txt` di akar rilis. ZIP sengaja tidak
-  di-commit.
+  di-commit. ZIP pengguna hanya berisi exe, README, LICENSE, dan
+  THIRD_PARTY_NOTICES; folder `brand/` tetap ada di repo tetapi tidak ikut
+  dikirim.
+- **Riwayat** bisa disaring per tanggal lewat kalender, 10 entri per halaman,
+  dan filter kembali ke semua tanggal setiap panel dibuka. **Salin** dan
+  **Ekspor CSV** mengambil semua entri yang cocok dengan filter, bukan hanya
+  halaman yang terlihat. Ekspor memakai dialog **Simpan sebagai** Windows
+  lewat `GetSaveFileNameW`.
+- **Undo** tampil sebagai bilah penuh di bawah dengan latar kontras tinggi,
+  bilah kemajuan 3 px, judul berelipsis, dan tombol **Batalkan** selebar tetap.
 
 ## Do Not Disturb (DND)
 
@@ -294,6 +330,10 @@ strategi B diaktifkan.
   memakai veil terang di atas warna kotak, label kategori punya pita aksen, dan
   baris yang timernya jalan diberi garis aksen. Saat pointer melewati baris,
   veil-nya naik satu tingkat seperti di mock.
+- **Ikon latar adalah miniatur monokrom dari latar sebenarnya.** Meja Kertas
+  memakai bloom sudut, garis sambung horizontal, dan kisi titik; Lengkung Fokus
+  memakai dua lengkung konsentris tanpa titik pusat. Siluet tekstur dibuat lebih
+  pekat di tema gelap, bukan sekadar versi terang yang diredupkan.
 - **Mock dipakai penuh untuk tampilan.** Padding 10 px, title bar 40 px dengan
   tiga titik seret, header kolom huruf kapital, chip 24 px, jarak kotak 7 px,
   dan padding kotak 5 px mengikuti `docs/mock/index.html`. Delapan baris berbagi

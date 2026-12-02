@@ -1,6 +1,7 @@
 //! egui views and copy for Pungkas.
 
 pub mod board_view;
+pub mod cursor;
 pub mod help_view;
 pub mod history_view;
 pub mod i18n;

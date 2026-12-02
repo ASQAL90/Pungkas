@@ -50,17 +50,18 @@ ikon, group icon, dan VERSION di `.rsrc`.
 | Area | Tes |
 |------|-----|
 | Timer | mulai, jeda, lanjut, reset, selesai sekali, lompatan sleep, hitung waktu fokus |
-| Papan | 8 slot, kategori dari posisi, batas 60 karakter, durasi valid, satu timer, deteksi pindah timer, swap, selesai + kosongkan slot, judul kosong/spasi tidak bisa mulai atau selesai |
-| Riwayat | batas 5000, urutan terbaru dulu, panel dan toast undo, undo menghapus entri terbaru dan mengembalikan tugas, jendela 5 detik |
-| Selesai & istirahat | popup setelah timer habis, konfirmasi dua langkah, istirahat 10 menit, tawaran 20/30 menit setelah dua sesi gagal, reset per hari/judul, lanjut tugas, batal saat mulai tugas lain |
+| Papan | 8 slot, kategori dari posisi, batas 60 karakter, durasi valid, satu timer, deteksi pindah timer, swap, `move_to` yang menggeser slot dan mengikuti timer, `normalize` saat data lama dimuat, selesai + kosongkan slot, judul kosong/spasi tidak bisa mulai atau selesai, `board.json` round-trip |
+| Riwayat | batas 5000, urutan terbaru dulu, filter tanggal, 10 entri per halaman, salin teks satu baris per tugas, CSV ber-BOM dengan escaping, panel dan toast undo, undo menghapus entri terbaru dan mengembalikan tugas, jendela 5 detik |
+| Selesai & istirahat | popup setelah timer habis, konfirmasi dua langkah, konfirmasi ✓ langsung, jeda timer saat dialog dan lanjut saat batal, istirahat 10 menit, tawaran 20/30 menit setelah dua sesi gagal, reset per hari/judul, lanjut tugas, batal saat mulai tugas lain |
 | Pindah timer | minta konfirmasi, timer lama tetap jalan sampai dikonfirmasi, batal tidak mengubah apa pun, timer habis membatalkan permintaan |
 | Pengaturan | default, clamp opasitas 60–100, round-trip JSON, `close_to_tray` dan `start_with_windows` untuk settings lama |
 | Startup | default menyala, pilihan tersimpan, perintah Run mengutip path berspasi, catatan gagal tampil |
+| Pembaruan | versi selalu tampil, transisi versi, centang otomatis, versi diabaikan, catatan rilis terbaca, staging per arsitektur, checksum dan ekstraksi exe |
 | Jendela | header kolom, 8 tombol ▶/❚❚ dan 8 tombol ✓ dengan label Mulai/Selesai, tombol redup saat judul kosong, modal pengaturan, label Finish di EN |
 | DND | default otomatis; manual tidak mengubah setting; fake controller enable/restore sekali dan membaca status; gagal enable jatuh ke manual; gagal restore bisa diulang; banner gagal menyebut Buka Pengaturan |
 | Instance | hanya satu jendela; peluncuran kedua memberi sinyal dan keluar |
 | i18n | toggle ID/EN, akronim PUNGKAS lengkap di dua bahasa |
-| Render | `egui_kittest` memastikan merek, Q1–Q4, banner DND, tombol pengaturan, popup selesai, peringatan pindah timer, tombol konfirmasi kedua, tawaran istirahat, panel riwayat, dan toast undo tergambar |
+| Render | `egui_kittest` memastikan merek, Q1–Q4, banner DND, tombol pengaturan, popup selesai, dialog konfirmasi ✓, peringatan pindah timer, tombol konfirmasi kedua, tawaran istirahat, panel riwayat dengan filter dan halaman, toast undo, versi dan centang pembaruan, serta kontak Kredit tergambar |
 
 ## Gate per milestone
 
@@ -102,9 +103,23 @@ Belum dijalankan. Centang setelah aplikasi nyata bisa dibuka.
 - [ ] Memulai tugas lain saat istirahat membatalkan istirahat.
 - [ ] Dua timer habis untuk tugas yang sama di hari yang sama menawarkan 20 atau
       30 menit; ganti hari atau ganti judul mengembalikan tawaran 10 menit.
-- [ ] ✓ mengosongkan slot; toast undo 5 detik; undo mengembalikan tugas dan
-      menghapus entri riwayat terbaru.
+- [ ] ✓ pada tugas idle/berjalan membuka dialog konfirmasi; "Batal" mengembalikan
+      timer yang tadi berjalan, "Ya, selesaikan" mencatat riwayat.
+- [ ] ✓ mengosongkan slot; bilah undo selebar jendela punya bilah kemajuan dan
+      tetap menampilkan tombol Batalkan meski judul panjang.
+- [ ] Undo 5 detik mengembalikan tugas dan menghapus entri riwayat terbaru.
 - [ ] Riwayat menyimpan waktu lokal dan bertahan setelah restart.
+- [ ] Tutup aplikasi dengan papan terisi, buka lagi: semua judul, durasi, dan
+      sisa timer kembali.
+- [ ] Riwayat: filter kalender, 10 entri per halaman, Salin dan Ekspor CSV
+      mengikuti filter di semua halaman; dialog Simpan sebagai bawaan Windows
+      muncul dan file CSV terbuka rapi di Excel.
+- [ ] Seret titik kiri baris memindahkan tugas; baris lain bergeser; timer yang
+      aktif ikut pindah. Menyeret judul tidak memindahkan baris dan tidak
+      menyeleksi teks.
+- [ ] Kursor berubah jadi tangan saat menunjuk timer/prioritas/selesai, jadi
+      teks di kolom judul, cakar saat menyeret, dan dilarang di tombol redup.
+- [ ] Tab Kredit: email dan LinkedIn bisa diklik, versi aplikasi terlihat.
 
 ### Jendela
 
@@ -186,8 +201,18 @@ Belum dijalankan. Centang setelah aplikasi nyata bisa dibuka.
 Uji ini butuh koneksi dan rilis publik di GitHub. Jangan jalankan saat repo masih
 privat; pemeriksaan akan gagal dan itu benar.
 
-- [ ] Saat mulai, Pengaturan menampilkan "Memeriksa pembaruan…" sebentar, lalu
-      "Sudah versi terbaru (0.1.0)." bila belum ada rilis yang lebih baru.
+- [ ] Saat mulai, pemeriksaan otomatis berjalan tanpa popup; ikon Pengaturan
+      diberi titik bila ada rilis baru.
+- [ ] Pengaturan selalu menampilkan "Versi saat ini 0.1.0"; saat ada rilis baru
+      tampil "0.1.0 » 0.1.1".
+- [ ] Membuka Pengaturan atau menekan **Periksa pembaruan** menampilkan popup
+      berisi catatan rilis, **Perbarui sekarang**, **Nanti**, dan **Abaikan
+      versi ini**.
+- [ ] "Abaikan versi ini" menyimpan versi itu; pemeriksaan otomatis berikutnya
+      tidak menandai versi yang sama, tetapi versi lebih baru tetap muncul dan
+      pemeriksaan manual masih menampilkannya.
+- [ ] Mematikan centang otomatis menghentikan jadwal 24 jam; menyalakannya lagi
+      memeriksa sekarang.
 - [ ] Tanpa jaringan, bagian pembaruan menampilkan catatan gagal; papan, timer,
       riwayat, dan DND tetap jalan. Tidak ada crash atau dialog yang memblokir.
 - [ ] Rilis uji dengan tag lebih baru (misalnya `v0.1.1`) memunculkan
@@ -198,9 +223,11 @@ privat; pemeriksaan akan gagal dan itu benar.
       untuk memperbarui." dan tombol **Mulai ulang**.
 - [ ] Klik **Mulai ulang**: jendela lama menutup, helper tidak menampilkan
       jendela, build baru terbuka, dan versi di Pengaturan berubah.
-- [ ] Setelah restart, `%APPDATA%\Pungkas\update\` bersih (atau hanya berisi
-      `last-error.txt` bila gagal) dan tidak ada `pungkas-old-*.exe` yang
-      tertinggal.
+- [ ] Setelah restart, `%APPDATA%\Pungkas\update\<arch>\` bersih (atau hanya
+      berisi `last-error.txt` bila gagal) dan tidak ada `pungkas-old-*.exe`
+      yang tertinggal.
+- [ ] Staging x64 dan x86 terpisah: meninggalkan unduhan x64 tidak membuat build
+      x86 menawarkan **Mulai ulang**.
 - [ ] Data papan, riwayat, dan pengaturan tetap ada setelah pembaruan.
 - [ ] Checksum yang salah atau ZIP tanpa `pungkas.exe` ditolak; aplikasi lama
       tetap jalan dan hanya catatan gagal yang muncul.
@@ -213,6 +240,8 @@ privat; pemeriksaan akan gagal dan itu benar.
       mengembalikannya).
 - [ ] Rilis publik berisi dua ZIP dan `SHA256SUMS.txt`; isi checksum cocok
       dengan `Get-FileHash` di Windows.
+- [ ] ZIP pengguna tidak memuat folder `brand/`; isinya hanya exe, README,
+      LICENSE, THIRD_PARTY_NOTICES, dan SHA256SUMS.txt.
 
 ### Ketahanan
 

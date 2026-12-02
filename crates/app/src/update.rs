@@ -21,6 +21,8 @@ use sha2::{Digest, Sha256};
 
 /// `releases/latest` for the repository in `Cargo.toml`.
 const API_LATEST: &str = "https://api.github.com/repos/ASQAL90/Pungkas/releases/latest";
+/// Opened by "View all release notes". No API call is made.
+pub const RELEASES_URL: &str = "https://github.com/ASQAL90/Pungkas/releases";
 const CHECKSUMS_ASSET: &str = "SHA256SUMS.txt";
 const STAGED_EXE: &str = "pungkas.exe";
 const PENDING_FILE: &str = "pending.json";
@@ -87,6 +89,8 @@ pub struct Asset {
 pub struct Release {
     pub tag: String,
     pub version: Version,
+    /// The Markdown body GitHub shows as the release summary.
+    pub notes: String,
     pub assets: Vec<Asset>,
 }
 
@@ -114,6 +118,8 @@ pub enum Phase {
 #[derive(Debug, Deserialize)]
 struct RawRelease {
     tag_name: String,
+    #[serde(default)]
+    body: String,
     #[serde(default)]
     assets: Vec<RawAsset>,
     #[serde(default)]
@@ -159,6 +165,7 @@ pub fn parse_release(json: &str) -> Result<Release, String> {
     Ok(Release {
         tag: raw.tag_name,
         version,
+        notes: raw.body,
         assets,
     })
 }
@@ -263,12 +270,18 @@ pub fn update_dir() -> PathBuf {
         .join("update")
 }
 
+/// Downloads are kept per architecture, so an x86 build can never apply an
+/// x64 executable that an earlier run happened to leave behind.
+pub fn staging_dir() -> PathBuf {
+    update_dir().join(target_suffix())
+}
+
 pub fn pending_path() -> PathBuf {
-    update_dir().join(PENDING_FILE)
+    staging_dir().join(PENDING_FILE)
 }
 
 pub fn staged_exe_path() -> PathBuf {
-    update_dir().join(STAGED_EXE)
+    staging_dir().join(STAGED_EXE)
 }
 
 /// True when a verified executable is waiting for a restart.
@@ -319,7 +332,7 @@ fn download_and_stage(release: &Release) -> Result<Version, String> {
         return Err("release asset is too large".to_owned());
     }
 
-    let dir = update_dir();
+    let dir = staging_dir();
     fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
     let archive = dir.join("download.zip");
     let bytes = http_get(&asset.url, &[("User-Agent", "Pungkas-updater")])?;
@@ -700,6 +713,7 @@ mod tests {
         let release = parse_release(
             r#"{
                 "tag_name": "v0.2.0",
+                "body": "Ringkasan\n- Riwayat bisa diekspor.",
                 "assets": [
                     {
                         "name": "Pungkas-0.2.0-windows-x64.zip",
@@ -712,11 +726,27 @@ mod tests {
         )
         .unwrap();
         assert_eq!(release.version, Version::parse("0.2.0").unwrap());
+        assert!(release.notes.contains("Riwayat"));
         assert_eq!(release.assets.len(), 1);
         assert_eq!(release.assets[0].digest.as_deref(), Some("sha256:abc"));
 
         assert!(parse_release(r#"{"tag_name":"v0.2.0","draft":true}"#).is_err());
         assert!(parse_release(r#"{"tag_name":"nightly"}"#).is_err());
+    }
+
+    #[test]
+    fn staging_is_separated_by_architecture() {
+        let dir = staging_dir();
+        assert_eq!(
+            dir.file_name().and_then(|name| name.to_str()),
+            Some(target_suffix())
+        );
+        assert_eq!(
+            pending_path().parent(),
+            Some(staging_dir().as_path()),
+            "pending.json must live beside its own executable"
+        );
+        assert_eq!(staged_exe_path().parent(), Some(staging_dir().as_path()));
     }
 
     #[test]

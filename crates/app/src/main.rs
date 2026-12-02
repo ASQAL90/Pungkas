@@ -26,11 +26,12 @@ mod windows_app {
         Language, ManualDnd, Settings, SystemClock, Theme,
     };
     use pungkas_ui::help_view::{self, HelpAction, HelpTab};
-    use pungkas_ui::history_view;
+    use pungkas_ui::history_view::{self, HistoryAction, HistoryState};
     use pungkas_ui::session_view::{
-        self, BreakAction, BreakView, DndAction, DndBanner, DndView, ReviewAction, SwitchAction,
+        self, BreakAction, BreakView, DndAction, DndBanner, DndView, FinishAction, ReviewAction,
+        SwitchAction,
     };
-    use pungkas_ui::settings_view::{self, SettingsAction};
+    use pungkas_ui::settings_view::{self, SettingsAction, UpdateDialogAction, UpdateDialogView};
     use pungkas_ui::{board_view, Lang};
     use tray_icon::menu::{Menu, MenuEvent, MenuItem};
     use tray_icon::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
@@ -54,6 +55,8 @@ mod windows_app {
     const TRAY_QUIT: &str = "pungkas-quit";
     /// How often the running session confirms Windows still has DND on.
     const DND_RECHECK_MS: i64 = 4_000;
+    /// Automatic release checks run at launch and then once a day.
+    const UPDATE_INTERVAL_MS: i64 = 24 * 60 * 60 * 1_000;
     /// Set by the single-instance watcher when another launch asks for the window.
     static SHOW_REQUESTED: AtomicBool = AtomicBool::new(false);
     /// The first instance exposes its egui context here so the watcher thread
@@ -110,7 +113,17 @@ mod windows_app {
         theme_applied: Option<bool>,
         help_tab: Option<HelpTab>,
         history_open: bool,
+        history_state: HistoryState,
         settings_open: bool,
+        /// Board contents as last written, so the app can save only on change.
+        board_saved: pungkas_core::Board,
+        /// The release popup is only opened by a manual check or by opening
+        /// Settings while an update is waiting.
+        update_dialog_open: bool,
+        /// True while the in-flight check was started by the user.
+        update_manual: bool,
+        /// Epoch ms of the next automatic check. Zero disables the schedule.
+        next_update_check_ms: i64,
         /// Set when the Run key could not be written or removed.
         startup_error: bool,
         /// Last known result of the GitHub release check.
@@ -127,6 +140,13 @@ mod windows_app {
 
     impl PungkasApp {
         fn new(cc: &eframe::CreationContext<'_>) -> Self {
+            // Labels must never start a text selection: dragging the window or
+            // a task row should move the window or the row, not paint a cursor.
+            // Text edits keep their own selection behaviour. This is global so
+            // modal overlays and the tray menu follow the same rule.
+            cc.egui_ctx
+                .all_styles_mut(|style| style.interaction.selectable_labels = false);
+
             let store = Store::default_location();
             let settings = store.load_settings();
             let pending = store.load_recovery();
@@ -137,11 +157,22 @@ mod windows_app {
             // earlier run may have written.
             let startup_error = crate::startup::apply(settings.start_with_windows).is_err();
 
+            let now = SystemClock.now_unix_ms();
+
             // A download survives a close, so surface it again next launch.
-            // Otherwise check quietly in the background the first time.
+            // Otherwise check quietly in the background, but only when the
+            // user has left automatic checks on.
             let (update, update_rx) = match update::staged_version() {
                 Some(version) => (Phase::Ready(version), None),
-                None => (Phase::Checking, Some(update::start_check())),
+                None if settings.auto_check_updates => {
+                    (Phase::Checking, Some(update::start_check()))
+                }
+                None => (Phase::Idle, None),
+            };
+            let next_update_check_ms = if settings.auto_check_updates {
+                now + UPDATE_INTERVAL_MS
+            } else {
+                0
             };
 
             // Finish a change left behind by a run that did not exit cleanly,
@@ -180,7 +211,14 @@ mod windows_app {
                 Language::Id => Lang::Id,
             };
 
+            // Restore the board, repairing anything a crash or an old build
+            // left behind. A running timer keeps counting by wall clock.
+            let mut board = store.load_board();
+            board.normalize(now);
+            let board_saved = board.clone();
+
             let mut session = Session::default();
+            session.board = board;
             session.load_history(store.load_history());
 
             // The header uses the one-colour ribbon so it can be tinted with the
@@ -215,7 +253,12 @@ mod windows_app {
                 theme_applied: None,
                 help_tab: None,
                 history_open: false,
+                history_state: HistoryState::default(),
                 settings_open: false,
+                board_saved,
+                update_dialog_open: false,
+                update_manual: false,
+                next_update_check_ms,
                 startup_error,
                 update,
                 update_rx,
@@ -233,22 +276,32 @@ mod windows_app {
                 Some(Ok(UpdateEvent::Checked(Ok(Some(release))))) => {
                     self.update = Phase::Available(release);
                     self.update_rx = None;
+                    // The automatic check only lights the badge; the popup is
+                    // reserved for a manual check or opening the update panel.
+                    if self.update_manual {
+                        self.update_dialog_open = true;
+                    }
+                    self.update_manual = false;
                 }
                 Some(Ok(UpdateEvent::Checked(Ok(None)))) => {
                     self.update = Phase::Current(update::current_version());
                     self.update_rx = None;
+                    self.update_manual = false;
                 }
                 Some(Ok(UpdateEvent::Checked(Err(error)))) => {
                     self.update = Phase::Failed(error);
                     self.update_rx = None;
+                    self.update_manual = false;
                 }
                 Some(Ok(UpdateEvent::Downloaded(Ok(version)))) => {
                     self.update = Phase::Ready(version);
                     self.update_rx = None;
+                    self.update_manual = false;
                 }
                 Some(Ok(UpdateEvent::Downloaded(Err(error)))) => {
                     self.update = Phase::Failed(error);
                     self.update_rx = None;
+                    self.update_manual = false;
                 }
                 Some(Err(TryRecvError::Empty)) => {
                     ctx.request_repaint_after(Duration::from_millis(200));
@@ -261,12 +314,38 @@ mod windows_app {
             }
         }
 
-        fn check_updates(&mut self) {
-            if matches!(self.update, Phase::Checking | Phase::Downloading(_)) {
+        fn check_updates(&mut self, manual: bool) {
+            // A staged build must keep its "Restart" state; checking again
+            // would replace it with a fresh download offer.
+            if matches!(
+                self.update,
+                Phase::Checking | Phase::Downloading(_) | Phase::Ready(_)
+            ) {
+                self.next_update_check_ms = SystemClock.now_unix_ms() + UPDATE_INTERVAL_MS;
                 return;
             }
+            self.update_manual = manual;
             self.update = Phase::Checking;
             self.update_rx = Some(update::start_check());
+            self.next_update_check_ms = SystemClock.now_unix_ms() + UPDATE_INTERVAL_MS;
+        }
+
+        /// True when an update is waiting and the user has not skipped it.
+        fn update_badge(&self) -> bool {
+            match &self.update {
+                Phase::Available(release) => {
+                    self.settings.ignored_update.as_deref()
+                        != Some(release.version.to_string().as_str())
+                }
+                _ => false,
+            }
+        }
+
+        fn save_board_if_changed(&mut self) {
+            if self.session.board != self.board_saved {
+                let _ = self.store.save_board(&self.session.board);
+                self.board_saved = self.session.board.clone();
+            }
         }
 
         fn download_update(&mut self) {
@@ -288,17 +367,41 @@ mod windows_app {
         }
 
         fn update_view(&self) -> settings_view::UpdateView {
-            let mut view = settings_view::UpdateView::default();
+            let mut view = settings_view::UpdateView {
+                version: update::current_version().to_string(),
+                auto_check: self.settings.auto_check_updates,
+                ..settings_view::UpdateView::default()
+            };
             match &self.update {
                 Phase::Idle => {}
                 Phase::Checking => view.checking = true,
                 Phase::Current(version) => view.current = Some(version.to_string()),
-                Phase::Available(release) => view.available = Some(release.version.to_string()),
+                Phase::Available(release) => {
+                    view.available = Some(release.version.to_string());
+                    if self.settings.ignored_update.as_deref()
+                        == Some(release.version.to_string().as_str())
+                    {
+                        view.ignored_version = Some(release.version.to_string());
+                    }
+                }
                 Phase::Downloading(version) => view.downloading = Some(version.to_string()),
                 Phase::Ready(version) => view.ready = Some(version.to_string()),
                 Phase::Failed(_) => view.failed = true,
             }
             view
+        }
+
+        fn update_dialog_view(&self) -> Option<UpdateDialogView> {
+            let Phase::Available(release) = &self.update else {
+                return None;
+            };
+            Some(UpdateDialogView {
+                current: update::current_version().to_string(),
+                available: release.version.to_string(),
+                notes: release.notes.clone(),
+                ignored: self.settings.ignored_update.as_deref()
+                    == Some(release.version.to_string().as_str()),
+            })
         }
 
         /// Hide the window when the tray can bring it back, otherwise quit.
@@ -457,11 +560,31 @@ mod windows_app {
             let now = SystemClock.now_unix_ms();
             let day = local_day(now);
             self.session.poll(now, &day);
-            let focus_running = self.session.board.active_slot.is_some();
+            let focus_running =
+                self.session.board.active_slot.is_some() || self.session.finish_holds_focus();
             self.sync_dnd(focus_running, now);
+
+            // Persist even while the window is hidden, so a timer that finishes
+            // in the tray is already written when the window comes back.
+            if self.session.take_history_dirty() {
+                let _ = self.store.save_history(&self.session.history);
+            }
+            self.save_board_if_changed();
 
             self.poll_tray(ctx);
             self.poll_update(ctx);
+
+            // Automatic checks run once a day while the app stays open. Turning
+            // the option off clears the schedule; turning it back on checks now.
+            if self.settings.auto_check_updates {
+                if self.next_update_check_ms == 0 {
+                    self.next_update_check_ms = now + UPDATE_INTERVAL_MS;
+                } else if now >= self.next_update_check_ms && self.update_rx.is_none() {
+                    self.check_updates(false);
+                }
+            } else {
+                self.next_update_check_ms = 0;
+            }
 
             // Another launch signalled the show event instead of opening a
             // second window. Bring this one forward.
@@ -472,6 +595,11 @@ mod windows_app {
         }
 
         fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+            // Labels must never start a text selection: dragging the window or
+            // a task row should move the window or the row, not paint a cursor.
+            // Text edits keep their own selection behaviour.
+            ui.style_mut().interaction.selectable_labels = false;
+
             let system_dark = ui
                 .ctx()
                 .system_theme()
@@ -495,7 +623,8 @@ mod windows_app {
             let now = SystemClock.now_unix_ms();
             let day = local_day(now);
 
-            let focus_running = self.session.board.active_slot.is_some();
+            let focus_running =
+                self.session.board.active_slot.is_some() || self.session.finish_holds_focus();
 
             let break_view = self
                 .session
@@ -507,6 +636,7 @@ mod windows_app {
             let dnd_view = self.dnd_view(focus_running);
 
             let lang_before = self.lang;
+            let settings_badge = self.update_badge();
             let response = board_view::show(
                 ui,
                 &mut self.session.board,
@@ -516,6 +646,7 @@ mod windows_app {
                 dnd_view,
                 break_view,
                 self.header_icon.as_ref(),
+                settings_badge,
             );
 
             if self.lang != lang_before {
@@ -544,18 +675,24 @@ mod windows_app {
             if response.history_request {
                 self.settings_open = false;
                 self.history_open = true;
+                // Q9: every visit starts at "all dates".
+                self.history_state.reset();
             }
             if response.settings_request {
                 self.help_tab = None;
                 self.history_open = false;
                 self.settings_open = true;
+                // Opening the update status shows the release summary once.
+                if matches!(self.update, Phase::Available(_)) {
+                    self.update_dialog_open = true;
+                }
             }
             if response.hide_request {
                 self.hide_or_exit(ui.ctx());
             }
 
-            if let Some(done) = response.completed {
-                self.session.record_completion(done.slot, done.task, now);
+            if let Some(index) = response.finish_request {
+                self.session.request_finish(index, now);
             }
 
             if let Some(index) = response.review_request {
@@ -598,6 +735,18 @@ mod windows_app {
                 ReviewAction::None => {}
             }
 
+            if let Some(title) = self
+                .session
+                .finish_confirm()
+                .map(|pending| pending.title.clone())
+            {
+                match session_view::finish_dialog(ui, self.lang, &title) {
+                    FinishAction::Confirm => self.session.confirm_finish(now),
+                    FinishAction::Cancel => self.session.cancel_finish(now),
+                    FinishAction::None => {}
+                }
+            }
+
             let switch_view = self.session.pending_switch().map(|target| {
                 let from = self
                     .session
@@ -623,11 +772,36 @@ mod windows_app {
                 }
             }
 
-            if self.history_open
-                && history_view::show(ui, self.lang, &self.session.history)
-                    == history_view::HistoryAction::Close
-            {
-                self.history_open = false;
+            if self.history_open {
+                match history_view::show(
+                    ui,
+                    self.lang,
+                    &self.session.history,
+                    &mut self.history_state,
+                ) {
+                    HistoryAction::Close => self.history_open = false,
+                    HistoryAction::Copy { text, count } => {
+                        ui.ctx().copy_text(text);
+                        let message = self
+                            .lang
+                            .strings()
+                            .history_copied
+                            .replace("{}", &count.to_string());
+                        self.history_state.set_message(message);
+                    }
+                    HistoryAction::Export { csv } => match save_csv(&csv, self.lang) {
+                        Ok(true) => {
+                            let message = self.lang.strings().history_exported.to_owned();
+                            self.history_state.set_message(message);
+                        }
+                        Ok(false) => {}
+                        Err(_) => {
+                            let message = self.lang.strings().history_export_failed.to_owned();
+                            self.history_state.set_error(message);
+                        }
+                    },
+                    HistoryAction::None => {}
+                }
             }
 
             if let Some(mut tab) = self.help_tab {
@@ -663,21 +837,56 @@ mod windows_app {
                             Err(_) => self.startup_error = true,
                         }
                     }
-                    SettingsAction::UpdateCheck => self.check_updates(),
+                    SettingsAction::SetAutoCheck(value) => {
+                        self.settings.auto_check_updates = value;
+                        let _ = self.store.save_settings(&self.settings);
+                        if value {
+                            self.next_update_check_ms = 0;
+                            self.check_updates(false);
+                        } else {
+                            self.next_update_check_ms = 0;
+                        }
+                    }
+                    SettingsAction::UpdateCheck => self.check_updates(true),
                     SettingsAction::UpdateDownload => self.download_update(),
                     SettingsAction::UpdateRestart => self.restart_for_update(ui.ctx()),
                     SettingsAction::None => {}
                 }
             }
 
+            if self.update_dialog_open {
+                if let Some(view) = self.update_dialog_view() {
+                    match settings_view::update_dialog(ui, self.lang, &view) {
+                        UpdateDialogAction::Download => {
+                            self.update_dialog_open = false;
+                            self.download_update();
+                        }
+                        UpdateDialogAction::Later => self.update_dialog_open = false,
+                        UpdateDialogAction::Ignore => {
+                            self.settings.ignored_update = Some(view.available.clone());
+                            let _ = self.store.save_settings(&self.settings);
+                            self.update_dialog_open = false;
+                        }
+                        UpdateDialogAction::AllNotes => {
+                            ui.ctx()
+                                .open_url(egui::OpenUrl::new_tab(update::RELEASES_URL));
+                        }
+                        UpdateDialogAction::None => {}
+                    }
+                } else {
+                    self.update_dialog_open = false;
+                }
+            }
+
             // The undo chip sits above the board but below any modal.
             self.session.expire_undo(now);
-            let pending_undo = self
-                .session
-                .undo_pending(now)
-                .map(|(title, seconds)| (title.to_owned(), seconds));
-            if let Some((title, seconds)) = pending_undo {
-                if history_view::undo_toast(ui, self.lang, &title, seconds) {
+            let pending_undo = self.session.undo_pending(now).and_then(|(title, seconds)| {
+                self.session
+                    .undo_progress(now)
+                    .map(|progress| (title.to_owned(), seconds, progress))
+            });
+            if let Some((title, seconds, progress)) = pending_undo {
+                if history_view::undo_toast(ui, self.lang, &title, seconds, progress) {
                     self.session.undo(now);
                 }
             }
@@ -700,6 +909,7 @@ mod windows_app {
             if self.dnd.end().is_ok() {
                 let _ = self.store.clear_recovery();
             }
+            self.save_board_if_changed();
         }
     }
 
@@ -799,6 +1009,62 @@ mod windows_app {
             options,
             Box::new(|cc| Ok(Box::new(PungkasApp::new(cc)))),
         )
+    }
+
+    /// Native Windows Save As dialog for the history CSV.
+    ///
+    /// Returns `Ok(false)` when the user cancels, so a cancelled dialog does
+    /// not report a save failure.
+    fn save_csv(csv: &str, lang: Lang) -> Result<bool, String> {
+        use std::os::windows::ffi::OsStringExt;
+        use windows::core::{PCWSTR, PWSTR};
+        use windows::Win32::UI::Controls::Dialogs::{
+            GetSaveFileNameW, OFN_EXPLORER, OFN_NOCHANGEDIR, OFN_OVERWRITEPROMPT,
+            OFN_PATHMUSTEXIST, OPENFILENAMEW,
+        };
+
+        let (all_files, title, default_name) = match lang {
+            Lang::Id => (
+                "Semua berkas (*.*)",
+                "Ekspor riwayat",
+                "pungkas-riwayat.csv",
+            ),
+            Lang::En => ("All files (*.*)", "Export history", "pungkas-history.csv"),
+        };
+        let filter: Vec<u16> = format!("CSV (*.csv)\0*.csv\0{all_files}\0*.*\0\0")
+            .encode_utf16()
+            .collect();
+        let title: Vec<u16> = format!("{title}\0").encode_utf16().collect();
+        let default_name: Vec<u16> = format!("{default_name}\0").encode_utf16().collect();
+        let extension: Vec<u16> = "csv\0".encode_utf16().collect();
+
+        let mut buffer = vec![0u16; 32 * 1024];
+        for (slot, value) in buffer.iter_mut().zip(default_name.iter()) {
+            *slot = *value;
+        }
+
+        let mut dialog = OPENFILENAMEW {
+            lStructSize: std::mem::size_of::<OPENFILENAMEW>() as u32,
+            lpstrFilter: PCWSTR(filter.as_ptr()),
+            lpstrFile: PWSTR(buffer.as_mut_ptr()),
+            nMaxFile: buffer.len() as u32,
+            lpstrTitle: PCWSTR(title.as_ptr()),
+            lpstrDefExt: PCWSTR(extension.as_ptr()),
+            Flags: OFN_EXPLORER | OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR,
+            ..Default::default()
+        };
+
+        if unsafe { GetSaveFileNameW(&mut dialog) }.0 == 0 {
+            return Ok(false);
+        }
+
+        let length = buffer
+            .iter()
+            .position(|value| *value == 0)
+            .unwrap_or_default();
+        let path = std::path::PathBuf::from(std::ffi::OsString::from_wide(&buffer[..length]));
+        std::fs::write(path, csv).map_err(|error| error.to_string())?;
+        Ok(true)
     }
 
     /// Bring the hidden window back to the foreground.
