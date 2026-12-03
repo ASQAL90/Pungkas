@@ -32,7 +32,10 @@ jobs:
       - name: Record the simulation
         run: node scripts/demo/record.mjs
 
-      - name: Upload video
+      - name: Render crisp screenshots
+        run: node scripts/demo/shots.mjs
+
+      - name: Upload video and screenshots
         uses: actions/upload-artifact@v4
         with:
           name: pungkas-0.1.0-demo
@@ -41,5 +44,6 @@ jobs:
             out/pungkas-0.1.0-demo-poster.jpg
             out/pungkas-0.1.0-demo-preview.gif
             out/contact-sheet.jpg
+            out/shots/*.png
           if-no-files-found: error
           retention-days: 14
