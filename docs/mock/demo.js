@@ -107,17 +107,17 @@
   async function click(element, wait) {
     if (!element) throw new Error("demo: element not found");
     try { element.scrollIntoView({ block: "center", inline: "center" }); } catch (e) { /* ignore */ }
-    await sleep(220);
+    await sleep(150);
     var p = point(element);
     cursor.style.transform = "translate(" + (p.x - 2) + "px," + (p.y - 2) + "px)";
-    await sleep(430);
+    await sleep(380);
     ring.style.left = (p.x - 14) + "px";
     ring.style.top = (p.y - 14) + "px";
     ring.classList.remove("go");
     void ring.offsetWidth;
     ring.classList.add("go");
     element.click();
-    await sleep(wait == null ? 420 : wait);
+    await sleep(wait == null ? 380 : wait);
   }
 
   async function type(element, text, delay) {
@@ -127,7 +127,7 @@
     for (var i = 0; i < text.length; i++) {
       element.value += text.charAt(i);
       element.dispatchEvent(new Event("input", { bubbles: true }));
-      await sleep(delay == null ? 52 : delay);
+      await sleep(delay == null ? 42 : delay);
     }
     element.blur();
     await sleep(260);
@@ -170,72 +170,70 @@
       ]);
 
       setScene(0);
-      await sleep(2600);
+      await sleep(2400);
 
       setScene(1);
-      await sleep(500);
+      await sleep(450);
       var taskInput = q('.row[data-i="0"] .task');
-      await click(taskInput, 260);
-      await type(taskInput, "Laporan bulanan", 50);
-      await click(q('.row[data-i="0"] .go'), 700);
-      await sleep(2600);
+      await click(taskInput, 240);
+      await type(taskInput, "Laporan bulanan", 42);
+      await click(q('.row[data-i="0"] .go'), 800);
+      await sleep(2300);
 
       setScene(2);
-      await sleep(500);
-      await click(q('.row[data-i="1"] .go'), 900);
-      await sleep(500);
-      await click(q('[data-action="switchcancel"]'), 700);
-      await sleep(1500);
+      await sleep(450);
+      await click(q('.row[data-i="1"] .go'), 850);
+      await sleep(450);
+      await click(q('[data-action="switchcancel"]'), 600);
+      await sleep(1300);
 
       setScene(3);
-      await sleep(500);
-      await click(q('.row[data-i="0"] .go'), 600);
-      await click(byId("themeBtn"), 900);
-      await click(byId("bgBtn"), 1100);
-      await sleep(1300);
+      await sleep(450);
+      await click(byId("themeBtn"), 850);
+      await click(byId("bgBtn"), 1000);
+      await sleep(1500);
 
       setScene(4);
-      await sleep(500);
-      await click(q('.row[data-i="0"] .go'), 900);
-      await sleep(900);
+      await sleep(450);
       w.__pungkasDemo.expireTimer();
       await sleep(1000);
-      await click(q('[data-action="confirm"]'), 700);
-      await click(q('[data-action="confirm"]'), 950);
-      await sleep(1900);
+      await click(q('[data-action="confirm"]'), 650);
+      await click(q('[data-action="confirm"]'), 900);
+      await sleep(3600);
 
       setScene(5);
-      await sleep(500);
-      await click(byId("historyBtn"), 1000);
-      await click(q('[data-hist="cal"]'), 900);
-      await sleep(500);
+      await sleep(450);
+      await click(byId("historyBtn"), 950);
+      await click(q('[data-hist="cal"]'), 850);
+      await sleep(450);
       var marked = q('.calday.has:not(.today)');
-      if (marked) await click(marked, 1000);
-      await click(q('[data-hist="copy"]'), 900);
-      await click(q('[data-hist="export"]'), 800);
+      if (marked) await click(marked, 950);
+      await click(q('[data-hist="copy"]'), 800);
+      await click(q('[data-hist="export"]'), 750);
       await sleep(400);
-      await click(byId("saveOk"), 1000);
-      await sleep(1300);
+      await click(byId("saveOk"), 950);
+      await sleep(1200);
 
       setScene(6);
-      await sleep(500);
-      await click(byId("ovClose"), 800);
-      await click(byId("settingsBtn"), 1000);
-      await click(q('[data-set="check"]'), 1900);
-      await click(q('[data-set="clear-cache"]'), 900);
-      await click(q('[data-set="clear-history"]'), 1500);
-      await click(q('.setfoot [data-set="close"]'), 800);
+      await sleep(450);
+      await click(byId("ovClose"), 750);
+      await click(byId("settingsBtn"), 900);
+      await click(q('[data-set="check"]'), 1800);
+      await click(q('[data-set="clear-cache"]'), 800);
+      await click(q('[data-set="clear-history"]'), 1300);
+      await click(q('[data-set="clear-history"]'), 1100);
+      await click(q('.setfoot [data-set="close"]'), 750);
 
       setScene(7);
-      await sleep(500);
-      await click(byId("helpBtn"), 900);
+      await sleep(450);
+      await click(byId("helpBtn"), 850);
       await click(q('[data-tab="philosophy"]'), 1700);
       await click(q('[data-tab="credits"]'), 2600);
-      await click(byId("ovClose"), 700);
+      await click(byId("ovClose"), 650);
 
-      await sleep(700);
+      await sleep(500);
       endcard.classList.add("on");
-      await sleep(1300);
+      await sleep(2200);
       window.__demoDone = true;
     } catch (error) {
       window.__demoError = String(error && error.stack ? error.stack : error);

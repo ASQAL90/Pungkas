@@ -425,7 +425,7 @@ body.embed .widget{width:100vw;height:100vh;border-radius:0;box-shadow:none}
     </div>
   </div>
 
-  <p class="sub" id="sub">Isi tugas, pilih durasi, tekan ▶. Beres? Tekan ✓.</p>
+  <p class="sub" id="sub">Isi tugas, pilih durasi, tekan mulai. Beres? Tekan selesai.</p>
   <div class="dnd" id="dnd"></div>
   <div class="breakbar" id="breakbar" hidden></div>
 
@@ -488,8 +488,8 @@ body.embed .widget{width:100vw;height:100vh;border-radius:0;box-shadow:none}
   var STR = {
     id: {
       tagline: "Papan fokus",
-      sub: "Isi tugas, pilih durasi, tekan ▶. Beres? Tekan ✓.",
-      dnd: "Fokus jalan. Nyalakan DND.",
+      sub: "Isi tugas, pilih durasi, tekan mulai. Beres? Tekan selesai.",
+      dndAutoOn: "DND aktif selama fokus.",
       heads: ["Tugas", "Timer", "Prio", "Status"],
       task: function (n) { return "Tugas " + n; },
       minutes: "mnt",
@@ -571,6 +571,8 @@ body.embed .widget{width:100vw;height:100vh;border-radius:0;box-shadow:none}
       saveName: "Nama berkas",
       saveCancel: "Batal",
       saveOk: "Simpan",
+      saveFolder: "Dokumen",
+      saveFile: "pungkas-riwayat.csv",
       closedToast: "Jendela disembunyikan ke tray.",
       help: "Bantuan",
       philosophy: "Filosofi",
@@ -640,8 +642,8 @@ body.embed .widget{width:100vw;height:100vh;border-radius:0;box-shadow:none}
     },
     en: {
       tagline: "Focus board",
-      sub: "Enter a task, choose a duration, press ▶. Finished? Press ✓.",
-      dnd: "Focus is running. Turn on DND.",
+      sub: "Fill in a task, pick a duration, press start. Done? Press finish.",
+      dndAutoOn: "DND is on while focus runs.",
       heads: ["Task", "Timer", "Prio", "Status"],
       task: function (n) { return "Task " + n; },
       minutes: "min",
@@ -678,7 +680,7 @@ body.embed .widget{width:100vw;height:100vh;border-radius:0;box-shadow:none}
       minLabel: function (m) { return m + " " + t("minutes"); },
       history: "History",
       historyEmpty: "No history yet.",
-      historyHint: "Most recent first. Only the first 5 seconds can be undone.",
+      historyHint: "Newest first. Only the first 5 seconds can be undone.",
       historyCount: function (n) { return n + (n === 1 ? " session" : " sessions"); },
       planned: function (m) { return m + " min planned"; },
       focused: function (m) { return m + " min focused"; },
@@ -698,10 +700,10 @@ body.embed .widget{width:100vw;height:100vh;border-radius:0;box-shadow:none}
       months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
       settings: "Settings",
       settingsIntro: "Window behaviour.",
-      closeToTray: "Close the window to the tray",
-      closeToTrayHint: "The window leaves the taskbar. Open it again from the tray icon.",
-      startWithWindows: "Run when Windows starts",
-      startWithWindowsHint: "Pungkas opens automatically after login. No administrator rights needed.",
+      closeToTray: "Close window to tray",
+      closeToTrayHint: "The window is hidden from the taskbar. Restore it from the tray icon.",
+      startWithWindows: "Run at Windows startup",
+      startWithWindowsHint: "Pungkas opens automatically at sign-in. Administrator rights are not required.",
       updateTitle: "Updates",
       updateVersion: "Current version {}",
       updateCurrent: "You are on the latest version ({}).",
@@ -723,6 +725,8 @@ body.embed .widget{width:100vw;height:100vh;border-radius:0;box-shadow:none}
       saveName: "File name",
       saveCancel: "Cancel",
       saveOk: "Save",
+      saveFolder: "Documents",
+      saveFile: "pungkas-history.csv",
       closedToast: "Window hidden to the tray.",
       help: "Help",
       philosophy: "Philosophy",
@@ -946,7 +950,7 @@ body.embed .widget{width:100vw;height:100vh;border-radius:0;box-shadow:none}
     document.documentElement.lang = lang;
     $("tagline").textContent = s("tagline");
     $("sub").textContent = s("sub");
-    $("dnd").textContent = s("dnd");
+    $("dnd").textContent = s("dndAutoOn");
 
     var heads = $("head").children;
     for (var i = 0; i < heads.length; i++) heads[i].textContent = i === 0 ? "" : s("heads")[i - 1];
@@ -1352,13 +1356,9 @@ body.embed .widget{width:100vw;height:100vh;border-radius:0;box-shadow:none}
   }
 
   function localTime(ms) {
-    try {
-      return new Intl.DateTimeFormat(lang === "id" ? "id-ID" : "en-GB", {
-        dateStyle: "medium", timeStyle: "short"
-      }).format(new Date(ms));
-    } catch (e) {
-      return new Date(ms).toLocaleString();
-    }
+    var d = new Date(ms);
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) +
+      " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
   }
 
   function openOverlay(kind) {
@@ -1566,9 +1566,8 @@ body.embed .widget{width:100vw;height:100vh;border-radius:0;box-shadow:none}
     var items = filteredHistory();
     if (!items.length) return;
     var text = items.map(function (entry) {
-      return localTime(entry.at) + " · " + (entry.title || t("untitled")) + " · " +
-        entry.planned + " " + t("minutes") + " " + t("planned") + " · " +
-        entry.focused + " " + t("minutes") + " " + t("focused");
+      return localTime(entry.at) + " — " + (entry.title || t("untitled")) + " · " +
+        t("planned")(entry.planned) + " · " + t("focused")(entry.focused);
     }).join("\n");
     historyMessage = t("historyCopied")(items.length);
     historyError = false;
@@ -1586,12 +1585,14 @@ body.embed .widget{width:100vw;height:100vh;border-radius:0;box-shadow:none}
   }
 
   function saveHistoryCsv() {
-    var name = ($("saveName").value || "").trim() || "pungkas-riwayat.csv";
-    var rows = [["tanggal", "tugas", "rencana_menit", "fokus_menit"]];
+    var name = ($("saveName").value || "").trim() || t("saveFile");
+    var rows = [["completed_at", "title", "planned_minutes", "focused_minutes"]];
     filteredHistory().forEach(function (entry) {
       rows.push([localTime(entry.at), entry.title, entry.planned, entry.focused]);
     });
-    var csv = rows.map(function (row) { return row.map(csvCell).join(","); }).join("\r\n");
+    var csv = "\ufeff" + rows.map(function (row) {
+      return row.map(csvCell).join(",");
+    }).join("\n") + "\n";
     try {
       var blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
       var link = document.createElement("a");
@@ -1615,8 +1616,8 @@ body.embed .widget{width:100vw;height:100vh;border-radius:0;box-shadow:none}
     $("saveLabel").textContent = s("saveName");
     $("saveCancel").textContent = s("saveCancel");
     $("saveOk").textContent = s("saveOk");
-    $("saveName").value = "pungkas-riwayat.csv";
-    $("savePath").textContent = "Dokumen › pungkas-riwayat.csv";
+    $("saveName").value = s("saveFile");
+    $("savePath").textContent = s("saveFolder") + " › " + s("saveFile");
     $("saveDialog").hidden = false;
     $("saveName").focus();
     $("saveName").select();

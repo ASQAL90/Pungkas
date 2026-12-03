@@ -24,6 +24,11 @@ jobs:
           npm install playwright@1.49.1 --no-save --no-package-lock
           npx playwright install --with-deps chromium
 
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
       - name: Record the simulation
         run: node scripts/demo/record.mjs
 
@@ -35,5 +40,6 @@ jobs:
             out/pungkas-0.1.0-demo.mp4
             out/pungkas-0.1.0-demo-poster.jpg
             out/pungkas-0.1.0-demo-preview.gif
+            out/contact-sheet.jpg
           if-no-files-found: error
           retention-days: 14

@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
-const root = resolve(here, "../../docs/mock");
+const root = resolve(here, "../..");
 const out = resolve(here, "../../out");
 const raw = join(out, "raw");
 
@@ -24,7 +24,7 @@ const mime = {
 function serve() {
   const server = createServer((req, res) => {
     const pathname = decodeURIComponent(new URL(req.url, "http://127.0.0.1").pathname);
-    const relative = pathname === "/" ? "demo.html" : pathname.replace(/^\/+/, "");
+    const relative = pathname === "/" ? "docs/mock/demo.html" : pathname.replace(/^\/+/, "");
     const file = normalize(join(root, relative));
     if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) {
       res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
@@ -77,7 +77,7 @@ try {
     if (message.type() === "error") console.error("console:", message.text());
   });
 
-  await page.goto(`http://127.0.0.1:${port}/demo.html`, { waitUntil: "networkidle" });
+  await page.goto(`http://127.0.0.1:${port}/docs/mock/demo.html`, { waitUntil: "networkidle" });
   await page.waitForFunction(() => window.__demoReady === true, null, { timeout: 30000 });
   await page.waitForTimeout(900);
   await page.evaluate(() => { window.__demoStart(); });
@@ -115,8 +115,13 @@ run("ffmpeg", [
   "-vf", "fps=12,scale=800:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=128[p];[s1][p]paletteuse=dither=bayer:bayer_scale=5",
   gif
 ]);
+run("ffmpeg", [
+  "-y", "-i", mp4,
+  "-vf", "fps=1/5,scale=480:-1:flags=lanczos,tile=4x3:padding=4:margin=4",
+  "-frames:v", "1", "-q:v", "3", join(out, "contact-sheet.jpg")
+]);
 
-for (const file of [mp4, poster, gif]) {
+for (const file of [mp4, poster, gif, join(out, "contact-sheet.jpg")]) {
   const size = statSync(file).size;
   console.log(`${file}  ${(size / 1024 / 1024).toFixed(2)} MB`);
 }
