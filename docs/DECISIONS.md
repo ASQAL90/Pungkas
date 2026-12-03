@@ -396,7 +396,9 @@ strategi B diaktifkan.
 - **Ikon latar adalah miniatur monokrom dari latar sebenarnya.** Meja Kertas
   memakai bloom sudut, garis sambung horizontal, dan kisi titik; Lengkung Fokus
   memakai dua lengkung konsentris tanpa titik pusat. Siluet tekstur dibuat lebih
-  pekat di tema gelap, bukan sekadar versi terang yang diredupkan.
+  pekat di tema gelap, bukan sekadar versi terang yang diredupkan. Titik latar
+  berjarak 34 px adalah tekstur kertas, bukan penanda data; satu-satunya titik
+  yang punya arti ada di kalender riwayat.
 - **Geometri lengkung mengikuti mock.** Pusat lingkaran di 116% lebar dan -16%
   tinggi, radius sampai sudut terjauh, pita utama 53.5–63%, dan garis tipis
   70–70.7%. Posisi lama menaruh pita di belakang papan; posisi ini membuatnya
@@ -480,6 +482,21 @@ Ini hanya alat pengembangan lokal; pengguna Windows memakai `cargo` biasa.
   Penulisan yang gagal tidak menghapus data lama, dan `board.json`/`history.json`
   dicoba lagi setelah 5 detik. `history.json` dinormalisasi saat dimuat: judul
   dibersihkan, durasi dijepit, dan menit fokus tidak melebihi rencana.
+- **Bagian Data di Pengaturan.** **Hapus riwayat** mengosongkan `history.json`
+  tanpa menyentuh papan dan memakai konfirmasi dua tekanan; undo yang masih
+  terbuka ikut dibuang supaya entri tidak kembali. **Bersihkan cache** hanya
+  menghapus folder `update`, `storage.log*`, `dnd.log*`, dan sisa `.tmp`.
+  `settings.json`, `board.json`, `history.json`, `dnd-recovery.json`, dan file
+  `.corrupt-*` dipertahankan karena itu state pengguna, bukan cache. Tombol
+  cache ditahan selama unduhan berjalan atau pembaruan sudah di-staging dan
+  menunggu restart.
+- **Satu widget tutup untuk header dan modal.** Tombol × di papan, Pengaturan,
+  Riwayat, dan Bantuan memakai `widgets::close_chip` yang sama: kotak tetap
+  24×24, garis 1.4 px, isi tinta saat hover, dan teks berlawanan warna. Ukuran
+  tetap membuat modal terpusat tidak bergeser saat pointer menyentuh tombol.
+- **Ghost seret rata kiri.** Label judul pada salinan baris memakai slot
+  `left_to_right`, bukan `add_sized` yang memusatkan child, supaya posisinya
+  sama dengan kolom tugas di baris asli.
 - **Field pengaturan yang tidak dipakai dihapus.** `opacity_percent`,
   `sound_enabled`, `toast_enabled`, dan `hotkey` tidak lagi ada di `Settings`
   karena tidak ada UI atau perilaku yang memakainya. JSON lama yang masih

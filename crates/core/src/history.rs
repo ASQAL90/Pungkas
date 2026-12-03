@@ -54,6 +54,15 @@ impl History {
         entry
     }
 
+    /// Remove every completed session. The revision keeps moving forward so a
+    /// UI cache cannot mistake the empty history for an older, unmodified one.
+    pub fn clear(&mut self) {
+        if !self.entries.is_empty() {
+            self.entries.clear();
+            self.bump_revision();
+        }
+    }
+
     /// Monotonic in-memory revision for cache invalidation.
     pub fn revision(&self) -> u64 {
         self.revision
@@ -404,6 +413,23 @@ mod tests {
         let after_undo = history.revision();
         assert!(history.undo_last().is_none());
         assert_eq!(after_undo, history.revision());
+    }
+
+    #[test]
+    fn clear_removes_entries_and_moves_the_revision_forward() {
+        let mut history = History::default();
+        history.push(entry("pertama"));
+        history.push(entry("kedua"));
+        let before = history.revision();
+
+        history.clear();
+
+        assert!(history.is_empty());
+        assert!(history.revision() > before);
+
+        let after = history.revision();
+        history.clear();
+        assert_eq!(history.revision(), after);
     }
 
     #[test]

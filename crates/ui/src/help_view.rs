@@ -3,6 +3,7 @@ use pungkas_core::Quadrant;
 
 use crate::i18n::{Lang, Strings};
 use crate::theme;
+use crate::widgets::close_chip;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum HelpTab {
@@ -56,14 +57,7 @@ pub fn show(ui: &mut egui::Ui, lang: Lang, tab: &mut HelpTab) -> HelpAction {
                         .color(theme::muted(dark)),
                 );
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui
-                        .add(
-                            egui::Button::new(RichText::new("×").size(16.0))
-                                .min_size(egui::vec2(26.0, 24.0)),
-                        )
-                        .on_hover_text(strings.close)
-                        .clicked()
-                    {
+                    if close_chip(ui, dark, strings.close).clicked() {
                         action = HelpAction::Close;
                     }
                 });
@@ -391,7 +385,7 @@ mod tests {
         });
         harness.run();
 
-        harness.get_by_label("×").click();
+        harness.get_by_label("Tutup").click();
         harness.run();
         assert_eq!(action.get(), HelpAction::Close);
     }

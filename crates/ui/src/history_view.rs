@@ -14,6 +14,7 @@ use pungkas_core::{local_stamp, to_csv, to_text, History, HistoryEntry, TextLabe
 
 use crate::i18n::{Lang, Strings};
 use crate::theme;
+use crate::widgets::close_chip;
 
 /// How many history rows one page holds.
 pub const PAGE_SIZE: usize = 10;
@@ -156,14 +157,7 @@ pub fn show(
                     .color(theme::muted(dark)),
                 );
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui
-                        .add(
-                            egui::Button::new(RichText::new("×").size(16.0))
-                                .min_size(Vec2::new(26.0, 24.0)),
-                        )
-                        .on_hover_text(strings.close)
-                        .clicked()
-                    {
+                    if close_chip(ui, dark, strings.close).clicked() {
                         action = HistoryAction::Close;
                     }
                 });
@@ -819,7 +813,7 @@ mod tests {
         });
         harness.run();
 
-        harness.get_by_label("×").click();
+        harness.get_by_label("Tutup").click();
         harness.run();
         assert_eq!(*action.borrow(), HistoryAction::Close);
     }

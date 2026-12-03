@@ -51,18 +51,18 @@ ikon, group icon, dan VERSION di `.rsrc`.
 |------|-----|
 | Timer | mulai, jeda, lanjut, reset, selesai sekali, lompatan sleep, hitung waktu fokus |
 | Papan | 8 slot, kategori dari posisi, batas 60 karakter, durasi valid, satu timer, deteksi pindah timer, swap, `move_to` yang menggeser slot dan mengikuti timer, `normalize` saat data lama dimuat, selesai + kosongkan slot, judul kosong/spasi tidak bisa mulai atau selesai, `board.json` round-trip |
-| Riwayat | batas 5000, urutan terbaru dulu, filter tanggal, 10 entri per halaman, salin teks satu baris per tugas, CSV ber-BOM dengan escaping dan netralisasi formula, judul tanpa karakter kontrol, normalisasi saat dimuat, revisi cache, panel dan toast undo, undo menghapus entri terbaru dan mengembalikan tugas, jendela 5 detik |
-| Penyimpanan | file hilang jatuh ke default, round-trip settings/board/history/recovery, JSON rusak di-kuarantina sebagai `.corrupt-<stamp>`, file melebihi batas ditolak sebelum dibaca, history dinormalisasi, penulisan atomik tanpa `.tmp` tersisa |
-| Selesai & istirahat | popup setelah timer habis, konfirmasi dua langkah, konfirmasi ✓ langsung, jeda timer saat dialog dan lanjut saat batal, istirahat 10 menit, tawaran 20/30 menit setelah dua sesi gagal, reset per hari/judul, lanjut tugas, batal saat mulai tugas lain |
+| Riwayat | batas 5000, urutan terbaru dulu, filter tanggal, 10 entri per halaman, salin teks satu baris per tugas, CSV ber-BOM dengan escaping dan netralisasi formula, judul tanpa karakter kontrol, normalisasi saat dimuat, revisi cache, pengosongan yang tetap menaikkan revisi, panel dan toast undo, undo menghapus entri terbaru dan mengembalikan tugas, jendela 5 detik |
+| Penyimpanan | file hilang jatuh ke default, round-trip settings/board/history/recovery, JSON rusak di-kuarantina sebagai `.corrupt-<stamp>`, file melebihi batas ditolak sebelum dibaca, history dinormalisasi, penulisan atomik tanpa `.tmp` tersisa, bersihkan cache hanya menghapus log/staging/tmp dan mempertahankan state |
+| Selesai & istirahat | popup setelah timer habis, konfirmasi dua langkah, konfirmasi ✓ langsung, jeda timer saat dialog dan lanjut saat batal, istirahat 10 menit, tawaran 20/30 menit setelah dua sesi gagal, reset per hari/judul, lanjut tugas, batal saat mulai tugas lain, hapus riwayat membuang entri dan undo |
 | Pindah timer | minta konfirmasi, timer lama tetap jalan sampai dikonfirmasi, batal tidak mengubah apa pun, timer habis membatalkan permintaan |
-| Pengaturan | default, round-trip JSON, `close_to_tray` dan `start_with_windows` untuk settings lama, field lama yang tidak dipakai diabaikan, versi yang diabaikan tersimpan eksplisit |
+| Pengaturan | default, round-trip JSON, `close_to_tray` dan `start_with_windows` untuk settings lama, field lama yang tidak dipakai diabaikan, versi yang diabaikan tersimpan eksplisit, tombol Data mengonfirmasi hapus riwayat dan menjelaskan cache yang ditahan |
 | Startup | default menyala, pilihan tersimpan, perintah Run mengutip path berspasi, catatan gagal tampil |
 | Pembaruan | versi selalu tampil, transisi versi, centang otomatis, versi diabaikan, catatan rilis terbatas, aset harus cocok versi dan arsitektur, checksum harus 64 digit hex, allowlist host/HTTPS/redirect, staging per arsitektur, ekstraksi exe tanpa menulis seluruh ZIP, versi staging lama tidak ditawarkan, kegagalan pemasangan exe dilaporkan dengan alasan singkat dan build lama dipulihkan |
 | Jendela | header kolom, 8 tombol ▶/❚❚ dan 8 tombol ✓ dengan label Mulai/Selesai, tombol redup saat judul kosong, modal pengaturan, label Finish di EN |
 | DND | default otomatis; manual tidak mengubah setting; fake controller enable/restore sekali dan membaca status; gagal enable jatuh ke manual; enable yang gagal tetapi mungkin sudah menulis tetap menyimpan pemulihan; gagal restore bisa diulang; banner gagal menyebut Buka Pengaturan |
 | Instance | hanya satu jendela; peluncuran kedua memberi sinyal dan keluar |
 | i18n | toggle ID/EN, akronim PUNGKAS lengkap di dua bahasa |
-| Render | `egui_kittest` memastikan merek, Q1–Q4, banner DND, tombol pengaturan, popup selesai, dialog konfirmasi ✓, peringatan pindah timer, tombol konfirmasi kedua, tawaran istirahat, panel riwayat dengan filter dan halaman, toast undo, versi dan centang pembaruan, serta kontak Kredit tergambar; banner DND dan istirahat tetap satu baris dan baris ke-8 muat di 420×640 |
+| Render | `egui_kittest` memastikan merek, Q1–Q4, banner DND, tombol pengaturan, popup selesai, dialog konfirmasi ✓, peringatan pindah timer, tombol konfirmasi kedua, tawaran istirahat, panel riwayat dengan filter dan halaman, toast undo, versi dan centang pembaruan, kontak Kredit, serta bagian Data tergambar; banner DND dan istirahat tetap satu baris dan baris ke-8 muat di 420×640; teks tombol banner kontras di semua keadaan; tutup memakai chip 24 px yang sama di header dan modal dan ukurannya tidak berubah saat hover |
 
 ## Gate per milestone
 
@@ -158,6 +158,15 @@ Belum dijalankan. Centang setelah aplikasi nyata bisa dibuka.
       saat aplikasi sudah jalan tetap tidak membuat jendela baru.
 - [ ] Kalau registry menolak perubahan, catatan singkat muncul di Pengaturan dan
       centang kembali ke pilihan sebelumnya.
+- [ ] Bagian **Data** menampilkan jumlah sesi. **Hapus riwayat** berubah jadi
+      **Yakin hapus?**; tekanan kedua mengosongkan riwayat dan penanda kalender,
+      tetapi papan dan timer yang sedang jalan tidak berubah.
+- [ ] **Bersihkan cache** menghapus `update\`, `storage.log*`, dan `dnd.log*`,
+      lalu menampilkan "Cache dibersihkan."; `settings.json`, `board.json`,
+      `history.json`, dan `dnd-recovery.json` tetap ada.
+- [ ] Saat unduhan berjalan atau pembaruan sudah siap dipasang, tombol cache
+      redup dan catatan "Cache dipakai pembaruan yang belum selesai." muncul;
+      file staging tidak hilang.
 - [ ] Pindah monitor dan ubah DPI 100/125/150%: skala tetap wajar.
 - [ ] Restart: isi papan dan pengaturan kembali.
 - [ ] Klik dua kali aplikasi atau jalankan `pungkas.exe` lagi: tidak ada jendela
@@ -259,11 +268,21 @@ privat; pemeriksaan akan gagal dan itu benar.
 
 ### Tema, latar, dan tombol
 
-- [ ] Tema gelap + **Lengkung Fokus**: pita lengkung terlihat di title bar,
-      margin, dan celah kotak, bukan hanya di belakang papan.
+- [ ] Tema gelap + **Lengkung Fokus**: pita lebar, garis tipis, dan bloom sudut
+      terlihat jelas di title bar, margin, dan celah kotak, bukan hanya di
+      belakang papan.
+- [ ] Titik-titik 34 px adalah tekstur kertas dan tetap halus di kedua tema;
+      titik itu tidak menandai data atau status apa pun.
 - [ ] Tema gelap + **Meja Kertas**: bloom sudut, seam, dan kisi titik masih
       terlihat tanpa membuat teks sulit dibaca.
 - [ ] Tema terang tetap lembut; tidak ada pita yang menabrak teks.
+- [ ] Tombol × di papan, Riwayat, Bantuan, dan Pengaturan memakai bentuk, warna,
+      dan hover yang sama; mengarahkan kursor ke × tidak menggeser atau
+      menggetarkan seluruh modal.
+- [ ] Saat baris diseret, salinan yang menempel di kursor menaruh judul tugas
+      rata kiri, sejajar dengan kolom tugas di baris asli.
+- [ ] Teks **Buka pengaturan** di banner DND tetap terbaca saat hover, ketika
+      latar tombol berubah menjadi tinta.
 - [ ] Tombol di Riwayat, Bantuan, Pengaturan, dan dialog punya outline saat
       diam, veil saat hover, dan outline lebih kuat saat ditekan.
 - [ ] Tombol utama (Perbarui sekarang, Unduh dan pasang, Mulai ulang, Ya

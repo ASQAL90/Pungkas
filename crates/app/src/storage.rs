@@ -89,11 +89,60 @@ impl Store {
     }
 
     pub fn clear_recovery(&self) -> io::Result<()> {
-        match fs::remove_file(self.dir.join(RECOVERY_FILE)) {
-            Ok(()) => Ok(()),
-            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
-            Err(error) => Err(error),
+        remove_file_if_exists(&self.dir.join(RECOVERY_FILE))
+    }
+
+    /// Remove temporary downloads and diagnostic logs. Settings, board,
+    /// history, the DND recovery note, and quarantined files are kept: they
+    /// are user state, not cache. An update that is already staged is also
+    /// treated as state, and the caller blocks this action while it is ready.
+    pub fn clear_cache(&self) -> io::Result<()> {
+        let mut first_error = None;
+        let mut remember = |result: io::Result<()>| {
+            if first_error.is_none() {
+                if let Err(error) = result {
+                    first_error = Some(error);
+                }
+            }
+        };
+
+        remember(remove_dir_if_exists(&self.dir.join("update")));
+        for name in ["storage.log", "storage.log.old", "dnd.log", "dnd.log.1"] {
+            remember(remove_file_if_exists(&self.dir.join(name)));
         }
+
+        // A crash during an atomic write can leave a `.tmp` beside the state
+        // files. Those are safe to drop; the next save recreates them.
+        match fs::read_dir(&self.dir) {
+            Ok(entries) => {
+                for entry in entries.flatten() {
+                    let path = entry.path();
+                    if path.extension().and_then(|ext| ext.to_str()) == Some("tmp") {
+                        remember(remove_file_if_exists(&path));
+                    }
+                }
+            }
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => remember(Err(error)),
+        }
+
+        first_error.map_or(Ok(()), Err)
+    }
+}
+
+fn remove_file_if_exists(path: &Path) -> io::Result<()> {
+    match fs::remove_file(path) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(error),
+    }
+}
+
+fn remove_dir_if_exists(path: &Path) -> io::Result<()> {
+    match fs::remove_dir_all(path) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(error),
     }
 }
 
@@ -366,6 +415,52 @@ mod tests {
         assert!(store.load_recovery().is_none());
         // Clearing twice is fine.
         store.clear_recovery().unwrap();
+    }
+
+    #[test]
+    fn clear_cache_removes_logs_and_staging_but_keeps_state() {
+        let store = Store::at(temp_dir("clear-cache"));
+        let update = store.dir().join("update").join("x64");
+        fs::create_dir_all(&update).unwrap();
+        fs::write(update.join("pending.json"), "{}").unwrap();
+        for name in ["storage.log", "storage.log.old", "dnd.log", "dnd.log.1"] {
+            fs::write(store.dir().join(name), "line").unwrap();
+        }
+        fs::write(store.dir().join("settings.tmp"), "{}").unwrap();
+        for name in [
+            SETTINGS_FILE,
+            BOARD_FILE,
+            HISTORY_FILE,
+            RECOVERY_FILE,
+            "board.json.corrupt-123-45",
+        ] {
+            fs::write(store.dir().join(name), "{}").unwrap();
+        }
+
+        store.clear_cache().unwrap();
+
+        assert!(!store.dir().join("update").exists());
+        for name in ["storage.log", "storage.log.old", "dnd.log", "dnd.log.1"] {
+            assert!(!store.dir().join(name).exists(), "{name} should be gone");
+        }
+        assert!(!store.dir().join("settings.tmp").exists());
+        for name in [
+            SETTINGS_FILE,
+            BOARD_FILE,
+            HISTORY_FILE,
+            RECOVERY_FILE,
+            "board.json.corrupt-123-45",
+        ] {
+            assert!(store.dir().join(name).exists(), "{name} should be kept");
+        }
+
+        // Clearing an already empty cache is fine.
+        store.clear_cache().unwrap();
+
+        // A missing data folder is already clean, not an error.
+        let missing = Store::at(temp_dir("clear-cache-missing"));
+        assert!(!missing.dir().exists());
+        missing.clear_cache().unwrap();
     }
 
     #[test]

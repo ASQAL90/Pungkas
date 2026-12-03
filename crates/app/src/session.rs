@@ -387,6 +387,18 @@ impl Session {
         self.history_dirty = false;
     }
 
+    /// Remove every completed session from memory. The board is untouched.
+    /// A pending undo is dropped too, so it cannot put an entry back into the
+    /// history that the user just cleared.
+    pub fn clear_history(&mut self) {
+        let had_entries = !self.history.is_empty();
+        self.history.clear();
+        self.undo = None;
+        if had_entries {
+            self.history_dirty = true;
+        }
+    }
+
     /// Fill the in-memory history from disk at startup.
     pub fn load_history(&mut self, history: History) {
         self.history = history;
@@ -545,6 +557,25 @@ mod tests {
 
         assert!(session.undo(T0 + 1_000));
         assert!(session.history_dirty());
+    }
+
+    #[test]
+    fn clearing_history_drops_entries_and_pending_undo() {
+        let mut session = Session::default();
+        session.board.set_title(0, "Tulis proposal");
+        let done = session.board.complete(0, T0).unwrap();
+        session.record_completion(0, done, T0);
+        assert_eq!(session.history.len(), 1);
+        assert!(session.undo_pending(T0).is_some());
+
+        session.clear_history();
+        assert!(session.history.is_empty());
+        assert!(session.undo_pending(T0).is_none());
+        assert!(session.history_dirty());
+
+        session.mark_history_saved();
+        session.clear_history();
+        assert!(!session.history_dirty());
     }
 
     #[test]

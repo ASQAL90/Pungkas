@@ -70,6 +70,13 @@ lama dipulihkan dan alasannya muncul di Pengaturan saat aplikasi dibuka lagi.
 Tidak ada pemasangan diam-diam dan tidak ada data pengguna yang dikirim. Rilis
 harus publik agar pemeriksaan tanpa login bisa berjalan.
 
+Pengaturan juga punya bagian **Data**. **Hapus riwayat** mengosongkan catatan
+tugas selesai tanpa mengubah papan; klik sekali lagi pada **Yakin hapus?** untuk
+mengonfirmasi. **Bersihkan cache** menghapus log dan unduhan pembaruan
+sementara, bukan pengaturan, papan, riwayat, atau catatan pemulihan DND. Tombol
+cache ditahan selama pembaruan belum selesai supaya file pasangnya tidak
+hilang.
+
 Windows menentukan "sedang bermain game" lewat daftar Xbox Game Bar dan deteksi
 fullscreen/Direct3D. Tidak ada API resmi untuk mengaku sebagai game, jadi
 Pungkas tidak memalsukan status itu. Jalur resmi ke Settings > System > Focus
@@ -126,7 +133,9 @@ Di kanan atas ada tombol riwayat (jam), pengaturan (tiga garis), tema
 Kredit, serta × untuk menyembunyikan jendela. Semuanya monokrom dan mengikuti
 warna tinta tema. Di panel riwayat, bantuan, pengaturan, dan dialog, tombol
 memakai outline yang jelas dan berubah saat hover, jadi aksi tidak tampak
-seperti teks biasa; aksi utama tetap terisi tinta. Tab Kredit memuat asal kata
+seperti teks biasa; aksi utama tetap terisi tinta. Latar **Meja Kertas** memakai
+titik halus berjarak 34 px dan **Lengkung Fokus** memakai pita lengkung; titik
+itu tekstur hiasan, bukan penanda data atau status. Tab Kredit memuat asal kata
 pungkas:
 dari bahasa Jawa, KBBI mencatat `memungkasi` berarti mengakhiri dan
 `pungkasan` berarti yang terakhir. P-U-N-G-K-A-S sendiri adalah jembatan
@@ -186,7 +195,9 @@ masuk lewat `trait Clock`, jadi tes timer tidak bergantung jam asli.
 ## Data
 
 Semua data lokal di `%APPDATA%\Pungkas\`. Tidak ada telemetri. Satu-satunya
-permintaan jaringan adalah pemeriksaan pembaruan ke GitHub. Lihat
+permintaan jaringan adalah pemeriksaan pembaruan ke GitHub. Bagian **Data** di
+Pengaturan bisa menghapus riwayat, atau membersihkan log dan unduhan sementara
+tanpa menyentuh pengaturan, papan, atau catatan pemulihan DND. Lihat
 [PRIVACY.md](PRIVACY.md).
 
 ## Mock
@@ -261,6 +272,12 @@ fails, the old build is restored and the reason appears in Settings on the next
 launch. There is no silent install and no user data is sent. Releases must be
 public so the unauthenticated check can read them.
 
+Settings also has a **Data** section. **Delete history** clears completed
+sessions without touching the board; press **Delete all?** once more to confirm.
+**Clear cache** removes logs and temporary update downloads, never settings,
+board, history, or the DND recovery note. The cache button is held while an
+update is unfinished so its staged files are not removed.
+
 Windows decides "when playing a game" from the Xbox Game Bar list plus
 fullscreen/Direct3D heuristics. There is no public API for an app to declare
 itself a game, so Pungkas does not fake that state. The supported route into
@@ -294,7 +311,9 @@ to tray** can be turned off, after which × exits. If the tray cannot be created
 × also exits, so the window can never disappear with no way back.
 
 The top-right buttons open the history, settings, switch the theme, switch between the two
-backgrounds, open Help, Philosophy, and Credits, and hide the window. The Credits tab records the origin of the
+backgrounds, open Help, Philosophy, and Credits, and hide the window. The
+**Paper Desk** background carries a fine 34 px dot grid and **Focus Arc** carries
+concentric bands; both are decorative texture, not data or status markers. The Credits tab records the origin of the
 name: `pungkas` is Javanese, and KBBI lists `memungkasi` (to end) and
 `pungkasan` (the last). P-U-N-G-K-A-S is a working mnemonic, not the literal
 meaning. It also lists `madinalani@gmail.com` and LinkedIn as clickable links,

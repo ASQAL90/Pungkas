@@ -1,13 +1,14 @@
 //! Small settings overlay.
 //!
-//! It holds the window behaviours that need a home: whether the X button hides
-//! the window to the tray or exits, and whether Pungkas starts with Windows.
-//! The overlay is drawn in the same window, like the help and history panels.
+//! It holds the window behaviours that need a home, the release status, and
+//! local data management. The overlay is drawn in the same window, like the
+//! help and history panels.
 
 use egui::{Align, Color32, CornerRadius, Layout, Margin, RichText, Stroke, Vec2};
 
 use crate::i18n::Lang;
 use crate::theme;
+use crate::widgets::close_chip;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum SettingsAction {
@@ -20,6 +21,24 @@ pub enum SettingsAction {
     UpdateCheck,
     UpdateDownload,
     UpdateRestart,
+    /// First press of "Delete history": ask for one more press.
+    ArmClearHistory,
+    /// Second press: remove every completed session.
+    ClearHistory,
+    /// Remove logs and temporary update downloads.
+    ClearCache,
+}
+
+/// State for the Data section. History count comes from the session; the
+/// message is set by the app after a clear attempt so it reflects the disk.
+#[derive(Debug, Clone, Default)]
+pub struct DataView {
+    pub history_count: usize,
+    pub clear_history_armed: bool,
+    /// True while a downloaded update is waiting, so staging must be kept.
+    pub cache_blocked: bool,
+    pub message: Option<String>,
+    pub message_is_error: bool,
 }
 
 /// Everything the overlay needs to render the update section. The app maps
@@ -187,6 +206,7 @@ pub fn show(
     start_with_windows: bool,
     startup_failed: bool,
     update: &UpdateView,
+    data: &DataView,
 ) -> SettingsAction {
     let strings = lang.strings();
     let dark = ui.visuals().dark_mode;
@@ -215,14 +235,7 @@ pub fn show(
                         .color(theme::ink(dark)),
                 );
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui
-                        .add(
-                            egui::Button::new(RichText::new("×").size(16.0))
-                                .min_size(Vec2::new(26.0, 24.0)),
-                        )
-                        .on_hover_text(strings.close)
-                        .clicked()
-                    {
+                    if close_chip(ui, dark, strings.close).clicked() {
                         action = SettingsAction::Close;
                     }
                 });
@@ -289,6 +302,11 @@ pub fn show(
             ui.separator();
             ui.add_space(8.0);
             update_section(ui, strings, dark, accent, update, &mut action);
+
+            ui.add_space(10.0);
+            ui.separator();
+            ui.add_space(8.0);
+            data_section(ui, strings, dark, data, &mut action);
 
             ui.add_space(8.0);
             egui::Frame::new()
@@ -463,6 +481,98 @@ fn update_section(
     );
 }
 
+/// Data management: completed history and disposable cache. Both actions are
+/// local, and the destructive one needs a second press before it runs.
+fn data_section(
+    ui: &mut egui::Ui,
+    strings: &crate::i18n::Strings,
+    dark: bool,
+    data: &DataView,
+    action: &mut SettingsAction,
+) {
+    let accent = theme::finished(dark);
+    ui.label(
+        RichText::new(strings.data_title)
+            .size(13.0)
+            .strong()
+            .color(theme::ink(dark)),
+    );
+    ui.add_space(2.0);
+    ui.label(
+        RichText::new(
+            strings
+                .data_history_count
+                .replace("{}", &data.history_count.to_string()),
+        )
+        .size(11.5)
+        .color(theme::muted(dark)),
+    );
+
+    ui.add_space(5.0);
+    ui.horizontal(|ui| {
+        let armed = data.clear_history_armed;
+        let label = if armed {
+            strings.data_clear_history_confirm
+        } else {
+            strings.data_clear_history
+        };
+        let color = if armed {
+            theme::background(dark)
+        } else {
+            theme::ink(dark)
+        };
+        let mut history = egui::Button::new(RichText::new(label).size(11.5).color(color))
+            .min_size(Vec2::new(0.0, 26.0));
+        if armed {
+            history = history
+                .fill(accent)
+                .stroke(Stroke::new(1.5, accent))
+                .corner_radius(CornerRadius::same(5));
+        }
+        if ui.add(history).clicked() {
+            *action = if armed {
+                SettingsAction::ClearHistory
+            } else {
+                SettingsAction::ArmClearHistory
+            };
+        }
+
+        let cache = egui::Button::new(
+            RichText::new(strings.data_clear_cache)
+                .size(11.5)
+                .color(theme::ink(dark)),
+        )
+        .min_size(Vec2::new(0.0, 26.0));
+        if ui.add_enabled(!data.cache_blocked, cache).clicked() {
+            *action = SettingsAction::ClearCache;
+        }
+    });
+
+    ui.add_space(2.0);
+    let hint = if data.cache_blocked {
+        strings.data_cache_blocked
+    } else {
+        strings.data_cache_hint
+    };
+    ui.add(egui::Label::new(RichText::new(hint).size(10.5).color(theme::muted(dark))).wrap());
+
+    if let Some(message) = &data.message {
+        ui.add_space(2.0);
+        ui.add(
+            egui::Label::new(
+                RichText::new(message)
+                    .size(11.0)
+                    .color(if data.message_is_error {
+                        accent
+                    } else {
+                        theme::muted(dark)
+                    }),
+            )
+            .wrap(),
+        );
+    }
+}
+
 /// Filled action button: the one primary choice in a dialog or section.
 fn primary_button(ui: &mut egui::Ui, dark: bool, label: &str, height: f32) -> egui::Response {
     ui.add(
@@ -487,7 +597,15 @@ mod tests {
     fn checkbox_reports_the_new_value() {
         let action = std::cell::Cell::new(SettingsAction::None);
         let mut harness = Harness::new_ui(|ui| {
-            let next = show(ui, Lang::Id, true, true, false, &UpdateView::default());
+            let next = show(
+                ui,
+                Lang::Id,
+                true,
+                true,
+                false,
+                &UpdateView::default(),
+                &DataView::default(),
+            );
             if next != SettingsAction::None {
                 action.set(next);
             }
@@ -503,7 +621,15 @@ mod tests {
     fn startup_checkbox_reports_the_new_value() {
         let action = std::cell::Cell::new(SettingsAction::None);
         let mut harness = Harness::new_ui(|ui| {
-            let next = show(ui, Lang::Id, true, true, false, &UpdateView::default());
+            let next = show(
+                ui,
+                Lang::Id,
+                true,
+                true,
+                false,
+                &UpdateView::default(),
+                &DataView::default(),
+            );
             if next != SettingsAction::None {
                 action.set(next);
             }
@@ -520,7 +646,15 @@ mod tests {
     #[test]
     fn startup_failure_shows_a_short_note() {
         let mut harness = Harness::new_ui(|ui| {
-            let _ = show(ui, Lang::Id, true, true, true, &UpdateView::default());
+            let _ = show(
+                ui,
+                Lang::Id,
+                true,
+                true,
+                true,
+                &UpdateView::default(),
+                &DataView::default(),
+            );
         });
         harness.run();
 
@@ -531,14 +665,28 @@ mod tests {
     fn close_button_closes() {
         let action = std::cell::Cell::new(SettingsAction::None);
         let mut harness = Harness::new_ui(|ui| {
-            let next = show(ui, Lang::Id, true, true, false, &UpdateView::default());
+            let next = show(
+                ui,
+                Lang::Id,
+                true,
+                true,
+                false,
+                &UpdateView::default(),
+                &DataView::default(),
+            );
             if next != SettingsAction::None {
                 action.set(next);
             }
         });
         harness.run();
 
-        harness.get_by_label("Tutup").click();
+        // The modal has two Close labels: the header chip and the bottom
+        // button. Either must close; the chip is the first in tree order.
+        harness
+            .get_all_by_label("Tutup")
+            .next()
+            .expect("close chip")
+            .click();
         harness.run();
         assert_eq!(action.get(), SettingsAction::Close);
     }
@@ -550,7 +698,7 @@ mod tests {
             ..UpdateView::default()
         };
         let mut harness = Harness::new_ui(|ui| {
-            let next = show(ui, Lang::Id, true, true, false, &view);
+            let next = show(ui, Lang::Id, true, true, false, &view, &DataView::default());
             if next != SettingsAction::None {
                 action.set(next);
             }
@@ -571,7 +719,7 @@ mod tests {
             ..UpdateView::default()
         };
         let mut harness = Harness::new_ui(|ui| {
-            let next = show(ui, Lang::Id, true, true, false, &view);
+            let next = show(ui, Lang::Id, true, true, false, &view, &DataView::default());
             if next != SettingsAction::None {
                 action.set(next);
             }
@@ -591,7 +739,7 @@ mod tests {
             ..UpdateView::default()
         };
         let mut harness = Harness::new_ui(|ui| {
-            let next = show(ui, Lang::Id, true, true, false, &view);
+            let next = show(ui, Lang::Id, true, true, false, &view, &DataView::default());
             if next != SettingsAction::None {
                 action.set(next);
             }
@@ -612,7 +760,7 @@ mod tests {
             ..UpdateView::default()
         };
         let mut harness = Harness::new_ui(|ui| {
-            let _ = show(ui, Lang::Id, true, true, false, &view);
+            let _ = show(ui, Lang::Id, true, true, false, &view, &DataView::default());
         });
         harness.run();
 
@@ -629,7 +777,7 @@ mod tests {
             ..UpdateView::default()
         };
         let mut harness = Harness::new_ui(|ui| {
-            let _ = show(ui, Lang::Id, true, true, false, &view);
+            let _ = show(ui, Lang::Id, true, true, false, &view, &DataView::default());
         });
         harness.run();
 
@@ -649,7 +797,7 @@ mod tests {
             ..UpdateView::default()
         };
         let mut harness = Harness::new_ui(|ui| {
-            let next = show(ui, Lang::Id, true, true, false, &view);
+            let next = show(ui, Lang::Id, true, true, false, &view, &DataView::default());
             if next != SettingsAction::None {
                 action.set(next);
             }
@@ -670,7 +818,7 @@ mod tests {
             ..UpdateView::default()
         };
         let mut harness = Harness::new_ui(|ui| {
-            let _ = show(ui, Lang::Id, true, true, false, &view);
+            let _ = show(ui, Lang::Id, true, true, false, &view, &DataView::default());
         });
         harness.run();
 
@@ -687,27 +835,128 @@ mod tests {
             ..UpdateView::default()
         };
         let mut harness = Harness::new_ui(|ui| {
-            let _ = show(ui, Lang::Id, true, true, false, &view);
+            let _ = show(ui, Lang::Id, true, true, false, &view, &DataView::default());
         });
         harness.run();
 
         let _ = harness.get_by_label("Versi 0.2.0 diabaikan.");
     }
     #[test]
-    fn settings_fit_the_default_window() {
+    fn data_section_arms_then_clears_history() {
+        use std::cell::{Cell, RefCell};
+
+        let data = RefCell::new(DataView {
+            history_count: 3,
+            ..DataView::default()
+        });
+        let action = Cell::new(SettingsAction::None);
+        let mut harness = Harness::new_ui(|ui| {
+            let next = show(
+                ui,
+                Lang::Id,
+                true,
+                true,
+                false,
+                &UpdateView::default(),
+                &data.borrow(),
+            );
+            if next != SettingsAction::None {
+                action.set(next);
+                if next == SettingsAction::ArmClearHistory {
+                    data.borrow_mut().clear_history_armed = true;
+                }
+            }
+        });
+        harness.run();
+
+        let _ = harness.get_by_label("3 sesi tersimpan.");
+        harness.get_by_label("Hapus riwayat").click();
+        harness.run();
+        assert_eq!(action.get(), SettingsAction::ArmClearHistory);
+
+        harness.get_by_label("Yakin hapus?").click();
+        harness.run();
+        assert_eq!(action.get(), SettingsAction::ClearHistory);
+    }
+
+    #[test]
+    fn blocked_cache_explains_why_it_is_kept() {
+        let data = DataView {
+            history_count: 1,
+            cache_blocked: true,
+            ..DataView::default()
+        };
+        let mut harness = Harness::new_ui(|ui| {
+            let _ = show(
+                ui,
+                Lang::Id,
+                true,
+                true,
+                false,
+                &UpdateView::default(),
+                &data,
+            );
+        });
+        harness.run();
+
+        let _ = harness.get_by_label("Cache dipakai pembaruan yang belum selesai.");
+        assert!(
+            harness
+                .get_by_label("Bersihkan cache")
+                .accesskit_node()
+                .is_disabled(),
+            "cache must not be cleared while staging is held"
+        );
+    }
+
+    #[test]
+    fn settings_fit_with_the_data_section_full() {
+        let data = DataView {
+            history_count: 5000,
+            cache_blocked: true,
+            message: Some("Nggak bisa menyimpan riwayat. Dicoba lagi.".to_owned()),
+            message_is_error: true,
+            ..DataView::default()
+        };
         let mut harness = Harness::builder()
             .with_size(Vec2::new(420.0, 640.0))
             .build_ui(|ui| {
-                let _ = show(ui, Lang::Id, true, true, false, &UpdateView::default());
+                let _ = show(
+                    ui,
+                    Lang::Id,
+                    true,
+                    true,
+                    false,
+                    &UpdateView::default(),
+                    &data,
+                );
             });
         harness.run();
 
-        let note = harness
-            .get_by_label("Diperiksa dari GitHub. Tanpa telemetri, tanpa data pribadi.")
+        let hint = harness
+            .get_by_label("Cache dipakai pembaruan yang belum selesai.")
             .accesskit_node()
             .bounding_box()
-            .expect("update note has a layout box");
-        assert!(note.y1 < 640.0, "settings end at {}", note.y1);
+            .expect("data hint has a layout box");
+        assert!(hint.y1 < 640.0, "settings data ends at {}", hint.y1);
+        let message = harness
+            .get_by_label("Nggak bisa menyimpan riwayat. Dicoba lagi.")
+            .accesskit_node()
+            .bounding_box()
+            .expect("data message has a layout box");
+        assert!(
+            message.y1 < 640.0,
+            "settings message ends at {}",
+            message.y1
+        );
+        let bottom = harness
+            .get_all_by_label("Tutup")
+            .nth(1)
+            .expect("bottom close button")
+            .accesskit_node()
+            .bounding_box()
+            .expect("bottom close button has a layout box");
+        assert!(bottom.y1 < 640.0, "settings end at {}", bottom.y1);
     }
 
     #[test]
@@ -720,15 +969,23 @@ mod tests {
         let mut harness = Harness::builder()
             .with_size(Vec2::new(420.0, 640.0))
             .build_ui(|ui| {
-                let _ = show(ui, Lang::Id, true, true, false, &view);
+                let _ = show(ui, Lang::Id, true, true, false, &view, &DataView::default());
             });
         harness.run();
 
-        let note = harness
-            .get_by_label("Diperiksa dari GitHub. Tanpa telemetri, tanpa data pribadi.")
+        let hint = harness
+            .get_by_label("Log dan unduhan sementara.")
             .accesskit_node()
             .bounding_box()
-            .expect("update note has a layout box");
-        assert!(note.y1 < 640.0, "settings end at {}", note.y1);
+            .expect("data hint has a layout box");
+        assert!(hint.y1 < 640.0, "settings data ends at {}", hint.y1);
+        let bottom = harness
+            .get_all_by_label("Tutup")
+            .nth(1)
+            .expect("bottom close button")
+            .accesskit_node()
+            .bounding_box()
+            .expect("bottom close button has a layout box");
+        assert!(bottom.y1 < 640.0, "settings end at {}", bottom.y1);
     }
 }

@@ -33,9 +33,9 @@ Hasil yang diharapkan:
 
 | Crate | Test | Jumlah |
 |-------|------|-------:|
-| `pungkas-core` | domain, timer, DND policy, pengaturan | 68 |
-| `pungkas-ui` | widget, tema, bantuan, riwayat, pengaturan, pembaruan | 57 |
-| `pungkas-app` | alur review, undo, DND, dan storage | 31 |
+| `pungkas-core` | domain, timer, DND policy, pengaturan, riwayat | 69 |
+| `pungkas-ui` | widget, tema, bantuan, riwayat, pengaturan, pembaruan, data | 61 |
+| `pungkas-app` | alur review, undo, DND, storage, dan data | 33 |
 | `pungkas` (bin) | startup Run dan pembaruan | 16 |
 
 Semua harus lulus. Kalau ada yang gagal, berhenti dan laporkan, jangan lanjut ke
@@ -188,6 +188,12 @@ Remove-Item -Recurse -Force "$env:APPDATA\Pungkas" -ErrorAction SilentlyContinue
 - [ ] Tutup lalu buka aplikasi. Isi riwayat tetap ada dari `history.json`.
 - [ ] Hapus `history.json` saat aplikasi tertutup, lalu buka lagi. Riwayat
       kosong, aplikasi tetap jalan.
+- [ ] Buka Pengaturan: bagian **Data** menyebut jumlah sesi yang benar.
+      **Hapus riwayat** berubah menjadi **Yakin hapus?**; setelah tekan kedua,
+      riwayat dan penanda kalender kosong, tetapi papan, timer yang berjalan,
+      dan pengaturan tidak berubah.
+- [ ] Setelah menghapus riwayat, tutup lalu buka aplikasi: riwayat tetap kosong
+      dan tidak ada entri yang muncul kembali.
 
 ### 4.5 Kasus tepi
 
@@ -210,6 +216,18 @@ Remove-Item -Recurse -Force "$env:APPDATA\Pungkas" -ErrorAction SilentlyContinue
       latar Meja Kertas dan Lengkung Fokus. Keduanya punya versi terang dan
       gelap.
 - [ ] Empat kotak prioritas tetap berbeda warna dan terbaca di kedua tema.
+- [ ] Tema gelap + **Lengkung Fokus**: pita lebar, garis tipis, dan bloom sudut
+      terlihat jelas, bukan hanya bayangan samar di belakang papan.
+- [ ] Titik-titik 34 px adalah tekstur kertas yang sengaja ada di semua tema;
+      titik itu tidak menandai data atau status apa pun.
+- [ ] Tombol × di papan, Pengaturan, Riwayat, dan Bantuan punya ukuran, warna,
+      dan hover yang sama. Mengarahkan kursor ke × tidak menggeser atau
+      menggetarkan modal.
+- [ ] Seret satu baris: salinan yang menempel di kursor menaruh judul tugas rata
+      kiri, sejajar dengan kolom tugas di baris asli, bukan di tengah.
+- [ ] Saat banner DND menampilkan **Buka pengaturan**, arahkan kursor ke tombol:
+      latar menjadi tinta dan teks tetap terbaca, tidak menjadi tinta di atas
+      tinta.
 - [ ] Tombol `?` membuka Bantuan, Filosofi, dan Kredit. Tombol × dan Escape
       menutup modal tanpa menutup aplikasi.
 - [ ] Tab Kredit menyebut asal kata `pungkas` dari bahasa Jawa serta KBBI/KBJI.
@@ -251,6 +269,13 @@ dengan repo privat: pemeriksaan tanpa login memang akan gagal.
       terbuka dengan versi 0.1.1 dan data papan/riwayat tetap ada.
 - [ ] Setelah restart, folder `update` bersih dan tidak ada
       `pungkas-old-*.exe` yang tertinggal.
+- [ ] Sebelum mengunduh, **Bersihkan cache** di bagian **Data** menghapus
+      `update\`, `storage.log*`, dan `dnd.log*`, lalu menampilkan
+      "Cache dibersihkan."; `settings.json`, `board.json`, `history.json`, dan
+      `dnd-recovery.json` tetap ada.
+- [ ] Saat unduhan berjalan atau **Mulai ulang** sudah tersedia, tombol cache
+      redup dan catatan "Cache dipakai pembaruan yang belum selesai." muncul;
+      berkas staging tidak hilang sebelum restart.
 - [ ] Rusak checksum (unggah ZIP berbeda atau ubah `SHA256SUMS.txt`): unduhan
       ditolak, aplikasi lama tetap jalan, catatan gagal muncul.
 - [ ] Rilis uji yang hanya berisi ZIP bernama versi lama (misalnya tag `v0.1.1`
