@@ -2,17 +2,37 @@
 
 # Pungkas
 
-Papan fokus untuk Windows. Delapan slot, empat kotak prioritas, satu timer.
-Dibuat dengan Rust dan egui. Tanpa WebView, tanpa Electron. Jaringan hanya
-untuk memeriksa pembaruan.
-Tersedia build 64-bit (x64) dan 32-bit (x86).
+[![Rilis terbaru](https://img.shields.io/github/v/release/asqal90/Pungkas?label=rilis%20terbaru)](https://github.com/ASQAL90/Pungkas/releases/latest)
+[![Unduh](https://img.shields.io/badge/unduh-Windows%2010%2F11-0078D6?logo=windows&logoColor=white)](https://github.com/ASQAL90/Pungkas/releases/latest)
+[![Lisensi](https://img.shields.io/badge/lisensi-MIT-blue.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Windows-0078D6?logo=windows&logoColor=white)](https://github.com/ASQAL90/Pungkas/releases)
 
-**Status:** pengembangan lokal. Belum ada rilis publik.
+Papan fokus kecil untuk Windows. Delapan slot, empat kotak prioritas, satu
+timer. Dibikin pakai Rust dan egui, tanpa WebView dan tanpa Electron. Jaringan
+cuma dipakai untuk memeriksa pembaruan.
+
+Build tersedia untuk Windows 64-bit (x64) dan 32-bit (x86).
+
+## Unduh
+
+Ambil ZIP di [halaman rilis](https://github.com/ASQAL90/Pungkas/releases/latest).
+Pilih `windows-x64` kalau Windows kamu 64-bit, atau `windows-x86` kalau 32-bit.
+Ekstrak ke folder sendiri, lalu jalankan `pungkas.exe`. Tidak ada installer.
+
+Build ini belum ditandatangani. Saat pertama dibuka, SmartScreen mungkin
+menampilkan peringatan; pilih **More info**, lalu **Run anyway**. Kalau mau
+memastikan unduhan tidak rusak, cocokkan dengan `SHA256SUMS.txt` di rilis yang
+sama.
 
 ## Kenapa
 
 Papan tulis kecil di desktop. Isi tugas, pilih durasi, tekan ▶. Selesai satu,
 tekan ✓. Pungkas berarti selesai.
+
+Saya bikin ini karena papan tugas yang terlalu penuh malah bikin bingung mau
+mulai dari mana. Delapan slot terasa cukup: sisanya masuk antrian kerja, bukan
+jadi tumpukan notifikasi. Tidak ada akun, tidak ada sinkronisasi, dan tidak ada
+data yang dikirim ke mana pun.
 
 Kalau timer habis, Pungkas bertanya dulu: tugas ini sudah selesai? Tekan
 "Sudah selesai" sekali untuk bersiap, lalu sekali lagi untuk mengakhiri. Kalau
@@ -170,8 +190,8 @@ Hasilnya ada di `target\x86_64-pc-windows-msvc\release\pungkas.exe` dan
 Windows 10 32-bit maupun 64-bit; build 64-bit hanya untuk Windows 64-bit.
 
 CI `windows-latest` menguji dan membangun kedua target, lalu mengunggah artifact
-`pungkas-windows-x64` dan `pungkas-windows-x86`. Artifact bisa diunduh dari
-halaman run GitHub Actions setelah repo punya remote dan push.
+`pungkas-windows-x64` dan `pungkas-windows-x86`. Artefaknya bisa diunduh dari
+halaman Actions repo ini.
 
 Di Linux, `pungkas-app` hanya mencetak pesan bahwa aplikasi ini khusus Windows.
 Logika dan UI tetap bisa dites:
@@ -221,6 +241,11 @@ Pungkas is a Windows focus board built with Rust and egui. It stores data
 locally and contacts GitHub only to check for updates. The interface is
 available in Indonesian and English. Builds are provided for 64-bit (x64) and
 32-bit (x86) Windows.
+
+Download the latest ZIP from the [releases page](https://github.com/ASQAL90/Pungkas/releases/latest).
+Choose `windows-x64` for 64-bit Windows or `windows-x86` for 32-bit, extract it,
+and run `pungkas.exe`. There is no installer. The build is unsigned, so
+SmartScreen may warn on first launch; choose **More info**, then **Run anyway**.
 
 While a focus timer runs, a small banner handles DND. **Automatic** is on by
 default: Pungkas uses the undocumented `QuietHoursSettings` COM API to turn DND
