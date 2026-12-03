@@ -1,12 +1,15 @@
 //! Small JSON store in `%APPDATA%\Pungkas\`.
 //!
-//! Writes go to a temporary file first and are then renamed, so a crash in the
-//! middle of a save cannot leave a half-written settings file. A damaged file
-//! is ignored instead of blocking startup; the app falls back to defaults.
+//! Writes go to a temporary file, are flushed to disk, and are then renamed, so
+//! a crash in the middle of a save cannot leave a half-written settings file.
+//! Damaged or oversized files are moved aside with a `.corrupt-<timestamp>`
+//! suffix instead of being silently overwritten; the app falls back to defaults
+//! for the current launch and leaves the original bytes available for recovery.
 
 use std::fs;
-use std::io;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use pungkas_core::{Board, DndRecovery, History, Settings};
 
@@ -14,6 +17,11 @@ const SETTINGS_FILE: &str = "settings.json";
 const RECOVERY_FILE: &str = "dnd-recovery.json";
 const HISTORY_FILE: &str = "history.json";
 const BOARD_FILE: &str = "board.json";
+/// Large enough for 5000 history entries, small enough to stop a runaway file.
+const MAX_STATE_BYTES: u64 = 8 * 1024 * 1024;
+/// Recovery and pending files never need more than this.
+const MAX_SMALL_STATE_BYTES: u64 = 1024 * 1024;
+const MAX_LOG_BYTES: u64 = 256 * 1024;
 
 /// Everything the app persists between runs.
 #[derive(Debug, Default)]
@@ -40,7 +48,7 @@ impl Store {
     }
 
     pub fn load_settings(&self) -> Settings {
-        read_json(&self.dir.join(SETTINGS_FILE)).unwrap_or_default()
+        read_json(&self.dir.join(SETTINGS_FILE), MAX_STATE_BYTES).unwrap_or_default()
     }
 
     pub fn save_settings(&self, settings: &Settings) -> io::Result<()> {
@@ -49,7 +57,7 @@ impl Store {
 
     /// Pending DND change from a run that did not finish cleaning up.
     pub fn load_recovery(&self) -> Option<DndRecovery> {
-        read_json(&self.dir.join(RECOVERY_FILE))
+        read_json(&self.dir.join(RECOVERY_FILE), MAX_SMALL_STATE_BYTES)
     }
 
     pub fn save_recovery(&self, recovery: &DndRecovery) -> io::Result<()> {
@@ -57,9 +65,13 @@ impl Store {
     }
 
     /// Completed tasks, newest last. A missing or damaged file is an empty
-    /// history, not a startup failure.
+    /// history, not a startup failure. Valid entries are normalised before the
+    /// UI sees them.
     pub fn load_history(&self) -> History {
-        read_json(&self.dir.join(HISTORY_FILE)).unwrap_or_default()
+        let mut history: History =
+            read_json(&self.dir.join(HISTORY_FILE), MAX_STATE_BYTES).unwrap_or_default();
+        history.normalize();
+        history
     }
 
     pub fn save_history(&self, history: &History) -> io::Result<()> {
@@ -69,7 +81,7 @@ impl Store {
     /// Eight task slots, their timer state, and the active slot. A missing or
     /// damaged file is an empty board, not a startup failure.
     pub fn load_board(&self) -> Board {
-        read_json(&self.dir.join(BOARD_FILE)).unwrap_or_default()
+        read_json(&self.dir.join(BOARD_FILE), MAX_STATE_BYTES).unwrap_or_default()
     }
 
     pub fn save_board(&self, board: &Board) -> io::Result<()> {
@@ -85,20 +97,106 @@ impl Store {
     }
 }
 
-fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Option<T> {
-    let text = fs::read_to_string(path).ok()?;
-    serde_json::from_str(&text).ok()
+fn read_json<T: serde::de::DeserializeOwned>(path: &Path, max_bytes: u64) -> Option<T> {
+    let metadata = match fs::metadata(path) {
+        Ok(metadata) => metadata,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return None,
+        Err(error) => {
+            note(&format!("cannot read {}: {error}", path.display()));
+            return None;
+        }
+    };
+    if !metadata.is_file() {
+        note(&format!("{} is not a regular file", path.display()));
+        return None;
+    }
+    if metadata.len() > max_bytes {
+        quarantine(path, "file is larger than the state limit");
+        return None;
+    }
+
+    let text = match fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(error) if error.kind() == io::ErrorKind::InvalidData => {
+            quarantine(path, "file is not valid UTF-8");
+            return None;
+        }
+        Err(error) => {
+            note(&format!("cannot read {}: {error}", path.display()));
+            return None;
+        }
+    };
+    match serde_json::from_str(&text) {
+        Ok(value) => Some(value),
+        Err(error) => {
+            quarantine(path, &format!("invalid JSON: {error}"));
+            None
+        }
+    }
 }
 
 fn write_json<T: serde::Serialize>(path: &Path, value: &T) -> io::Result<()> {
+    write_json_inner(path, value).inspect_err(|error| {
+        note(&format!("cannot write {}: {error}", path.display()));
+    })
+}
+
+fn write_json_inner<T: serde::Serialize>(path: &Path, value: &T) -> io::Result<()> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
     let body = serde_json::to_vec_pretty(value)
         .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
     let temp = path.with_extension("tmp");
-    fs::write(&temp, body)?;
+    let mut file = fs::File::create(&temp)?;
+    file.write_all(&body)?;
+    file.sync_all()?;
+    drop(file);
     fs::rename(&temp, path)
+}
+
+/// Move a damaged file aside so the next save cannot destroy the only copy.
+fn quarantine(path: &Path, reason: &str) {
+    let stamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_millis())
+        .unwrap_or(0);
+    let name = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("state");
+    let target = path.with_file_name(format!("{name}.corrupt-{stamp}-{}", std::process::id()));
+    match fs::rename(path, &target) {
+        Ok(()) => note(&format!(
+            "quarantined {} as {} ({reason})",
+            path.display(),
+            target.display()
+        )),
+        Err(error) => note(&format!(
+            "could not quarantine {} ({reason}): {error}",
+            path.display()
+        )),
+    }
+}
+
+/// Append a line to `storage.log`, rotating once at the cap.
+fn note(message: &str) {
+    let Some(base) = std::env::var_os("APPDATA") else {
+        return;
+    };
+    let dir = PathBuf::from(base).join("Pungkas");
+    if fs::create_dir_all(&dir).is_err() {
+        return;
+    }
+    let path = dir.join("storage.log");
+    if fs::metadata(&path).is_ok_and(|metadata| metadata.len() >= MAX_LOG_BYTES) {
+        let old = dir.join("storage.log.old");
+        let _ = fs::remove_file(&old);
+        let _ = fs::rename(&path, old);
+    }
+    if let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(path) {
+        let _ = writeln!(file, "{message}");
+    }
 }
 
 #[cfg(test)]
@@ -172,12 +270,85 @@ mod tests {
     }
 
     #[test]
-    fn damaged_json_is_ignored() {
+    fn damaged_json_is_quarantined_not_overwritten() {
         let store = Store::at(temp_dir("damaged"));
         fs::create_dir_all(store.dir()).unwrap();
         fs::write(store.dir().join(SETTINGS_FILE), "{ not json").unwrap();
 
         assert_eq!(store.load_settings(), Settings::default());
+        assert!(!store.dir().join(SETTINGS_FILE).exists());
+        let quarantined = fs::read_dir(store.dir())
+            .unwrap()
+            .filter_map(Result::ok)
+            .find(|entry| {
+                entry
+                    .file_name()
+                    .to_string_lossy()
+                    .starts_with("settings.json.corrupt-")
+            })
+            .expect("damaged file should be moved aside");
+        assert_eq!(
+            fs::read_to_string(quarantined.path()).unwrap(),
+            "{ not json"
+        );
+    }
+
+    #[test]
+    fn invalid_utf8_is_quarantined() {
+        let store = Store::at(temp_dir("invalid-utf8"));
+        fs::create_dir_all(store.dir()).unwrap();
+        let path = store.dir().join(SETTINGS_FILE);
+        fs::write(&path, [0xff, 0xfe, 0x00, 0x01]).unwrap();
+
+        assert_eq!(store.load_settings(), Settings::default());
+        assert!(!path.exists());
+        assert!(fs::read_dir(store.dir()).unwrap().any(|entry| {
+            entry.is_ok_and(|entry| {
+                entry
+                    .file_name()
+                    .to_string_lossy()
+                    .starts_with("settings.json.corrupt-")
+            })
+        }));
+    }
+
+    #[test]
+    fn oversized_json_is_rejected_before_reading() {
+        let store = Store::at(temp_dir("oversized"));
+        fs::create_dir_all(store.dir()).unwrap();
+        let path = store.dir().join(SETTINGS_FILE);
+        fs::write(&path, r#"{"language":"en"}"#).unwrap();
+
+        let value: Option<Settings> = read_json(&path, 4);
+        assert!(value.is_none());
+        assert!(!path.exists());
+    }
+
+    #[test]
+    fn history_is_normalized_when_loaded() {
+        use pungkas_core::HistoryEntry;
+
+        let store = Store::at(temp_dir("normalize-history"));
+        fs::create_dir_all(store.dir()).unwrap();
+        let mut history = History::default();
+        history.entries.push(HistoryEntry {
+            completed_at_unix_ms: 1_700_000_000_000,
+            title: format!("{}\nbaris", "x".repeat(80)),
+            planned_minutes: 999,
+            focused_minutes: 999,
+        });
+        fs::write(
+            store.dir().join(HISTORY_FILE),
+            serde_json::to_vec(&history).unwrap(),
+        )
+        .unwrap();
+
+        let loaded = store.load_history();
+        let entry = loaded.latest().unwrap();
+        assert_eq!(entry.title.chars().count(), 60);
+        assert!(!entry.title.contains('\n'));
+        assert_eq!(entry.planned_minutes, 120);
+        assert_eq!(entry.focused_minutes, 120);
     }
 
     #[test]

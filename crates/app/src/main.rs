@@ -1,4 +1,5 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+#![deny(unsafe_op_in_unsafe_fn)]
 
 // The Run key is Windows-only; on the host the helpers are kept for tests.
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -37,7 +38,8 @@ mod windows_app {
     use tray_icon::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::{
-        CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, HANDLE, WAIT_OBJECT_0,
+        CloseHandle, GetLastError, SetLastError, ERROR_ALREADY_EXISTS, ERROR_SUCCESS, HANDLE,
+        WAIT_OBJECT_0,
     };
     use windows::Win32::System::Threading::{
         CreateEventW, SetEvent, WaitForSingleObject, INFINITE,
@@ -53,12 +55,17 @@ mod windows_app {
     const HEADER_ICON_RGBA: &[u8] = include_bytes!("../assets/icon-mono-128.rgba");
     const TRAY_SHOW: &str = "pungkas-show";
     const TRAY_QUIT: &str = "pungkas-quit";
-    /// How often the running session confirms Windows still has DND on.
-    const DND_RECHECK_MS: i64 = 4_000;
+    /// How often the running session confirms Windows still has DND on. The
+    /// undocumented COM call can block, so keep this well away from frame rate.
+    const DND_RECHECK_MS: i64 = 30_000;
     /// Automatic release checks run at launch and then once a day.
     const UPDATE_INTERVAL_MS: i64 = 24 * 60 * 60 * 1_000;
     /// Set by the single-instance watcher when another launch asks for the window.
     static SHOW_REQUESTED: AtomicBool = AtomicBool::new(false);
+    /// Set by the tray event handler. Reading these on the next frame avoids a
+    /// 250 ms polling timer while the window is hidden.
+    static TRAY_SHOW_REQUESTED: AtomicBool = AtomicBool::new(false);
+    static TRAY_QUIT_REQUESTED: AtomicBool = AtomicBool::new(false);
     /// The first instance exposes its egui context here so the watcher thread
     /// can wake the UI without waiting for a timer tick.
     static WAKE: Mutex<Option<egui::Context>> = Mutex::new(None);
@@ -117,6 +124,9 @@ mod windows_app {
         settings_open: bool,
         /// Board contents as last written, so the app can save only on change.
         board_saved: pungkas_core::Board,
+        /// Do not hammer a failing disk every frame. Retry after these instants.
+        next_board_save_retry_ms: i64,
+        next_history_save_retry_ms: i64,
         /// The release popup is only opened by a manual check or by opening
         /// Settings while an update is waiting.
         update_dialog_open: bool,
@@ -165,14 +175,20 @@ mod windows_app {
             let now = SystemClock.now_unix_ms();
 
             // A download survives a close, so surface it again next launch.
+            // A helper that could not swap the executable leaves a reason that
+            // must be shown once instead of reopening the old build silently.
             // Otherwise check quietly in the background, but only when the
             // user has left automatic checks on.
-            let (update, update_rx) = match update::staged_version() {
-                Some(version) => (Phase::Ready(version), None),
-                None if settings.auto_check_updates => {
-                    (Phase::Checking, Some(update::start_check()))
-                }
-                None => (Phase::Idle, None),
+            let (update, update_rx) = if let Some(error) = update::take_apply_error() {
+                // A failed swap wins over a leftover staging record. The user
+                // needs the reason before another restart button is offered.
+                (Phase::ApplyFailed(error), None)
+            } else if let Some(version) = update::staged_version() {
+                (Phase::Ready(version), None)
+            } else if settings.auto_check_updates {
+                (Phase::Checking, Some(update::start_check()))
+            } else {
+                (Phase::Idle, None)
             };
             let next_update_check_ms = if settings.auto_check_updates {
                 now + UPDATE_INTERVAL_MS
@@ -261,6 +277,8 @@ mod windows_app {
                 history_state: HistoryState::default(),
                 settings_open: false,
                 board_saved,
+                next_board_save_retry_ms: 0,
+                next_history_save_retry_ms: 0,
                 update_dialog_open: false,
                 update_manual: false,
                 next_update_check_ms,
@@ -346,10 +364,60 @@ mod windows_app {
             }
         }
 
-        fn save_board_if_changed(&mut self) {
+        /// Persist the board only after a successful write. A failed save keeps
+        /// the old `board_saved` value, so the next retry still sees a change.
+        fn save_board_if_changed(&mut self, now: i64, force: bool) {
+            if self.session.board == self.board_saved {
+                return;
+            }
+            if !force && now < self.next_board_save_retry_ms {
+                return;
+            }
+            match self.store.save_board(&self.session.board) {
+                Ok(()) => {
+                    self.board_saved = self.session.board.clone();
+                    self.next_board_save_retry_ms = 0;
+                }
+                Err(_) => self.next_board_save_retry_ms = now.saturating_add(5_000),
+            }
+        }
+
+        /// Persist dirty history. The dirty flag is cleared only after the
+        /// store confirms the write, so a full or locked disk can be retried.
+        fn save_history_if_dirty(&mut self, now: i64, force: bool) {
+            if !self.session.history_dirty() {
+                return;
+            }
+            if !force && now < self.next_history_save_retry_ms {
+                return;
+            }
+            match self.store.save_history(&self.session.history) {
+                Ok(()) => {
+                    self.session.mark_history_saved();
+                    self.next_history_save_retry_ms = 0;
+                }
+                Err(_) => self.next_history_save_retry_ms = now.saturating_add(5_000),
+            }
+        }
+
+        fn persist_settings(&mut self) {
+            let _ = self.store.save_settings(&self.settings);
+        }
+
+        /// When a save fails, keep the UI awake just long enough to retry.
+        /// Without this a hidden, idle window could sleep through the retry
+        /// and lose the change if Windows shuts down before the next input.
+        fn schedule_save_retry(&self, ctx: &egui::Context, now: i64) {
+            let mut wait = i64::MAX;
+            if self.session.history_dirty() {
+                wait = wait.min(self.next_history_save_retry_ms);
+            }
             if self.session.board != self.board_saved {
-                let _ = self.store.save_board(&self.session.board);
-                self.board_saved = self.session.board.clone();
+                wait = wait.min(self.next_board_save_retry_ms);
+            }
+            if wait != i64::MAX {
+                let millis = wait.saturating_sub(now).max(0) as u64;
+                ctx.request_repaint_after(Duration::from_millis(millis));
             }
         }
 
@@ -367,7 +435,7 @@ mod windows_app {
                     self.quitting = true;
                     ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                 }
-                Err(error) => self.update = Phase::Failed(error),
+                Err(error) => self.update = Phase::ApplyFailed(error),
             }
         }
 
@@ -391,7 +459,15 @@ mod windows_app {
                 }
                 Phase::Downloading(version) => view.downloading = Some(version.to_string()),
                 Phase::Ready(version) => view.ready = Some(version.to_string()),
-                Phase::Failed(_) => view.failed = true,
+                Phase::Failed(error) => {
+                    view.failed = true;
+                    view.failure = Some(error.clone());
+                }
+                Phase::ApplyFailed(error) => {
+                    view.failed = true;
+                    view.apply_failed = true;
+                    view.failure = Some(error.clone());
+                }
             }
             view
         }
@@ -419,31 +495,11 @@ mod windows_app {
             }
         }
 
-        /// Poll the tray channels. They are filled by tray-icon while the window
-        /// is hidden too, and eframe keeps painting invisible windows.
+        /// Read the flags set by the tray event handler. The handler wakes the
+        /// UI, so there is no 250 ms polling timer while the window is hidden.
         fn poll_tray(&mut self, ctx: &egui::Context) {
-            let mut show = false;
-            let mut quit = false;
-
-            while let Ok(event) = MenuEvent::receiver().try_recv() {
-                match event.id().as_ref() {
-                    TRAY_SHOW => show = true,
-                    TRAY_QUIT => quit = true,
-                    _ => {}
-                }
-            }
-            while let Ok(event) = TrayIconEvent::receiver().try_recv() {
-                if matches!(
-                    event,
-                    TrayIconEvent::Click {
-                        button: MouseButton::Left,
-                        button_state: MouseButtonState::Up,
-                        ..
-                    }
-                ) {
-                    show = true;
-                }
-            }
+            let show = TRAY_SHOW_REQUESTED.swap(false, Ordering::SeqCst);
+            let quit = TRAY_QUIT_REQUESTED.swap(false, Ordering::SeqCst);
 
             if show {
                 self.hidden = false;
@@ -452,11 +508,6 @@ mod windows_app {
             if quit {
                 self.quitting = true;
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-            }
-
-            if self.tray.is_some() {
-                // Keep a slow tick so tray events are consumed while hidden.
-                ctx.request_repaint_after(Duration::from_millis(250));
             }
         }
 
@@ -478,7 +529,7 @@ mod windows_app {
             }
 
             self.settings.dnd_mode = mode;
-            let _ = self.store.save_settings(&self.settings);
+            self.persist_settings();
 
             self.dnd = self.build_backend();
             self.dnd_running = false;
@@ -497,7 +548,15 @@ mod windows_app {
                                 let _ = self.store.save_recovery(recovery);
                             }
                         }
-                        Err(_) => self.dnd_failed = true,
+                        Err(_) => {
+                            self.dnd_failed = true;
+                            // The write may have landed even though the
+                            // read-back failed. Persist the recovery record so
+                            // a crash or exit can still restore the profile.
+                            if let Some(recovery) = self.dnd.recovery() {
+                                let _ = self.store.save_recovery(recovery);
+                            }
+                        }
                     }
                 } else {
                     match self.dnd.end() {
@@ -571,10 +630,9 @@ mod windows_app {
 
             // Persist even while the window is hidden, so a timer that finishes
             // in the tray is already written when the window comes back.
-            if self.session.take_history_dirty() {
-                let _ = self.store.save_history(&self.session.history);
-            }
-            self.save_board_if_changed();
+            self.save_history_if_dirty(now, false);
+            self.save_board_if_changed(now, false);
+            self.schedule_save_retry(ctx, now);
 
             self.poll_tray(ctx);
             self.poll_update(ctx);
@@ -659,19 +717,19 @@ mod windows_app {
                     Lang::Id => Language::Id,
                     Lang::En => Language::En,
                 };
-                let _ = self.store.save_settings(&self.settings);
+                self.persist_settings();
             }
 
             if response.theme_toggle {
                 self.settings.theme = if dark { Theme::Light } else { Theme::Dark };
-                let _ = self.store.save_settings(&self.settings);
+                self.persist_settings();
             }
             if response.background_toggle {
                 self.settings.background = match self.settings.background {
                     BackgroundStyle::Desk => BackgroundStyle::Arc,
                     BackgroundStyle::Arc => BackgroundStyle::Desk,
                 };
-                let _ = self.store.save_settings(&self.settings);
+                self.persist_settings();
             }
             if response.help_request {
                 self.settings_open = false;
@@ -828,7 +886,7 @@ mod windows_app {
                     SettingsAction::Close => self.settings_open = false,
                     SettingsAction::SetCloseToTray(value) => {
                         self.settings.close_to_tray = value;
-                        let _ = self.store.save_settings(&self.settings);
+                        self.persist_settings();
                     }
                     SettingsAction::SetStartWithWindows(value) => {
                         // Only save the choice once Windows accepted it, so the
@@ -837,14 +895,14 @@ mod windows_app {
                             Ok(()) => {
                                 self.settings.start_with_windows = value;
                                 self.startup_error = false;
-                                let _ = self.store.save_settings(&self.settings);
+                                self.persist_settings();
                             }
                             Err(_) => self.startup_error = true,
                         }
                     }
                     SettingsAction::SetAutoCheck(value) => {
                         self.settings.auto_check_updates = value;
-                        let _ = self.store.save_settings(&self.settings);
+                        self.persist_settings();
                         if value {
                             self.next_update_check_ms = 0;
                             self.check_updates(false);
@@ -869,7 +927,7 @@ mod windows_app {
                         UpdateDialogAction::Later => self.update_dialog_open = false,
                         UpdateDialogAction::Ignore => {
                             self.settings.ignored_update = Some(view.available.clone());
-                            let _ = self.store.save_settings(&self.settings);
+                            self.persist_settings();
                             self.update_dialog_open = false;
                         }
                         UpdateDialogAction::AllNotes => {
@@ -896,9 +954,9 @@ mod windows_app {
                 }
             }
 
-            if self.session.take_history_dirty() {
-                let _ = self.store.save_history(&self.session.history);
-            }
+            self.save_history_if_dirty(now, false);
+            self.save_board_if_changed(now, false);
+            self.schedule_save_retry(ui.ctx(), now);
 
             // Starting a focus timer is a clear signal to stop the break.
             self.session.cancel_break_when_working();
@@ -918,7 +976,9 @@ mod windows_app {
             if self.dnd.end().is_ok() {
                 let _ = self.store.clear_recovery();
             }
-            self.save_board_if_changed();
+            let now = SystemClock.now_unix_ms();
+            self.save_history_if_dirty(now, true);
+            self.save_board_if_changed(now, true);
         }
     }
 
@@ -954,6 +1014,10 @@ mod windows_app {
             .encode_utf16()
             .chain(std::iter::once(0))
             .collect();
+        // CreateEventW reports an existing object through GetLastError. Clear
+        // it first so a stale value from an earlier Win32 call cannot make a
+        // first launch believe another instance is already running.
+        unsafe { SetLastError(ERROR_SUCCESS) };
         let event = match unsafe { CreateEventW(None, false, false, PCWSTR(name.as_ptr())) } {
             Ok(handle) => handle,
             // Without the event, opening the app is better than blocking it.
@@ -995,6 +1059,7 @@ mod windows_app {
         if !claim_single_instance() {
             return Ok(());
         }
+        install_tray_handlers();
 
         let icon = IconData {
             rgba: ICON_RGBA.to_vec(),
@@ -1025,11 +1090,14 @@ mod windows_app {
     /// Returns `Ok(false)` when the user cancels, so a cancelled dialog does
     /// not report a save failure.
     fn save_csv(csv: &str, lang: Lang) -> Result<bool, String> {
-        use std::os::windows::ffi::OsStringExt;
+        use std::os::windows::ffi::{OsStrExt, OsStringExt};
         use windows::core::{PCWSTR, PWSTR};
+        use windows::Win32::Storage::FileSystem::{
+            MoveFileExW, MOVEFILE_REPLACE_EXISTING, MOVEFILE_WRITE_THROUGH,
+        };
         use windows::Win32::UI::Controls::Dialogs::{
-            GetSaveFileNameW, OFN_EXPLORER, OFN_NOCHANGEDIR, OFN_OVERWRITEPROMPT,
-            OFN_PATHMUSTEXIST, OPENFILENAMEW,
+            CommDlgExtendedError, GetSaveFileNameW, OFN_DONTADDTORECENT, OFN_EXPLORER,
+            OFN_NOCHANGEDIR, OFN_OVERWRITEPROMPT, OFN_PATHMUSTEXIST, OPENFILENAMEW,
         };
 
         let (all_files, title, default_name) = match lang {
@@ -1059,20 +1127,72 @@ mod windows_app {
             nMaxFile: buffer.len() as u32,
             lpstrTitle: PCWSTR(title.as_ptr()),
             lpstrDefExt: PCWSTR(extension.as_ptr()),
-            Flags: OFN_EXPLORER | OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR,
+            Flags: OFN_EXPLORER
+                | OFN_OVERWRITEPROMPT
+                | OFN_PATHMUSTEXIST
+                | OFN_NOCHANGEDIR
+                | OFN_DONTADDTORECENT,
             ..Default::default()
         };
 
         if unsafe { GetSaveFileNameW(&mut dialog) }.0 == 0 {
-            return Ok(false);
+            let error = unsafe { CommDlgExtendedError() };
+            return if error.0 == 0 {
+                Ok(false)
+            } else {
+                Err(format!("Save As failed (0x{:x})", error.0))
+            };
         }
 
         let length = buffer
             .iter()
             .position(|value| *value == 0)
             .unwrap_or_default();
+        if length == 0 {
+            return Err("Save As returned an empty path".to_owned());
+        }
         let path = std::path::PathBuf::from(std::ffi::OsString::from_wide(&buffer[..length]));
-        std::fs::write(path, csv).map_err(|error| error.to_string())?;
+
+        // Write beside the target and replace it atomically, so a failed export
+        // never leaves a half-written CSV and never destroys the old file. The
+        // per-process suffix avoids clobbering another export's temp file.
+        let mut temp_name = path
+            .file_name()
+            .map(std::ffi::OsStr::to_os_string)
+            .unwrap_or_default();
+        temp_name.push(format!(".{}.tmp", std::process::id()));
+        let temp = path.with_file_name(temp_name);
+        let written = (|| -> Result<(), String> {
+            use std::io::Write;
+            let mut file = std::fs::File::create(&temp).map_err(|error| error.to_string())?;
+            file.write_all(csv.as_bytes())
+                .map_err(|error| error.to_string())?;
+            file.sync_all().map_err(|error| error.to_string())
+        })();
+        if let Err(error) = written {
+            let _ = std::fs::remove_file(&temp);
+            return Err(error);
+        }
+        let wide = |value: &std::path::Path| -> Vec<u16> {
+            value
+                .as_os_str()
+                .encode_wide()
+                .chain(std::iter::once(0))
+                .collect()
+        };
+        let source = wide(&temp);
+        let destination = wide(&path);
+        let moved = unsafe {
+            MoveFileExW(
+                PCWSTR(source.as_ptr()),
+                PCWSTR(destination.as_ptr()),
+                MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH,
+            )
+        };
+        if let Err(error) = moved {
+            let _ = std::fs::remove_file(&temp);
+            return Err(error.to_string());
+        }
         Ok(true)
     }
 
@@ -1082,6 +1202,42 @@ mod windows_app {
         ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
         ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
         ctx.request_repaint();
+    }
+
+    /// Wake the UI from the tray callback without waiting for a polling tick.
+    fn wake_from_tray() {
+        if let Ok(wake) = WAKE.lock() {
+            if let Some(ctx) = wake.as_ref() {
+                ctx.request_repaint();
+            }
+        }
+    }
+
+    /// Route tray and menu events straight into the UI. The handlers replace
+    /// the old 250 ms `try_recv` loop, so a hidden idle window sleeps instead of
+    /// waking four times per second.
+    fn install_tray_handlers() {
+        TrayIconEvent::set_event_handler(Some(|event: TrayIconEvent| {
+            if matches!(
+                event,
+                TrayIconEvent::Click {
+                    button: MouseButton::Left,
+                    button_state: MouseButtonState::Up,
+                    ..
+                }
+            ) {
+                TRAY_SHOW_REQUESTED.store(true, Ordering::SeqCst);
+                wake_from_tray();
+            }
+        }));
+        MenuEvent::set_event_handler(Some(Arc::new(|event: MenuEvent| {
+            match event.id().as_ref() {
+                TRAY_SHOW => TRAY_SHOW_REQUESTED.store(true, Ordering::SeqCst),
+                TRAY_QUIT => TRAY_QUIT_REQUESTED.store(true, Ordering::SeqCst),
+                _ => return,
+            }
+            wake_from_tray();
+        })));
     }
 
     /// Build the system tray icon and its bilingual menu.

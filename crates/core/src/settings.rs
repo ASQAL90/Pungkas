@@ -44,12 +44,8 @@ pub enum DndMode {
 pub struct Settings {
     pub theme: Theme,
     pub background: BackgroundStyle,
-    pub opacity_percent: u8,
     pub language: Language,
     pub dnd_mode: DndMode,
-    pub sound_enabled: bool,
-    pub toast_enabled: bool,
-    pub hotkey: String,
     /// The X button hides the window while the tray icon keeps the app alive.
     /// When off, X exits.
     pub close_to_tray: bool,
@@ -66,23 +62,13 @@ impl Default for Settings {
         Self {
             theme: Theme::System,
             background: BackgroundStyle::Desk,
-            opacity_percent: 100,
             language: Language::Id,
             dnd_mode: DndMode::Automatic,
-            sound_enabled: true,
-            toast_enabled: true,
-            hotkey: "Ctrl+Alt+F".to_owned(),
             close_to_tray: true,
             start_with_windows: true,
             auto_check_updates: true,
             ignored_update: None,
         }
-    }
-}
-
-impl Settings {
-    pub fn set_opacity(&mut self, percent: u8) {
-        self.opacity_percent = percent.clamp(60, 100);
     }
 }
 
@@ -96,7 +82,6 @@ mod tests {
         assert_eq!(settings.theme, Theme::System);
         assert_eq!(settings.background, BackgroundStyle::Desk);
         assert_eq!(settings.language, Language::Id);
-        assert_eq!(settings.opacity_percent, 100);
         assert_eq!(settings.dnd_mode, DndMode::Automatic);
         assert!(settings.close_to_tray);
         assert!(settings.start_with_windows);
@@ -129,14 +114,13 @@ mod tests {
     }
 
     #[test]
-    fn opacity_is_clamped() {
-        let mut settings = Settings::default();
-        settings.set_opacity(10);
-        assert_eq!(settings.opacity_percent, 60);
-        settings.set_opacity(250);
-        assert_eq!(settings.opacity_percent, 100);
-        settings.set_opacity(75);
-        assert_eq!(settings.opacity_percent, 75);
+    fn legacy_unused_fields_are_ignored() {
+        let settings: Settings = serde_json::from_str(
+            r#"{"theme":"dark","opacity_percent":80,"sound_enabled":false,"hotkey":"Ctrl+Alt+F"}"#,
+        )
+        .unwrap();
+        assert_eq!(settings.theme, Theme::Dark);
+        assert!(settings.start_with_windows);
     }
 
     #[test]

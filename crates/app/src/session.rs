@@ -109,7 +109,9 @@ impl Session {
             return;
         }
 
-        let dialog = self.review.take().expect("checked just above");
+        let Some(dialog) = self.review.take() else {
+            return;
+        };
         if let Some(done) = self.board.complete(dialog.slot, now_unix_ms) {
             self.record_completion(dialog.slot, done, now_unix_ms);
         }
@@ -357,13 +359,12 @@ impl Session {
             return false;
         };
 
+        let Some(slot) = self.board.slots.get_mut(target) else {
+            return false;
+        };
         self.undo = None;
         self.history.undo_last();
-        *self
-            .board
-            .slots
-            .get_mut(target)
-            .expect("checked just above") = Slot {
+        *slot = Slot {
             title: truncate_title(&undo.title),
             focus_minutes: undo.planned_minutes,
             timer: TimerState::idle(undo.planned_minutes),
@@ -372,9 +373,18 @@ impl Session {
         true
     }
 
-    /// True once, when the app should persist the history.
-    pub fn take_history_dirty(&mut self) -> bool {
-        std::mem::take(&mut self.history_dirty)
+    /// True while the history has changes that are not safely on disk.
+    ///
+    /// The flag is cleared by [`Self::mark_history_saved`] only after a
+    /// successful write, so a full disk or a locked file is retried instead of
+    /// silently dropping the entry.
+    pub fn history_dirty(&self) -> bool {
+        self.history_dirty
+    }
+
+    /// Clear the dirty flag after the store confirmed the write.
+    pub fn mark_history_saved(&mut self) {
+        self.history_dirty = false;
     }
 
     /// Fill the in-memory history from disk at startup.
@@ -520,6 +530,21 @@ mod tests {
         assert_eq!(session.board.slots[1].title, "Tugas baru");
         assert_eq!(session.board.slots[0].title, "Tulis proposal");
         assert_eq!(session.history.len(), 0);
+    }
+
+    #[test]
+    fn history_dirty_survives_until_a_successful_save() {
+        let mut session = Session::default();
+        session.board.set_title(0, "Tulis proposal");
+        let done = session.board.complete(0, T0).unwrap();
+        session.record_completion(0, done, T0);
+        assert!(session.history_dirty());
+
+        session.mark_history_saved();
+        assert!(!session.history_dirty());
+
+        assert!(session.undo(T0 + 1_000));
+        assert!(session.history_dirty());
     }
 
     #[test]

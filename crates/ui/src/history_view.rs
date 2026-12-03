@@ -34,6 +34,17 @@ pub enum HistoryAction {
     },
 }
 
+/// Cached filter result. Recomputed only when the history revision or the
+/// selected day changes, not on every repaint.
+#[derive(Debug, Clone)]
+struct HistoryCache {
+    revision: u64,
+    day: Option<String>,
+    days: BTreeSet<String>,
+    /// Indices into `History::entries`, newest first.
+    indices: Vec<usize>,
+}
+
 /// Persistent panel state. The app resets it whenever the panel is opened, so
 /// the date filter always starts at "all dates".
 #[derive(Debug, Default, Clone)]
@@ -44,6 +55,7 @@ pub struct HistoryState {
     pub month: String,
     pub message: Option<String>,
     pub message_is_error: bool,
+    cache: Option<HistoryCache>,
 }
 
 impl HistoryState {
@@ -53,6 +65,38 @@ impl HistoryState {
         self.month.clear();
         self.message = None;
         self.message_is_error = false;
+        self.cache = None;
+    }
+
+    fn cache_for(&mut self, history: &History) -> HistoryCache {
+        if let Some(cache) = self.cache.take() {
+            if cache.revision == history.revision() && cache.day == self.day {
+                return cache;
+            }
+        }
+
+        let days = history
+            .newest_first()
+            .map(HistoryEntry::local_day)
+            .collect();
+        let indices = history
+            .entries
+            .iter()
+            .enumerate()
+            .rev()
+            .filter(|(_, entry)| {
+                self.day
+                    .as_deref()
+                    .is_none_or(|day| entry.local_day() == day)
+            })
+            .map(|(index, _)| index)
+            .collect();
+        HistoryCache {
+            revision: history.revision(),
+            day: self.day.clone(),
+            days,
+            indices,
+        }
     }
 
     pub fn set_message(&mut self, text: String) {
@@ -78,12 +122,8 @@ pub fn show(
     let mut action = HistoryAction::None;
     let accent = theme::quadrant_accent(pungkas_core::Quadrant::Q3, dark);
 
-    let days: BTreeSet<String> = history
-        .newest_first()
-        .map(HistoryEntry::local_day)
-        .collect();
-    let filtered = history.matching_newest_first(state.day.as_deref());
-    let pages = filtered.len().div_ceil(PAGE_SIZE).max(1);
+    let cache = state.cache_for(history);
+    let pages = cache.indices.len().div_ceil(PAGE_SIZE).max(1);
     state.page = state.page.min(pages - 1);
 
     let frame = egui::Frame::new()
@@ -110,7 +150,7 @@ pub fn show(
                     RichText::new(
                         strings
                             .history_count
-                            .replace("{}", &filtered.len().to_string()),
+                            .replace("{}", &cache.indices.len().to_string()),
                     )
                     .size(11.5)
                     .color(theme::muted(dark)),
@@ -139,9 +179,9 @@ pub fn show(
             ui.separator();
             ui.add_space(4.0);
 
-            filter_row(ui, strings, dark, accent, state, &days);
+            filter_row(ui, strings, dark, accent, state, &cache.days);
             ui.add_space(4.0);
-            action_row(ui, strings, dark, &filtered, &mut action);
+            action_row(ui, strings, dark, &cache.indices, history, &mut action);
 
             if let Some(message) = &state.message {
                 ui.add_space(2.0);
@@ -162,19 +202,19 @@ pub fn show(
                 empty_note(ui, strings.history_empty, dark);
                 return;
             }
-            if filtered.is_empty() {
+            if cache.indices.is_empty() {
                 empty_note(ui, strings.history_empty_day, dark);
                 return;
             }
 
             let start = state.page * PAGE_SIZE;
-            let end = (start + PAGE_SIZE).min(filtered.len());
+            let end = (start + PAGE_SIZE).min(cache.indices.len());
             egui::ScrollArea::vertical()
                 .max_height(292.0)
                 .auto_shrink([false, false])
                 .show(ui, |ui| {
-                    for entry in &filtered[start..end] {
-                        row(ui, entry, strings, dark, accent, 36.0);
+                    for index in &cache.indices[start..end] {
+                        row(ui, &history.entries[*index], strings, dark, accent, 36.0);
                     }
                 });
 
@@ -187,6 +227,7 @@ pub fn show(
     if response.should_close() {
         action = HistoryAction::Close;
     }
+    state.cache = Some(cache);
     action
 }
 
@@ -250,11 +291,12 @@ fn action_row(
     ui: &mut egui::Ui,
     strings: &Strings,
     dark: bool,
-    filtered: &[&HistoryEntry],
+    indices: &[usize],
+    history: &History,
     action: &mut HistoryAction,
 ) {
     ui.horizontal(|ui| {
-        let enabled = !filtered.is_empty();
+        let enabled = !indices.is_empty();
         if ui
             .add_enabled(
                 enabled,
@@ -262,9 +304,13 @@ fn action_row(
             )
             .clicked()
         {
+            let filtered: Vec<&HistoryEntry> = indices
+                .iter()
+                .map(|index| &history.entries[*index])
+                .collect();
             *action = HistoryAction::Copy {
                 text: to_text(
-                    filtered,
+                    &filtered,
                     TextLabels {
                         planned: strings.history_planned,
                         focused: strings.history_focused,
@@ -282,8 +328,12 @@ fn action_row(
             )
             .clicked()
         {
+            let filtered: Vec<&HistoryEntry> = indices
+                .iter()
+                .map(|index| &history.entries[*index])
+                .collect();
             *action = HistoryAction::Export {
-                csv: to_csv(filtered),
+                csv: to_csv(&filtered),
             };
         }
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -415,8 +465,9 @@ fn calendar(
 
             let mut column = offset;
             for day in 1..=days_in_month(month) {
-                let date = NaiveDate::from_ymd_opt(month.year(), month.month(), day)
-                    .expect("day comes from the month length");
+                let Some(date) = NaiveDate::from_ymd_opt(month.year(), month.month(), day) else {
+                    continue;
+                };
                 let key = date.format("%Y-%m-%d").to_string();
                 let has_entries = days.contains(&key);
                 let is_selected = state.day.as_deref() == Some(key.as_str());

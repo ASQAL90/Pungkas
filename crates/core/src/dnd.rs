@@ -59,6 +59,11 @@ pub trait DndController {
     fn restore(&mut self) -> Result<(), DndError>;
     /// Whether Windows is currently silencing notifications.
     fn is_enabled(&mut self) -> Result<bool, DndError>;
+    /// True when a failed enable may still have changed the profile, so the
+    /// caller must keep the restore record instead of reporting "nothing to do".
+    fn has_pending_restore(&self) -> bool {
+        false
+    }
 }
 
 /// Default strategy. It never changes Windows settings.
@@ -147,6 +152,10 @@ impl<C: DndController> DndSession<C> {
             }
             Err(error) => {
                 self.manual_fallback = true;
+                // A write that failed after it was sent might still have
+                // landed. Keep the restore path alive so `end_focus` can put
+                // the user's profile back even though enable reported failure.
+                self.changed_by_app = self.controller.has_pending_restore();
                 Err(error)
             }
         }
@@ -281,6 +290,10 @@ impl<A: QuietHoursApi> DndController for AutomaticDnd<A> {
     fn is_enabled(&mut self) -> Result<bool, DndError> {
         let current = self.api.current_profile()?;
         Ok(Self::is_already_silent(&current))
+    }
+
+    fn has_pending_restore(&self) -> bool {
+        self.recovery.is_some()
     }
 
     fn restore(&mut self) -> Result<(), DndError> {
@@ -521,6 +534,23 @@ mod tests {
 
         assert_eq!(dnd.enable(), Err(DndError::Failed));
         assert!(dnd.recovery().is_some(), "the write may still have landed");
+    }
+
+    #[test]
+    fn session_still_restores_after_a_partial_enable_failure() {
+        let mut api = FakeQuietHours::at(PROFILE_UNRESTRICTED);
+        api.ignore_writes = true;
+        let mut session = DndSession::new(AutomaticDnd::new(api));
+
+        assert_eq!(session.begin_focus(), Err(DndError::Failed));
+        assert!(session.changed_by_app(), "the write may have landed");
+        assert!(session.controller().recovery().is_some());
+
+        // The next attempt works and must put the original profile back.
+        session.controller.api.ignore_writes = false;
+        assert_eq!(session.end_focus(), Ok(()));
+        assert_eq!(session.controller.api.profile, PROFILE_UNRESTRICTED);
+        assert!(!session.changed_by_app());
     }
 
     #[test]

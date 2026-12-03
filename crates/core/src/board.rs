@@ -247,8 +247,21 @@ impl Board {
                 {
                     TimerState::idle(slot.focus_minutes)
                 }
+                // A zero total has no meaningful progress; repair it to a
+                // fresh idle timer instead of resurrecting a running one.
                 TimerState::Running { total_secs: 0, .. } => TimerState::idle(slot.focus_minutes),
-                timer => timer.clone(),
+                // A hand-edited or corrupt end timestamp must not keep a timer
+                // alive for years, and the stored total must match the duration
+                // the user sees in the slot.
+                TimerState::Running {
+                    ends_at_unix_ms, ..
+                } => TimerState::Running {
+                    ends_at_unix_ms: (*ends_at_unix_ms)
+                        .min(now_unix_ms.saturating_add(i64::from(total_secs) * 1000)),
+                    total_secs,
+                },
+                TimerState::Idle { .. } | TimerState::Paused { .. } => slot.timer.clone(),
+                TimerState::Finished => TimerState::Finished,
             };
         }
 
@@ -313,8 +326,23 @@ impl Board {
     }
 }
 
+/// Cap a title and replace control characters with spaces.
+///
+/// The title field is single-line, but data loaded from disk or pasted text can
+/// still contain tabs and newlines. Sanitising here keeps board and history
+/// rows from breaking their layout.
 pub fn truncate_title(title: &str) -> String {
-    title.chars().take(MAX_TITLE_CHARS).collect()
+    title
+        .chars()
+        .map(|character| {
+            if character.is_control() {
+                ' '
+            } else {
+                character
+            }
+        })
+        .take(MAX_TITLE_CHARS)
+        .collect()
 }
 
 #[cfg(test)]
@@ -376,6 +404,14 @@ mod tests {
             assert!(board.set_minutes(1, duration));
             assert_eq!(board.slots[1].focus_minutes, duration);
         }
+    }
+
+    #[test]
+    fn titles_are_single_line_and_capped() {
+        let mut board = Board::default();
+        board.set_title(0, &format!("{}\nbaris kedua", "x".repeat(80)));
+        assert_eq!(board.slots[0].title.chars().count(), MAX_TITLE_CHARS);
+        assert!(!board.slots[0].title.contains('\n'));
     }
 
     #[test]
@@ -484,6 +520,43 @@ mod tests {
         assert!(!board.slots[1].timer.is_running());
         assert!(board.slots[2].timer.is_running());
         assert_eq!(board.active_slot, Some(2));
+    }
+
+    #[test]
+    fn normalize_treats_a_zero_total_as_idle() {
+        let mut board = Board::default();
+        board.slots[0].title = "Tugas".to_owned();
+        board.slots[0].timer = TimerState::Running {
+            ends_at_unix_ms: T0 + 60_000,
+            total_secs: 0,
+        };
+        board.active_slot = Some(0);
+
+        board.normalize(T0);
+
+        assert_eq!(board.slots[0].timer, TimerState::idle(DEFAULT_MINUTES));
+        assert!(board.active_slot.is_none());
+    }
+
+    #[test]
+    fn normalize_clamps_running_timers_and_their_total() {
+        let mut board = Board::default();
+        board.slots[0].title = "Tugas".to_owned();
+        board.slots[0].timer = TimerState::Running {
+            ends_at_unix_ms: i64::MAX,
+            total_secs: 1,
+        };
+        board.active_slot = Some(0);
+
+        board.normalize(T0);
+
+        assert_eq!(
+            board.slots[0].timer,
+            TimerState::Running {
+                ends_at_unix_ms: T0 + 30 * 60 * 1000,
+                total_secs: 30 * 60,
+            }
+        );
     }
 
     #[test]

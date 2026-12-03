@@ -4,6 +4,8 @@
 //! Time is injected through [`Clock`] so timer behavior can be tested
 //! deterministically.
 
+#![forbid(unsafe_code)]
+
 pub mod board;
 pub mod clock;
 pub mod dnd;
