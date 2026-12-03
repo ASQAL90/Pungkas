@@ -7,6 +7,7 @@ use crate::cursor;
 use crate::i18n::{Lang, Strings};
 use crate::session_view::{self, BreakAction, BreakView, DndAction, DndView};
 use crate::theme;
+use crate::widgets::{chip_shell, close_chip, CHIP};
 
 /// What the board asks the app to do after this frame.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -71,8 +72,7 @@ const PAD_X: f32 = 10.0;
 const PAD_BOTTOM: f32 = 10.0;
 /// Title bar height, matching the mock.
 const TITLE_HEIGHT: f32 = 40.0;
-/// Square header chip size and the gap between chips.
-const CHIP: f32 = 24.0;
+/// Width of the language chip; the other chips share [`CHIP`].
 const LANG_CHIP: f32 = 30.0;
 const CHIP_GAP: f32 = 3.0;
 /// Gap between quadrants.
@@ -441,26 +441,6 @@ fn drag_dots(ui: &mut egui::Ui, dark: bool) -> egui::Response {
     response
 }
 
-/// Paints the chip shell and reports whether the pointer is over it.
-fn chip_shell(ui: &mut egui::Ui, dark: bool, size: Vec2) -> (egui::Rect, egui::Response, bool) {
-    let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click());
-    let hovered = response.hovered();
-    let fill = if hovered {
-        theme::ink(dark)
-    } else {
-        Color32::TRANSPARENT
-    };
-    let painter = ui.painter();
-    painter.rect_filled(rect, CornerRadius::same(5), fill);
-    painter.rect_stroke(
-        rect,
-        CornerRadius::same(5),
-        Stroke::new(1.5, theme::edge(dark)),
-        egui::StrokeKind::Inside,
-    );
-    (rect, response, hovered)
-}
-
 fn text_chip(
     ui: &mut egui::Ui,
     dark: bool,
@@ -484,37 +464,6 @@ fn text_chip(
     );
     cursor::pointing(&response);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
-    response.on_hover_text(hint)
-}
-
-/// Close chip: two thin strokes, drawn so the mark stays crisp at 24 px.
-fn close_chip(ui: &mut egui::Ui, dark: bool, hint: &str) -> egui::Response {
-    let (rect, response, hovered) = chip_shell(ui, dark, Vec2::splat(CHIP));
-    let fg = if hovered {
-        theme::background(dark)
-    } else {
-        theme::ink(dark)
-    };
-    let centre = rect.center();
-    let reach = 4.2;
-    let stroke = Stroke::new(1.4, fg);
-    let painter = ui.painter();
-    painter.line_segment(
-        [
-            pos2(centre.x - reach, centre.y - reach),
-            pos2(centre.x + reach, centre.y + reach),
-        ],
-        stroke,
-    );
-    painter.line_segment(
-        [
-            pos2(centre.x - reach, centre.y + reach),
-            pos2(centre.x + reach, centre.y - reach),
-        ],
-        stroke,
-    );
-    cursor::pointing(&response);
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, hint));
     response.on_hover_text(hint)
 }
 
@@ -1056,25 +1005,44 @@ fn paint_drag_ghost(
                         Vec2::new(width, height),
                         Layout::left_to_right(Align::Center),
                         |ui| {
-                            ui.spacing_mut().item_spacing.x = 6.0;
-                            let (stripe, _) = ui.allocate_exact_size(
-                                Vec2::new(3.0, height - 8.0),
+                            // Match the live row: an 11 px grip slot, the
+                            // normal 5 px gap, and the text field's 2 px inner
+                            // margin. The ghost is painted over the original
+                            // row, so the title must start at the same x.
+                            ui.spacing_mut().item_spacing.x = RowMetrics::GAP;
+                            let (grip, _) = ui.allocate_exact_size(
+                                Vec2::new(RowMetrics::GRIP, height - 8.0),
                                 egui::Sense::hover(),
+                            );
+                            let stripe = egui::Rect::from_center_size(
+                                grip.center(),
+                                Vec2::new(3.0, height - 8.0),
                             );
                             ui.painter()
                                 .rect_filled(stripe, CornerRadius::same(2), accent);
+                            ui.add_space(2.0);
 
                             let time_width = 48.0;
-                            let title_width = (ui.available_width() - time_width - 6.0).max(20.0);
-                            ui.add_sized(
+                            let title_width =
+                                (ui.available_width() - time_width - RowMetrics::GAP).max(20.0);
+                            // `add_sized` centres its child, which made the
+                            // grabbed copy look different from the row. Give
+                            // the label a left-aligned slot instead so the
+                            // title stays flush with the live task field.
+                            ui.allocate_ui_with_layout(
                                 Vec2::new(title_width, 20.0),
-                                egui::Label::new(
-                                    RichText::new(title)
-                                        .size(13.0)
-                                        .strong()
-                                        .color(theme::ink(dark)),
-                                )
-                                .truncate(),
+                                Layout::left_to_right(Align::Center),
+                                |ui| {
+                                    ui.add(
+                                        egui::Label::new(
+                                            RichText::new(title)
+                                                .size(13.0)
+                                                .strong()
+                                                .color(theme::ink(dark)),
+                                        )
+                                        .truncate(),
+                                    );
+                                },
                             );
                             ui.add_sized(
                                 Vec2::new(time_width, 20.0),

@@ -221,28 +221,18 @@ pub fn break_banner(
 /// A compact outlined banner button. The solid variant is the primary action.
 fn banner_button(ui: &mut egui::Ui, dark: bool, label: &str, solid: bool) -> Response {
     let font = FontId::proportional(12.0);
+    // Layout with a placeholder colour: the galley is measured before the
+    // pointer state is known, and the real colour is applied at paint time.
+    // Baking ink into the galley made hovered and solid buttons paint ink on
+    // ink, which hid the label.
     let galley = ui
         .painter()
-        .layout_no_wrap(label.to_owned(), font, theme::ink(dark));
+        .layout_no_wrap(label.to_owned(), font, Color32::PLACEHOLDER);
     let size = Vec2::new(galley.size().x + 16.0, galley.size().y + 4.0);
     let (rect, response) = ui.allocate_exact_size(size, Sense::click());
     let hovered = response.hovered();
 
-    let (fill, fg, stroke) = if solid {
-        (theme::ink(dark), theme::background(dark), Stroke::NONE)
-    } else if hovered {
-        (
-            theme::ink(dark),
-            theme::background(dark),
-            Stroke::new(1.5, theme::ink(dark)),
-        )
-    } else {
-        (
-            Color32::TRANSPARENT,
-            theme::ink(dark),
-            Stroke::new(1.5, theme::edge(dark)),
-        )
-    };
+    let (fill, fg, stroke) = banner_palette(dark, solid, hovered);
 
     let painter = ui.painter();
     painter.rect_filled(rect, CornerRadius::same(4), fill);
@@ -257,6 +247,27 @@ fn banner_button(ui: &mut egui::Ui, dark: bool, label: &str, solid: bool) -> Res
     painter.galley(rect.center() - galley.size() / 2.0, galley, fg);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
     response
+}
+
+/// Colours for an inline banner button. Solid and hover states invert the
+/// chip, so the text must always use the canvas colour, never the ink colour
+/// baked into the galley.
+fn banner_palette(dark: bool, solid: bool, hovered: bool) -> (Color32, Color32, Stroke) {
+    if solid {
+        (theme::ink(dark), theme::background(dark), Stroke::NONE)
+    } else if hovered {
+        (
+            theme::ink(dark),
+            theme::background(dark),
+            Stroke::new(1.5, theme::ink(dark)),
+        )
+    } else {
+        (
+            Color32::TRANSPARENT,
+            theme::ink(dark),
+            Stroke::new(1.5, theme::edge(dark)),
+        )
+    }
 }
 
 /// Dashed rounded outline used by the DND reminder.
@@ -743,6 +754,33 @@ mod tests {
         harness.get_by_label("Ya, selesaikan").click();
         harness.run();
         assert_eq!(action.get(), FinishAction::Confirm);
+    }
+
+    #[test]
+    fn banner_button_text_contrasts_in_every_state() {
+        fn distance(left: Color32, right: Color32) -> u16 {
+            let channel = |a: u8, b: u8| u16::from(a.abs_diff(b));
+            channel(left.r(), right.r())
+                + channel(left.g(), right.g())
+                + channel(left.b(), right.b())
+        }
+
+        for dark in [false, true] {
+            for solid in [false, true] {
+                for hovered in [false, true] {
+                    let (fill, fg, _) = banner_palette(dark, solid, hovered);
+                    let behind = if fill == Color32::TRANSPARENT {
+                        theme::background(dark)
+                    } else {
+                        fill
+                    };
+                    assert!(
+                        distance(fg, behind) >= 150,
+                        "dark={dark} solid={solid} hovered={hovered} fg={fg:?} behind={behind:?}"
+                    );
+                }
+            }
+        }
     }
 
     #[test]

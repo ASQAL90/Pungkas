@@ -268,10 +268,13 @@ fn paint_desk(painter: &Painter, rect: Rect, dark: bool) {
 /// band really differs from its canvas.
 fn arc_colors(dark: bool) -> (Color32, Color32, Color32) {
     if dark {
+        // A dark canvas swallows the blue much faster than paper does. These
+        // are deliberately brighter than the mock's dark values so the wide
+        // band, the hairline, and the warm bloom all survive on a dim screen.
         (
-            Color32::from_rgba_unmultiplied(52, 98, 190, 112),
-            Color32::from_rgba_unmultiplied(124, 199, 255, 88),
-            Color32::from_rgba_unmultiplied(180, 110, 20, 64),
+            Color32::from_rgba_unmultiplied(76, 134, 232, 140),
+            Color32::from_rgba_unmultiplied(170, 224, 255, 120),
+            Color32::from_rgba_unmultiplied(230, 150, 52, 96),
         )
     } else {
         (
@@ -412,9 +415,9 @@ mod tests {
     fn dark_arc_and_thin_band_stand_out_from_the_canvas() {
         let canvas = canvas(true, BackgroundStyle::Arc);
         let (arc, thin, bloom) = arc_colors(true);
-        assert!(distance(composite(canvas, arc), canvas) >= 45);
-        assert!(distance(composite(canvas, thin), canvas) >= 30);
-        assert!(distance(composite(canvas, bloom), canvas) >= 12);
+        assert!(distance(composite(canvas, arc), canvas) >= 140);
+        assert!(distance(composite(canvas, thin), canvas) >= 200);
+        assert!(distance(composite(canvas, bloom), canvas) >= 45);
     }
 
     #[test]

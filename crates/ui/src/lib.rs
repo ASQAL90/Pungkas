@@ -10,5 +10,6 @@ pub mod i18n;
 pub mod session_view;
 pub mod settings_view;
 pub mod theme;
+pub mod widgets;
 
 pub use i18n::{Lang, Strings};

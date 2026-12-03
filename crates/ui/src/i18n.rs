@@ -119,6 +119,18 @@ pub struct Strings {
     pub update_auto_hint: &'static str,
     /// Contains one `{}` for the ignored version.
     pub update_ignored: &'static str,
+    pub data_title: &'static str,
+    /// Contains one `{}` for the number of saved sessions.
+    pub data_history_count: &'static str,
+    pub data_clear_history: &'static str,
+    pub data_clear_history_confirm: &'static str,
+    pub data_clear_history_done: &'static str,
+    pub data_clear_history_failed: &'static str,
+    pub data_clear_cache: &'static str,
+    pub data_cache_hint: &'static str,
+    pub data_cache_done: &'static str,
+    pub data_cache_failed: &'static str,
+    pub data_cache_blocked: &'static str,
     pub update_dialog_title: &'static str,
     /// Contains two `{}` placeholders: the running version, then the new one.
     pub update_dialog_versions: &'static str,
@@ -278,6 +290,17 @@ pub static ID: Strings = Strings {
     update_auto: "Periksa pembaruan otomatis",
     update_auto_hint: "Saat aplikasi dibuka dan setiap 24 jam.",
     update_ignored: "Versi {} diabaikan.",
+    data_title: "Data",
+    data_history_count: "{} sesi tersimpan.",
+    data_clear_history: "Hapus riwayat",
+    data_clear_history_confirm: "Yakin hapus?",
+    data_clear_history_done: "Riwayat dihapus.",
+    data_clear_history_failed: "Nggak bisa menyimpan riwayat. Dicoba lagi.",
+    data_clear_cache: "Bersihkan cache",
+    data_cache_hint: "Log dan unduhan sementara.",
+    data_cache_done: "Cache dibersihkan.",
+    data_cache_failed: "Nggak bisa membersihkan cache.",
+    data_cache_blocked: "Cache dipakai pembaruan yang belum selesai.",
     update_dialog_title: "Pembaruan tersedia",
     update_dialog_versions: "{} » {}",
     update_notes: "Apa yang baru",
@@ -480,6 +503,17 @@ pub static EN: Strings = Strings {
     update_auto: "Check for updates automatically",
     update_auto_hint: "At launch and every 24 hours.",
     update_ignored: "Version {} is ignored.",
+    data_title: "Data",
+    data_history_count: "{} sessions stored.",
+    data_clear_history: "Delete history",
+    data_clear_history_confirm: "Delete all?",
+    data_clear_history_done: "History deleted.",
+    data_clear_history_failed: "Could not save the history. Retrying.",
+    data_clear_cache: "Clear cache",
+    data_cache_hint: "Logs and temporary downloads.",
+    data_cache_done: "Cache cleared.",
+    data_cache_failed: "Could not clear the cache.",
+    data_cache_blocked: "The cache is held by an update that is not finished.",
     update_dialog_title: "Update available",
     update_dialog_versions: "{} » {}",
     update_notes: "What is new",
@@ -645,6 +679,17 @@ mod tests {
             assert!(!strings.update_auto.is_empty());
             assert!(!strings.update_auto_hint.is_empty());
             assert_eq!(strings.update_ignored.matches("{}").count(), 1);
+            assert!(!strings.data_title.is_empty());
+            assert_eq!(strings.data_history_count.matches("{}").count(), 1);
+            assert!(!strings.data_clear_history.is_empty());
+            assert!(!strings.data_clear_history_confirm.is_empty());
+            assert!(!strings.data_clear_history_done.is_empty());
+            assert!(!strings.data_clear_history_failed.is_empty());
+            assert!(!strings.data_clear_cache.is_empty());
+            assert!(!strings.data_cache_hint.is_empty());
+            assert!(!strings.data_cache_done.is_empty());
+            assert!(!strings.data_cache_failed.is_empty());
+            assert!(!strings.data_cache_blocked.is_empty());
             assert!(!strings.update_dialog_title.is_empty());
             assert_eq!(strings.update_dialog_versions.matches("{}").count(), 2);
             assert!(!strings.update_notes.is_empty());

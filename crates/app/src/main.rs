@@ -122,6 +122,10 @@ mod windows_app {
         history_open: bool,
         history_state: HistoryState,
         settings_open: bool,
+        /// First press of "Delete history" armed the second press.
+        settings_clear_armed: bool,
+        settings_data_message: Option<String>,
+        settings_data_error: bool,
         /// Board contents as last written, so the app can save only on change.
         board_saved: pungkas_core::Board,
         /// Do not hammer a failing disk every frame. Retry after these instants.
@@ -276,6 +280,9 @@ mod windows_app {
                 history_open: false,
                 history_state: HistoryState::default(),
                 settings_open: false,
+                settings_clear_armed: false,
+                settings_data_message: None,
+                settings_data_error: false,
                 board_saved,
                 next_board_save_retry_ms: 0,
                 next_history_save_retry_ms: 0,
@@ -745,6 +752,9 @@ mod windows_app {
                 self.help_tab = None;
                 self.history_open = false;
                 self.settings_open = true;
+                self.settings_clear_armed = false;
+                self.settings_data_message = None;
+                self.settings_data_error = false;
                 // Opening the update status shows the release summary once.
                 if matches!(self.update, Phase::Available(_)) {
                     self.update_dialog_open = true;
@@ -875,14 +885,23 @@ mod windows_app {
             }
 
             if self.settings_open {
-                match settings_view::show(
+                let data = settings_view::DataView {
+                    history_count: self.session.history.entries.len(),
+                    clear_history_armed: self.settings_clear_armed,
+                    cache_blocked: matches!(self.update, Phase::Downloading(_) | Phase::Ready(_)),
+                    message: self.settings_data_message.clone(),
+                    message_is_error: self.settings_data_error,
+                };
+                let action = settings_view::show(
                     ui,
                     self.lang,
                     self.settings.close_to_tray,
                     self.settings.start_with_windows,
                     self.startup_error,
                     &self.update_view(),
-                ) {
+                    &data,
+                );
+                match action {
                     SettingsAction::Close => self.settings_open = false,
                     SettingsAction::SetCloseToTray(value) => {
                         self.settings.close_to_tray = value;
@@ -913,7 +932,57 @@ mod windows_app {
                     SettingsAction::UpdateCheck => self.check_updates(true),
                     SettingsAction::UpdateDownload => self.download_update(),
                     SettingsAction::UpdateRestart => self.restart_for_update(ui.ctx()),
+                    SettingsAction::ArmClearHistory => {
+                        self.settings_clear_armed = true;
+                        self.settings_data_message = None;
+                        self.settings_data_error = false;
+                    }
+                    SettingsAction::ClearHistory => {
+                        self.settings_clear_armed = false;
+                        self.session.clear_history();
+                        self.save_history_if_dirty(now, true);
+                        let strings = self.lang.strings();
+                        if self.session.history_dirty() {
+                            self.settings_data_error = true;
+                            self.settings_data_message =
+                                Some(strings.data_clear_history_failed.to_owned());
+                        } else {
+                            self.settings_data_error = false;
+                            self.settings_data_message =
+                                Some(strings.data_clear_history_done.to_owned());
+                        }
+                    }
+                    SettingsAction::ClearCache => {
+                        self.settings_clear_armed = false;
+                        let strings = self.lang.strings();
+                        if matches!(self.update, Phase::Downloading(_) | Phase::Ready(_)) {
+                            self.settings_data_error = true;
+                            self.settings_data_message =
+                                Some(strings.data_cache_blocked.to_owned());
+                        } else {
+                            match self.store.clear_cache() {
+                                Ok(()) => {
+                                    self.settings_data_error = false;
+                                    self.settings_data_message =
+                                        Some(strings.data_cache_done.to_owned());
+                                }
+                                Err(_) => {
+                                    self.settings_data_error = true;
+                                    self.settings_data_message =
+                                        Some(strings.data_cache_failed.to_owned());
+                                }
+                            }
+                        }
+                    }
                     SettingsAction::None => {}
+                }
+                if !matches!(
+                    action,
+                    SettingsAction::ArmClearHistory
+                        | SettingsAction::ClearHistory
+                        | SettingsAction::None
+                ) {
+                    self.settings_clear_armed = false;
                 }
             }
 
