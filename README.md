@@ -54,14 +54,17 @@ saya tambahkan begitu ada PC Windows di tangan.
 
 | | |
 | --- | --- |
-| [![Papan](/ASQAL90/Pungkas/raw/main/site/shots/papan.png)](/ASQAL90/Pungkas/blob/main/site/shots/papan.png) | [![Timer](/ASQAL90/Pungkas/raw/main/site/shots/timer.png)](/ASQAL90/Pungkas/blob/main/site/shots/timer.png) |
+| [![Papan](site/shots/papan.png)](site/shots/papan.png) | [![Timer](site/shots/timer.png)](site/shots/timer.png) |
 | Papan dengan delapan slot | Timer fokus berjalan |
 
 ## Video simulasi antarmuka
 
 Bukan rekaman aplikasi asli, melainkan simulasi yang direkam dari tiruan
-tampilan. [Tonton videonya (60 detik, MP4)](https://github.com/ASQAL90/Pungkas/releases/latest/download/pungkas-0.1.0-demo.mp4) —
-alurnya persis seperti di atas: papan, timer, konfirmasi selesai, riwayat,
+tampilan:
+
+<video width="100%" controls poster="site/poster.jpg"><source src="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4" type="video/mp4"></video>
+
+Alurnya persis seperti di atas: papan, timer, konfirmasi selesai, riwayat,
 pengaturan, dan bantuan.
 
 ## Unduh
