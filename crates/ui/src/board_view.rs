@@ -166,27 +166,33 @@ fn show_content(
         &mut response,
     );
 
-    ui.horizontal(|ui| {
-        ui.add_space(4.0);
-        ui.add(
-            egui::Label::new(
-                RichText::new(strings.board_sub)
-                    .size(13.0)
-                    .color(theme::muted(dark)),
-            )
-            .truncate(),
-        );
-    });
-    ui.add_space(7.0);
-
-    if let Some(view) = dnd_view {
-        response.dnd_action = session_view::dnd_banner(ui, strings, dark, view);
+    // A focus or break banner takes the subtitle's place. Stacking both would
+    // push row 8 out of the fixed window, so the board keeps its eight rows and
+    // the strip stays one line.
+    let has_banner = dnd_view.is_some() || break_view.is_some();
+    if !has_banner {
+        ui.horizontal(|ui| {
+            ui.add_space(4.0);
+            ui.add(
+                egui::Label::new(
+                    RichText::new(strings.board_sub)
+                        .size(13.0)
+                        .color(theme::muted(dark)),
+                )
+                .truncate(),
+            );
+        });
         ui.add_space(7.0);
     }
 
     if let Some(view) = break_view {
         response.break_action = session_view::break_banner(ui, strings, dark, view);
-        ui.add_space(7.0);
+    } else if let Some(view) = dnd_view {
+        response.dnd_action = session_view::dnd_banner(ui, strings, dark, view);
+    }
+
+    if has_banner {
+        ui.add_space(2.0);
     }
 
     // On the 420×640 window the eight rows share the leftover height. When the
@@ -1364,7 +1370,7 @@ mod tests {
         });
         harness.run();
 
-        let _ = harness.get_by_label("Fokus jalan. Nyalakan DND dari pusat notifikasi.");
+        let _ = harness.get_by_label("Fokus jalan. Nyalakan DND.");
         let _ = harness.get_by_label("Buka pengaturan");
     }
 
@@ -1568,6 +1574,95 @@ mod tests {
         assert_eq!(harness.get_all_by_label("Finish").count(), 8);
         assert!(harness.query_by_label("OK").is_none());
     }
+
+    #[test]
+    fn eight_rows_fit_with_the_dnd_banner() {
+        use egui_kittest::kittest::NodeT;
+
+        let mut board = Board::default();
+        let mut lang = Lang::Id;
+        let mut harness = Harness::builder()
+            .with_size(Vec2::new(420.0, 640.0))
+            .build_ui(|ui| {
+                let view = DndView {
+                    automatic: true,
+                    banner: session_view::DndBanner::Active,
+                };
+                let _ = show(
+                    ui,
+                    &mut board,
+                    &mut lang,
+                    0,
+                    BackgroundStyle::Desk,
+                    Some(view),
+                    None,
+                    None,
+                    false,
+                );
+            });
+        harness.run();
+
+        let rects: Vec<_> = harness
+            .get_all_by_label("Selesai")
+            .filter_map(|node| node.accesskit_node().bounding_box())
+            .collect();
+        assert_eq!(rects.len(), 8);
+        let bottom = rects.iter().map(|rect| rect.y1).fold(0.0_f64, f64::max);
+        assert!(
+            bottom <= 620.0,
+            "row 8 ends at {bottom}, below the 640 px window"
+        );
+
+        let settings = harness
+            .get_by_label("Buka pengaturan")
+            .accesskit_node()
+            .bounding_box()
+            .expect("settings button bounds");
+        assert!(
+            settings.x1 <= 410.0,
+            "the DND settings button ends at {}, outside the 420 px window",
+            settings.x1
+        );
+    }
+
+    #[test]
+    fn eight_rows_fit_with_the_break_banner() {
+        use egui_kittest::kittest::NodeT;
+
+        let mut board = Board::default();
+        let mut lang = Lang::Id;
+        let mut harness = Harness::builder()
+            .with_size(Vec2::new(420.0, 640.0))
+            .build_ui(|ui| {
+                let _ = show(
+                    ui,
+                    &mut board,
+                    &mut lang,
+                    0,
+                    BackgroundStyle::Desk,
+                    None,
+                    Some(BreakView {
+                        remaining_secs: 600,
+                        finished: false,
+                    }),
+                    None,
+                    false,
+                );
+            });
+        harness.run();
+
+        let rects: Vec<_> = harness
+            .get_all_by_label("Selesai")
+            .filter_map(|node| node.accesskit_node().bounding_box())
+            .collect();
+        assert_eq!(rects.len(), 8);
+        let bottom = rects.iter().map(|rect| rect.y1).fold(0.0_f64, f64::max);
+        assert!(
+            bottom <= 620.0,
+            "row 8 ends at {bottom}, below the 640 px window"
+        );
+    }
+
     #[test]
     fn eight_rows_fit_the_default_window_without_scrolling() {
         use egui_kittest::kittest::NodeT;

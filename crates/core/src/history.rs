@@ -1,5 +1,8 @@
 use serde::{Deserialize, Serialize};
 
+use crate::board::truncate_title;
+use crate::timer::clamp_minutes;
+
 /// Keep at most 5000 completed tasks on disk.
 pub const MAX_HISTORY: usize = 5000;
 
@@ -12,24 +15,68 @@ pub struct HistoryEntry {
     pub focused_minutes: u32,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct History {
     pub entries: Vec<HistoryEntry>,
+    /// Changes whenever the history is modified. The UI uses this to cache
+    /// date filters instead of formatting every entry on every frame.
+    #[serde(skip)]
+    revision: u64,
 }
+
+impl PartialEq for History {
+    fn eq(&self, other: &Self) -> bool {
+        // Revisions are an in-memory cache detail, not persisted data.
+        self.entries == other.entries
+    }
+}
+
+impl Eq for History {}
 
 impl History {
     /// Append one entry, dropping the oldest when the cap is reached.
     pub fn push(&mut self, entry: HistoryEntry) {
-        if self.entries.len() >= MAX_HISTORY {
-            self.entries.remove(0);
+        let overflow = self.entries.len().saturating_sub(MAX_HISTORY - 1);
+        if overflow > 0 {
+            self.entries.drain(..overflow);
         }
         self.entries.push(entry);
+        self.bump_revision();
     }
 
     /// Remove and return the newest entry. Used by the 5-second undo.
     pub fn undo_last(&mut self) -> Option<HistoryEntry> {
-        self.entries.pop()
+        let entry = self.entries.pop();
+        if entry.is_some() {
+            self.bump_revision();
+        }
+        entry
+    }
+
+    /// Monotonic in-memory revision for cache invalidation.
+    pub fn revision(&self) -> u64 {
+        self.revision
+    }
+
+    /// Make history loaded from disk safe to use: cap the list, strip control
+    /// characters from titles, snap durations to supported values, and stop
+    /// focused minutes from exceeding the planned duration.
+    pub fn normalize(&mut self) {
+        let overflow = self.entries.len().saturating_sub(MAX_HISTORY);
+        if overflow > 0 {
+            self.entries.drain(..overflow);
+        }
+        for entry in &mut self.entries {
+            entry.title = truncate_title(&entry.title);
+            entry.planned_minutes = clamp_minutes(entry.planned_minutes);
+            entry.focused_minutes = entry.focused_minutes.min(u32::from(entry.planned_minutes));
+        }
+        self.bump_revision();
+    }
+
+    fn bump_revision(&mut self) {
+        self.revision = self.revision.wrapping_add(1);
     }
 
     pub fn len(&self) -> usize {
@@ -91,10 +138,11 @@ pub struct TextLabels<'a> {
 pub fn to_text(entries: &[&HistoryEntry], labels: TextLabels<'_>) -> String {
     let mut text = String::new();
     for entry in entries {
-        let title = if entry.title.trim().is_empty() {
+        let title = single_line(&entry.title);
+        let title = if title.is_empty() {
             labels.untitled
         } else {
-            entry.title.trim()
+            title.as_str()
         };
         text.push_str(&local_stamp(entry.completed_at_unix_ms));
         text.push_str(" — ");
@@ -120,7 +168,7 @@ pub fn to_csv(entries: &[&HistoryEntry]) -> String {
     for entry in entries {
         text.push_str(&csv_field(&local_stamp(entry.completed_at_unix_ms)));
         text.push(',');
-        text.push_str(&csv_field(&entry.title));
+        text.push_str(&csv_field(&single_line(&entry.title)));
         text.push(',');
         text.push_str(&entry.planned_minutes.to_string());
         text.push(',');
@@ -130,12 +178,39 @@ pub fn to_csv(entries: &[&HistoryEntry]) -> String {
     text
 }
 
+/// Neutralise spreadsheet formulas before quoting. A title such as `=1+1`
+/// must stay text when the CSV is opened in Excel or LibreOffice.
 fn csv_field(value: &str) -> String {
+    let mut value = value.to_owned();
+    if value
+        .chars()
+        .next()
+        .is_some_and(|first| matches!(first, '=' | '+' | '-' | '@' | '\t' | '\r' | '\n'))
+    {
+        value.insert(0, '\'');
+    }
     if value.contains([',', '"', '\n', '\r']) {
         format!("\"{}\"", value.replace('"', "\"\""))
     } else {
-        value.to_owned()
+        value
     }
+}
+
+/// Replace embedded line breaks and other control characters so a title can
+/// never break the one-line copy format or a CSV row.
+fn single_line(value: &str) -> String {
+    value
+        .chars()
+        .map(|character| {
+            if character.is_control() {
+                ' '
+            } else {
+                character
+            }
+        })
+        .collect::<String>()
+        .trim()
+        .to_owned()
 }
 
 /// Local time for a history row, e.g. `2026-12-01 09:14`.
@@ -148,7 +223,7 @@ pub fn local_stamp(unix_ms: i64) -> String {
         .timestamp_millis_opt(unix_ms)
         .single()
         .map(|time| time.format("%Y-%m-%d %H:%M").to_string())
-        .unwrap_or_default()
+        .unwrap_or_else(|| "—".to_owned())
 }
 
 #[cfg(test)]
@@ -253,5 +328,86 @@ mod tests {
         assert!(csv.contains("completed_at,title,planned_minutes,focused_minutes"));
         assert!(csv.contains("\"Tulis, \"\"rapi\"\"\""));
         assert!(csv.ends_with('\n'));
+    }
+
+    #[test]
+    fn csv_neutralises_spreadsheet_formulas() {
+        let mut history = History::default();
+        for title in ["=1+1", "+1+1", "-1+1", "@SUM(A1)", "\t=1+1", "\r=1+1"] {
+            history.push(entry(title));
+        }
+        let rows = history.matching_newest_first(None);
+        let csv = to_csv(&rows);
+
+        for line in csv.lines().skip(1) {
+            let title = line.split(',').nth(1).unwrap_or_default();
+            assert!(
+                title.starts_with('\'') || title.starts_with("\"'"),
+                "formula prefix was not neutralised: {line:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn copied_text_never_contains_embedded_newlines() {
+        let mut history = History::default();
+        history.push(entry("Tulis\nproposal\r\nbaru"));
+        let rows = history.matching_newest_first(None);
+        let text = to_text(
+            &rows,
+            TextLabels {
+                planned: "rencana",
+                focused: "fokus",
+                minutes: "mnt",
+                untitled: "(tanpa judul)",
+            },
+        );
+
+        assert_eq!(text.lines().count(), 1);
+        assert!(text.contains("Tulis proposal  baru"));
+    }
+
+    #[test]
+    fn normalize_caps_sanitizes_and_clamps_history() {
+        let mut history = History::default();
+        for index in 0..(MAX_HISTORY + 2) {
+            history.entries.push(entry(&format!("tugas {index}")));
+        }
+        // Normalise drains the oldest entries first, so put the damaged entry
+        // at the end where it is guaranteed to survive the cap.
+        let damaged = history.entries.last_mut().unwrap();
+        damaged.title = format!("{}\nrusak", "x".repeat(80));
+        damaged.planned_minutes = 999;
+        damaged.focused_minutes = 999;
+
+        history.normalize();
+
+        assert_eq!(history.len(), MAX_HISTORY);
+        let damaged = history.entries.last().unwrap();
+        assert_eq!(damaged.title.chars().count(), 60);
+        assert!(!damaged.title.contains('\n'));
+        assert_eq!(damaged.planned_minutes, 120);
+        assert_eq!(damaged.focused_minutes, 120);
+        assert!(history.revision() > 0);
+    }
+
+    #[test]
+    fn revision_changes_only_when_history_changes() {
+        let mut history = History::default();
+        let start = history.revision();
+        history.push(entry("pertama"));
+        let after_push = history.revision();
+        assert_ne!(start, after_push);
+
+        assert!(history.undo_last().is_some());
+        assert_ne!(after_push, history.revision());
+        let after_undo = history.revision();
+        assert!(history.undo_last().is_none());
+        assert_eq!(after_undo, history.revision());
+    }
+
+    #[test]
+    fn invalid_timestamps_render_as_a_dash() {
+        assert_eq!(local_stamp(i64::MAX), "—");
     }
 }

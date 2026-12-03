@@ -23,13 +23,14 @@ Saat timer fokus berjalan, banner kecil mengurus DND. **Otomatis** aktif secara
 default: Pungkas memakai COM `QuietHoursSettings` yang tidak resmi untuk
 menyalakan DND selama timer fokus, membaca profil Windows kembali untuk
 memastikan benar-benar aktif, lalu memulihkannya saat timer berhenti. Jalur DND
-tidak menulis registry. Selama fokus, status dibaca ulang tiap beberapa detik.
+tidak menulis registry. Selama fokus, status dibaca ulang tiap 30 detik.
 
-Kalau DND gagal atau dimatikan di tengah sesi, banner menampilkan catatan singkat
-**DND belum aktif. Buka Pengaturan, nyalakan DND.** dengan tombol
-**Buka pengaturan**. Centang **Otomatis** bisa dimatikan kapan saja; Pungkas lalu
-hanya mengingatkan dan tidak menyentuh pengaturan Windows. Detail dan risiko ada
-di [`docs/WINDOWS_FOCUS.md`](docs/WINDOWS_FOCUS.md).
+Kalau DND gagal atau dimatikan di tengah sesi, banner satu baris menampilkan
+**DND belum aktif.** dengan tombol **Buka pengaturan**. Banner memakai tempat
+subjudul, jadi kedelapan baris papan tetap terlihat tanpa menggulir. Centang
+**Otomatis** bisa dimatikan kapan saja; Pungkas lalu hanya mengingatkan dan
+tidak menyentuh pengaturan Windows. Detail dan risiko ada di
+[`docs/WINDOWS_FOCUS.md`](docs/WINDOWS_FOCUS.md).
 
 Judul tugas wajib diisi. Slot kosong atau berisi spasi saja tidak bisa memulai
 timer dan tidak bisa menandai selesai; tombolnya tampil redup sampai ada tugas
@@ -64,9 +65,10 @@ lebih baru muncul lagi, dan pemeriksaan manual tetap menampilkannya.
 Bagian Pembaruan selalu menampilkan **Versi saat ini 0.1.0**; kalau ada rilis
 baru, tampil sebagai `0.1.0 » 0.2.0`. Unduhan diverifikasi dengan SHA-256 dari
 GitHub, disimpan terpisah per arsitektur, lalu **Mulai ulang** memasangnya lewat
-helper kecil yang menunggu proses lama keluar. Tidak ada pemasangan diam-diam
-dan tidak ada data pengguna yang dikirim. Rilis harus publik agar pemeriksaan
-tanpa login bisa berjalan.
+helper kecil yang menunggu proses lama keluar. Kalau pemasangan gagal, build
+lama dipulihkan dan alasannya muncul di Pengaturan saat aplikasi dibuka lagi.
+Tidak ada pemasangan diam-diam dan tidak ada data pengguna yang dikirim. Rilis
+harus publik agar pemeriksaan tanpa login bisa berjalan.
 
 Windows menentukan "sedang bermain game" lewat daftar Xbox Game Bar dan deteksi
 fullscreen/Direct3D. Tidak ada API resmi untuk mengaku sebagai game, jadi
@@ -108,9 +110,9 @@ Prioritasnya sederhana:
 | Kotak | Arti | Yang dikerjakan |
 |-------|------|-----------------|
 | Q1 | Penting + mendesak | Sekarang |
-| Q2 | Penting, tidak mendesak | Dijadwalkan |
-| Q3 | Tidak penting, mendesak | Didelegasikan |
-| Q4 | Tidak penting, tidak mendesak | Dibuang atau ditunda |
+| Q2 | Penting, nggak mendesak | Dijadwalkan |
+| Q3 | Nggak penting, mendesak | Didelegasikan |
+| Q4 | Nggak penting, nggak mendesak | Dibuang atau ditunda |
 
 Pindah baris dengan ▲ ▼, atau seret titik di kiri baris. Hanya titik itu yang
 bisa memulai seret, jadi memilih teks atau menekan tombol tidak pernah
@@ -213,12 +215,13 @@ While a focus timer runs, a small banner handles DND. **Automatic** is on by
 default: Pungkas uses the undocumented `QuietHoursSettings` COM API to turn DND
 on for the session, reads the Windows profile back to confirm it, and restores it
 when the timer stops. The DND path writes no registry values. The status is
-re-checked every few seconds while focusing.
+re-checked every 30 seconds while focusing.
 
-If DND fails or is turned off mid-session, the banner shows a short note, **DND
-is off. Open Settings and turn on DND.**, with an **Open settings** button. The
-**Automatic** checkbox can be cleared at any time; Pungkas then only reminds you
-and leaves Windows alone. See [`docs/WINDOWS_FOCUS.md`](docs/WINDOWS_FOCUS.md).
+If DND fails or is turned off mid-session, a one-line banner shows **DND is
+off.** with an **Open settings** button. The banner takes the subtitle's place,
+so all eight board rows stay visible without scrolling. The **Automatic**
+checkbox can be cleared at any time; Pungkas then only reminds you and leaves
+Windows alone. See [`docs/WINDOWS_FOCUS.md`](docs/WINDOWS_FOCUS.md).
 
 A task needs a title. An empty slot, or one containing only spaces, cannot start
 a timer and cannot be marked finished; its buttons stay dimmed until the task is
@@ -253,9 +256,10 @@ version so the choice can be changed.
 The Updates section always shows **Current version 0.1.0**; when a release is
 available it reads `0.1.0 » 0.2.0`. The download is verified with the SHA-256
 digest from GitHub, staged separately per architecture, and **Restart** installs
-it through a small helper that waits for the old process to exit. There is no
-silent install and no user data is sent. Releases must be public so the
-unauthenticated check can read them.
+it through a small helper that waits for the old process to exit. If installation
+fails, the old build is restored and the reason appears in Settings on the next
+launch. There is no silent install and no user data is sent. Releases must be
+public so the unauthenticated check can read them.
 
 Windows decides "when playing a game" from the Xbox Game Bar list plus
 fullscreen/Direct3D heuristics. There is no public API for an app to declare

@@ -51,17 +51,18 @@ ikon, group icon, dan VERSION di `.rsrc`.
 |------|-----|
 | Timer | mulai, jeda, lanjut, reset, selesai sekali, lompatan sleep, hitung waktu fokus |
 | Papan | 8 slot, kategori dari posisi, batas 60 karakter, durasi valid, satu timer, deteksi pindah timer, swap, `move_to` yang menggeser slot dan mengikuti timer, `normalize` saat data lama dimuat, selesai + kosongkan slot, judul kosong/spasi tidak bisa mulai atau selesai, `board.json` round-trip |
-| Riwayat | batas 5000, urutan terbaru dulu, filter tanggal, 10 entri per halaman, salin teks satu baris per tugas, CSV ber-BOM dengan escaping, panel dan toast undo, undo menghapus entri terbaru dan mengembalikan tugas, jendela 5 detik |
+| Riwayat | batas 5000, urutan terbaru dulu, filter tanggal, 10 entri per halaman, salin teks satu baris per tugas, CSV ber-BOM dengan escaping dan netralisasi formula, judul tanpa karakter kontrol, normalisasi saat dimuat, revisi cache, panel dan toast undo, undo menghapus entri terbaru dan mengembalikan tugas, jendela 5 detik |
+| Penyimpanan | file hilang jatuh ke default, round-trip settings/board/history/recovery, JSON rusak di-kuarantina sebagai `.corrupt-<stamp>`, file melebihi batas ditolak sebelum dibaca, history dinormalisasi, penulisan atomik tanpa `.tmp` tersisa |
 | Selesai & istirahat | popup setelah timer habis, konfirmasi dua langkah, konfirmasi ✓ langsung, jeda timer saat dialog dan lanjut saat batal, istirahat 10 menit, tawaran 20/30 menit setelah dua sesi gagal, reset per hari/judul, lanjut tugas, batal saat mulai tugas lain |
 | Pindah timer | minta konfirmasi, timer lama tetap jalan sampai dikonfirmasi, batal tidak mengubah apa pun, timer habis membatalkan permintaan |
-| Pengaturan | default, clamp opasitas 60–100, round-trip JSON, `close_to_tray` dan `start_with_windows` untuk settings lama |
+| Pengaturan | default, round-trip JSON, `close_to_tray` dan `start_with_windows` untuk settings lama, field lama yang tidak dipakai diabaikan, versi yang diabaikan tersimpan eksplisit |
 | Startup | default menyala, pilihan tersimpan, perintah Run mengutip path berspasi, catatan gagal tampil |
-| Pembaruan | versi selalu tampil, transisi versi, centang otomatis, versi diabaikan, catatan rilis terbaca, staging per arsitektur, checksum dan ekstraksi exe |
+| Pembaruan | versi selalu tampil, transisi versi, centang otomatis, versi diabaikan, catatan rilis terbatas, aset harus cocok versi dan arsitektur, checksum harus 64 digit hex, allowlist host/HTTPS/redirect, staging per arsitektur, ekstraksi exe tanpa menulis seluruh ZIP, versi staging lama tidak ditawarkan, kegagalan pemasangan exe dilaporkan dengan alasan singkat dan build lama dipulihkan |
 | Jendela | header kolom, 8 tombol ▶/❚❚ dan 8 tombol ✓ dengan label Mulai/Selesai, tombol redup saat judul kosong, modal pengaturan, label Finish di EN |
-| DND | default otomatis; manual tidak mengubah setting; fake controller enable/restore sekali dan membaca status; gagal enable jatuh ke manual; gagal restore bisa diulang; banner gagal menyebut Buka Pengaturan |
+| DND | default otomatis; manual tidak mengubah setting; fake controller enable/restore sekali dan membaca status; gagal enable jatuh ke manual; enable yang gagal tetapi mungkin sudah menulis tetap menyimpan pemulihan; gagal restore bisa diulang; banner gagal menyebut Buka Pengaturan |
 | Instance | hanya satu jendela; peluncuran kedua memberi sinyal dan keluar |
 | i18n | toggle ID/EN, akronim PUNGKAS lengkap di dua bahasa |
-| Render | `egui_kittest` memastikan merek, Q1–Q4, banner DND, tombol pengaturan, popup selesai, dialog konfirmasi ✓, peringatan pindah timer, tombol konfirmasi kedua, tawaran istirahat, panel riwayat dengan filter dan halaman, toast undo, versi dan centang pembaruan, serta kontak Kredit tergambar |
+| Render | `egui_kittest` memastikan merek, Q1–Q4, banner DND, tombol pengaturan, popup selesai, dialog konfirmasi ✓, peringatan pindah timer, tombol konfirmasi kedua, tawaran istirahat, panel riwayat dengan filter dan halaman, toast undo, versi dan centang pembaruan, serta kontak Kredit tergambar; banner DND dan istirahat tetap satu baris dan baris ke-8 muat di 420×640 |
 
 ## Gate per milestone
 
@@ -91,7 +92,7 @@ Belum dijalankan. Centang setelah aplikasi nyata bisa dibuka.
 - [ ] Peringatan terbuka saat timer lama habis: peringatan hilang, popup selesai
       yang muncul.
 - [ ] Sleep 10 menit saat timer jalan; setelah bangun sisa waktu benar.
-- [ ] Timer selesai: bunyi, baris "Selesai" merah, tidak auto-hapus.
+- [ ] Timer selesai: baris "Selesai" merah dan menonjol, tidak auto-hapus.
 - [ ] Timer habis membuka popup "Tugas ... sudah selesai?".
 - [ ] Tekanan pertama pada "Sudah selesai" hanya mengubah warna tombol dan
       menampilkan petunjuk; tugas masih ada.
@@ -170,11 +171,11 @@ Belum dijalankan. Centang setelah aplikasi nyata bisa dibuka.
       berjalan.
 - [ ] Jika COM bekerja, banner menampilkan "DND aktif selama fokus." dan
       Windows benar-benar diam.
-- [ ] Jika COM gagal, banner menampilkan catatan singkat "DND belum aktif. Buka
-      Pengaturan, nyalakan DND." dengan tombol Buka pengaturan, tanpa memenuhi
-      area papan.
-- [ ] Mematikan DND dari Windows saat timer berjalan: dalam beberapa detik
-      banner berubah ke catatan gagal.
+- [ ] Jika COM gagal, banner satu baris menampilkan "DND belum aktif." dengan
+      tombol Buka pengaturan. Banner memakai tempat subjudul, jadi kedelapan
+      baris papan tetap terlihat tanpa menggulir.
+- [ ] Mematikan DND dari Windows saat timer berjalan: dalam ±30 detik banner
+      berubah ke catatan gagal (interval sengaja jauh dari laju frame).
 - [ ] Menghapus centang Otomatis: Pungkas berhenti menyentuh DND dan kembali ke
       pengingat manual.
 - [ ] Banner hilang saat jeda, selesai, timer habis, dan istirahat.
@@ -233,11 +234,16 @@ privat; pemeriksaan akan gagal dan itu benar.
 - [ ] Setelah restart, `%APPDATA%\Pungkas\update\<arch>\` bersih (atau hanya
       berisi `last-error.txt` bila gagal) dan tidak ada `pungkas-old-*.exe`
       yang tertinggal.
+- [ ] Kalau helper gagal (misalnya exe terkunci antivirus), build lama terbuka,
+      staging yang gagal dibersihkan, dan Pengaturan menampilkan **Nggak bisa
+      memasang pembaruan.** beserta alasan singkatnya sekali; tombol **Mulai
+      ulang** tidak muncul lagi untuk staging itu.
 - [ ] Staging x64 dan x86 terpisah: meninggalkan unduhan x64 tidak membuat build
       x86 menawarkan **Mulai ulang**.
 - [ ] Data papan, riwayat, dan pengaturan tetap ada setelah pembaruan.
-- [ ] Checksum yang salah atau ZIP tanpa `pungkas.exe` ditolak; aplikasi lama
-      tetap jalan dan hanya catatan gagal yang muncul.
+- [ ] Checksum yang salah, ZIP tanpa `pungkas.exe`, ZIP dengan nama versi lama,
+      atau ZIP yang lebih besar dari batas ditolak; aplikasi lama tetap jalan
+      dan hanya catatan gagal yang muncul.
 - [ ] Menutup aplikasi setelah unduhan selesai, lalu membukanya lagi:
       Pengaturan menawarkan **Mulai ulang** tanpa mengunduh ulang.
 - [ ] Menjalankan `pungkas.exe --apply-update 0` tanpa `pending.json` tidak
@@ -248,7 +254,8 @@ privat; pemeriksaan akan gagal dan itu benar.
 - [ ] Rilis publik berisi dua ZIP dan `SHA256SUMS.txt`; isi checksum cocok
       dengan `Get-FileHash` di Windows.
 - [ ] ZIP pengguna tidak memuat folder `brand/`; isinya hanya exe, README,
-      LICENSE, THIRD_PARTY_NOTICES, dan SHA256SUMS.txt.
+      LICENSE, dan THIRD_PARTY_NOTICES. `SHA256SUMS.txt` ada di akar rilis,
+      bukan di dalam ZIP.
 
 ### Tema, latar, dan tombol
 
@@ -266,7 +273,13 @@ privat; pemeriksaan akan gagal dan itu benar.
 
 ### Ketahanan
 
-- [ ] `state.json` rusak: di-rename ke `.bak`, aplikasi mulai kosong, tidak crash.
-- [ ] Disk penuh atau file read-only: muncul pesan, tidak crash.
+- [ ] `settings.json`, `board.json`, atau `history.json` rusak: file di-rename
+      ke `<nama>.corrupt-<timestamp>`, aplikasi mulai dari default, tidak crash,
+      dan alasan tercatat di `storage.log`.
+- [ ] File state yang membengkak di atas batas (8 MiB) dipindahkan, bukan dibaca
+      ke memori.
+- [ ] Disk penuh atau file read-only: papan/riwayat lama tetap ada, aplikasi
+      tidak crash, dan penyimpanan dicoba lagi setelah ±5 detik.
+- [ ] `dnd.log` dan `storage.log` berhenti tumbuh di 256 KiB dan dirotasi.
 - [ ] Timer jalan 24 jam: tidak ada kebocoran memori.
 - [ ] Tanpa jaringan: semua fitur tetap jalan.

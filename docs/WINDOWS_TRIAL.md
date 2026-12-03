@@ -33,10 +33,10 @@ Hasil yang diharapkan:
 
 | Crate | Test | Jumlah |
 |-------|------|-------:|
-| `pungkas-core` | domain, timer, DND policy, pengaturan | 52 |
-| `pungkas-ui` | widget, tema, bantuan, riwayat, pengaturan, pembaruan | 43 |
-| `pungkas-app` | alur review, undo, DND, dan storage | 22 |
-| `pungkas` (bin) | startup Run dan pembaruan | 10 |
+| `pungkas-core` | domain, timer, DND policy, pengaturan | 68 |
+| `pungkas-ui` | widget, tema, bantuan, riwayat, pengaturan, pembaruan | 57 |
+| `pungkas-app` | alur review, undo, DND, dan storage | 31 |
+| `pungkas` (bin) | startup Run dan pembaruan | 16 |
 
 Semua harus lulus. Kalau ada yang gagal, berhenti dan laporkan, jangan lanjut ke
 uji manual.
@@ -154,9 +154,9 @@ Remove-Item -Recurse -Force "$env:APPDATA\Pungkas" -ErrorAction SilentlyContinue
       `.\scripts\Get-DndProfile.ps1` atau
       `.\target\release\pungkas.exe --dnd-check`.
 - [ ] `dnd-recovery.json` muncul dan berisi `previous_profile`.
-- [ ] Matikan DND dari Windows saat timer berjalan. Dalam beberapa detik banner
-      berubah menjadi catatan singkat "DND belum aktif. Buka Pengaturan,
-      nyalakan DND." beserta tombol **Buka pengaturan**, tanpa memenuhi papan.
+- [ ] Matikan DND dari Windows saat timer berjalan. Dalam ±30 detik banner
+      berubah menjadi catatan satu baris "DND belum aktif." beserta tombol
+      **Buka pengaturan**, tanpa memenuhi papan dan tanpa menggulir baris ke-8.
 - [ ] "Buka pengaturan" membuka Settings. Di Windows 11 halaman Focus, di
       Windows 10 Focus assist.
 - [ ] Hentikan timer. Profil kembali seperti sebelumnya, file recovery hilang.
@@ -166,8 +166,7 @@ Remove-Item -Recurse -Force "$env:APPDATA\Pungkas" -ErrorAction SilentlyContinue
 ### 4.3 DND manual
 
 - [ ] Hapus centang **Otomatis** di banner. Pungkas berhenti menyentuh DND.
-- [ ] Banner kembali menjadi pengingat: "Fokus jalan. Nyalakan DND dari pusat
-      notifikasi."
+- [ ] Banner kembali menjadi pengingat satu baris: "Fokus jalan. Nyalakan DND."
 - [ ] Setelah aplikasi ditutup, `%APPDATA%\Pungkas` berisi `settings.json`
       (dan `history.json` kalau sudah ada tugas selesai), tanpa
       `dnd-recovery.json`.
@@ -254,6 +253,8 @@ dengan repo privat: pemeriksaan tanpa login memang akan gagal.
       `pungkas-old-*.exe` yang tertinggal.
 - [ ] Rusak checksum (unggah ZIP berbeda atau ubah `SHA256SUMS.txt`): unduhan
       ditolak, aplikasi lama tetap jalan, catatan gagal muncul.
+- [ ] Rilis uji yang hanya berisi ZIP bernama versi lama (misalnya tag `v0.1.1`
+      tetapi aset `Pungkas-0.1.0-windows-x64.zip`) tidak menawarkan unduhan.
 - [ ] Tutup aplikasi setelah unduhan selesai, lalu buka lagi: tombol
       **Mulai ulang** masih tersedia tanpa mengunduh ulang.
 - [ ] `pungkas.exe` dijalankan dari folder read-only: pembaruan gagal dengan

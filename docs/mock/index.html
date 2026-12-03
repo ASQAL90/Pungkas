@@ -102,6 +102,7 @@ button:disabled{opacity:.3;cursor:default}
 .tbtn svg{width:14px;height:14px;display:block}
 .tbtn.lang{width:auto;padding:0 6px;font:700 11px "Space Grotesk","Segoe UI",system-ui,sans-serif}
 .sub{font-size:13px;color:var(--muted);margin:1px 4px 7px;flex:none}
+.sub.hidden{display:none}
 
 .dnd{
   display:none;flex:none;margin:0 0 7px;padding:5px 8px;border:1.5px dashed var(--ink);
@@ -342,7 +343,7 @@ select:focus{border-color:var(--a)}
     id: {
       tagline: "Papan fokus",
       sub: "Isi tugas, pilih durasi, tekan ▶. Beres? Tekan ✓.",
-      dnd: "Fokus jalan. Nyalakan DND dari pusat notifikasi.",
+      dnd: "Fokus jalan. Nyalakan DND.",
       heads: ["Tugas", "Timer", "Prio", "Status"],
       task: function (n) { return "Tugas " + n; },
       minutes: "mnt",
@@ -409,7 +410,7 @@ select:focus{border-color:var(--a)}
         ["P", "Pilih satu", "Satu tugas dulu. Jangan buka semuanya."],
         ["U", "Utamakan", "Yang paling berdampak, kerjakan lebih dulu."],
         ["N", "Niatkan", "Tulis hasil yang jelas. Bukan cuma \u201ckerja\u201d."],
-        ["G", "Garap", "Mulai timer. Kerjakan sampai bunyi."],
+        ["G", "Garap", "Mulai timer. Kerjakan sampai timer habis."],
         ["K", "Kurangi gangguan", "Tutup tab, matikan notifikasi."],
         ["A", "Akhiri", "Kalau cukup, hentikan. Jangan tambah."],
         ["S", "Syukuri", "Selesai satu. Berhenti sebentar, hargai itu."]
@@ -448,7 +449,7 @@ select:focus{border-color:var(--a)}
     en: {
       tagline: "Focus board",
       sub: "Enter a task, choose a duration, press ▶. Finished? Press ✓.",
-      dnd: "Focus is running. Turn on DND from the notification center.",
+      dnd: "Focus is running. Turn on DND.",
       heads: ["Task", "Timer", "Prio", "Status"],
       task: function (n) { return "Task " + n; },
       minutes: "min",
@@ -515,7 +516,7 @@ select:focus{border-color:var(--a)}
         ["P", "Pick one", "Choose a single task. Do not open everything."],
         ["U", "Understand what matters most", "Do the task with the greatest impact first."],
         ["N", "Name the outcome", "Write a clear result, not merely \u201cwork\u201d."],
-        ["G", "Give it full attention", "Start the timer. Work until it rings."],
+        ["G", "Give it full attention", "Start the timer. Work until it ends."],
         ["K", "Keep distractions away", "Close tabs and silence notifications."],
         ["A", "Attain the goal", "When it is enough, stop. Do not add more."],
         ["S", "Show gratitude", "One task is done. Pause and acknowledge it."]
@@ -756,24 +757,9 @@ select:focus{border-color:var(--a)}
     });
 
     board.innerHTML = html;
+    // The real banner replaces the subtitle so the eight rows stay in view.
+    $("sub").classList.toggle("hidden", active > -1);
     $("dnd").classList.toggle("on", active > -1);
-  }
-
-  function beep() {
-    try {
-      var Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      var ctx = new Ctx();
-      var osc = ctx.createOscillator();
-      var gain = ctx.createGain();
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.frequency.value = 880;
-      gain.gain.value = 0.12;
-      osc.start();
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.1);
-      osc.stop(ctx.currentTime + 1.1);
-    } catch (e) { /* audio is optional */ }
   }
 
   function tick() {
@@ -790,7 +776,6 @@ select:focus{border-color:var(--a)}
       active = -1;
       pendingSwitch = -1;
       renderSwitch();
-      beep();
       save();
       render();
       openReview(i, true);
@@ -1036,7 +1021,6 @@ select:focus{border-color:var(--a)}
     if (left === 0) {
       brk.done = true;
       stopBreakTimer();
-      beep();
       renderBreak();
       return;
     }

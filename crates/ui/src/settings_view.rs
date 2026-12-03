@@ -32,6 +32,10 @@ pub struct UpdateView {
     pub downloading: Option<String>,
     pub ready: Option<String>,
     pub failed: bool,
+    /// True when the failure happened while installing, not while checking.
+    pub apply_failed: bool,
+    /// Short reason from the updater, shown under the failure line.
+    pub failure: Option<String>,
     /// The running version, always shown under the section title.
     pub version: String,
     pub auto_check: bool,
@@ -388,14 +392,24 @@ fn update_section(
             *action = SettingsAction::UpdateRestart;
         }
     } else if update.failed {
-        ui.add(
-            egui::Label::new(
-                RichText::new(strings.update_failed)
-                    .size(11.5)
-                    .color(accent),
-            )
-            .wrap(),
-        );
+        let heading = if update.apply_failed {
+            strings.update_apply_failed
+        } else {
+            strings.update_failed
+        };
+        ui.add(egui::Label::new(RichText::new(heading).size(11.5).color(accent)).wrap());
+        if let Some(detail) = &update.failure {
+            let full = detail.trim();
+            let short: String = full.chars().take(240).collect();
+            if !short.is_empty() {
+                ui.add_space(2.0);
+                ui.add(
+                    egui::Label::new(RichText::new(short).size(10.5).color(theme::muted(dark)))
+                        .truncate(),
+                )
+                .on_hover_text(full);
+            }
+        }
     } else if update.current.is_some() {
         muted(ui, strings.update_current.replace("{}", version));
     }
@@ -510,7 +524,7 @@ mod tests {
         });
         harness.run();
 
-        let _ = harness.get_by_label("Tidak bisa mengubah startup Windows. Coba lagi.");
+        let _ = harness.get_by_label("Nggak bisa mengubah startup Windows. Coba lagi.");
     }
 
     #[test]
@@ -584,10 +598,46 @@ mod tests {
         });
         harness.run();
 
-        let _ = harness.get_by_label("Tidak bisa memeriksa pembaruan. Coba lagi.");
+        let _ = harness.get_by_label("Nggak bisa memeriksa pembaruan. Coba lagi.");
         harness.get_by_label("Periksa pembaruan").click();
         harness.run();
         assert_eq!(action.get(), SettingsAction::UpdateCheck);
+    }
+
+    #[test]
+    fn update_failure_shows_the_short_reason() {
+        let view = UpdateView {
+            failed: true,
+            failure: Some("staged executable is missing".to_owned()),
+            ..UpdateView::default()
+        };
+        let mut harness = Harness::new_ui(|ui| {
+            let _ = show(ui, Lang::Id, true, true, false, &view);
+        });
+        harness.run();
+
+        let _ = harness.get_by_label("Nggak bisa memeriksa pembaruan. Coba lagi.");
+        let _ = harness.get_by_label("staged executable is missing");
+    }
+
+    #[test]
+    fn install_failure_uses_the_install_heading() {
+        let view = UpdateView {
+            failed: true,
+            apply_failed: true,
+            failure: Some("could not move old executable".to_owned()),
+            ..UpdateView::default()
+        };
+        let mut harness = Harness::new_ui(|ui| {
+            let _ = show(ui, Lang::Id, true, true, false, &view);
+        });
+        harness.run();
+
+        let _ = harness.get_by_label("Nggak bisa memasang pembaruan.");
+        let _ = harness.get_by_label("could not move old executable");
+        assert!(harness
+            .query_by_label("Nggak bisa memeriksa pembaruan. Coba lagi.")
+            .is_none());
     }
 
     #[test]
@@ -649,6 +699,28 @@ mod tests {
             .with_size(Vec2::new(420.0, 640.0))
             .build_ui(|ui| {
                 let _ = show(ui, Lang::Id, true, true, false, &UpdateView::default());
+            });
+        harness.run();
+
+        let note = harness
+            .get_by_label("Diperiksa dari GitHub. Tanpa telemetri, tanpa data pribadi.")
+            .accesskit_node()
+            .bounding_box()
+            .expect("update note has a layout box");
+        assert!(note.y1 < 640.0, "settings end at {}", note.y1);
+    }
+
+    #[test]
+    fn settings_fit_with_a_long_update_failure() {
+        let view = UpdateView {
+            failed: true,
+            failure: Some("x".repeat(240)),
+            ..UpdateView::default()
+        };
+        let mut harness = Harness::builder()
+            .with_size(Vec2::new(420.0, 640.0))
+            .build_ui(|ui| {
+                let _ = show(ui, Lang::Id, true, true, false, &view);
             });
         harness.run();
 

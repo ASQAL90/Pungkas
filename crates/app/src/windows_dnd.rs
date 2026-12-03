@@ -84,11 +84,14 @@ impl QuietHoursApi for QuietHoursCom {
             log(&format!("UserSelectedProfile failed: {error}"));
             DndError::Failed
         })?;
-        let text = unsafe { raw.to_string() }.map_err(|error| {
+        // `to_string` can fail on malformed UTF-16. Free the COM allocation in
+        // every case, including that error path.
+        let converted = unsafe { raw.to_string() };
+        unsafe { windows::Win32::System::Com::CoTaskMemFree(Some(raw.0 as *const _)) };
+        let text = converted.map_err(|error| {
             log(&format!("profile string failed: {error}"));
             DndError::Failed
         })?;
-        unsafe { windows::Win32::System::Com::CoTaskMemFree(Some(raw.0 as *const _)) };
         Ok(text)
     }
 
@@ -101,11 +104,15 @@ impl QuietHoursApi for QuietHoursCom {
     }
 }
 
+/// Keep the diagnostic log small even if a COM call fails every 30 seconds.
+const MAX_LOG_BYTES: u64 = 256 * 1024;
+/// Truncate pathological error strings so one line cannot fill the log.
+const MAX_LOG_LINE_CHARS: usize = 1_000;
+
 /// Append one line to `%APPDATA%\Pungkas\dnd.log`.
 ///
 /// The app has no console, so this is the only way to explain a failed COM call
-/// during a real Windows trial. It is local, capped by the caller's log habits,
-/// and never sent anywhere.
+/// during a real Windows trial. It is local, rotated, and never sent anywhere.
 fn log(message: &str) {
     use std::io::Write;
 
@@ -116,11 +123,20 @@ fn log(message: &str) {
     if std::fs::create_dir_all(&dir).is_err() {
         return;
     }
+
+    let path = dir.join("dnd.log");
+    if std::fs::metadata(&path).is_ok_and(|metadata| metadata.len() > MAX_LOG_BYTES) {
+        let old = dir.join("dnd.log.1");
+        let _ = std::fs::remove_file(&old);
+        let _ = std::fs::rename(&path, &old);
+    }
+
     if let Ok(mut file) = std::fs::OpenOptions::new()
         .create(true)
         .append(true)
-        .open(dir.join("dnd.log"))
+        .open(&path)
     {
-        let _ = writeln!(file, "{message}");
+        let line: String = message.chars().take(MAX_LOG_LINE_CHARS).collect();
+        let _ = writeln!(file, "{line}");
     }
 }

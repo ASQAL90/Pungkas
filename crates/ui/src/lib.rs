@@ -1,5 +1,7 @@
 //! egui views and copy for Pungkas.
 
+#![forbid(unsafe_code)]
+
 pub mod board_view;
 pub mod cursor;
 pub mod help_view;

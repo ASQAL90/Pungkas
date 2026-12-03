@@ -127,9 +127,13 @@ Permintaan pengguna menambah alur setelah timer habis. PRD belum mengaturnya.
   `ScrollArea` tetap ada sebagai jaring pengaman, tetapi pada 420×640 kedelapan
   baris dan header kolom muat tanpa menggulir. `BOARD_CHROME` diukur 184 px dan
   tinggi baris minimum 38 px; tes `eight_rows_fit_the_default_window_without_scrolling`
-  mengunci batas bawah baris ke-8. Ikon tombol digambar sebagai shape, bukan glyph,
-  karena font bawaan tidak punya ✓ atau ❚❚. Label aksesibilitas dan tooltip
-  tetap `Mulai`/`Jeda`, `Selesai`/`Finish`, dan `Naik`/`Turun`, bukan `OK`.
+  mengunci batas bawah baris ke-8. Saat banner DND atau istirahat tampil, banner
+  itu menggantikan subjudul dan tetap satu baris, sehingga tes
+  `eight_rows_fit_with_the_dnd_banner` dan `eight_rows_fit_with_the_break_banner`
+  memastikan baris ke-8 tidak terdorong keluar jendela. Ikon tombol digambar
+  sebagai shape, bukan glyph, karena font bawaan tidak punya ✓ atau ❚❚. Label
+  aksesibilitas dan tooltip tetap `Mulai`/`Jeda`, `Selesai`/`Finish`, dan
+  `Naik`/`Turun`, bukan `OK`.
 - Label kategori ditulis horizontal di atas tiap kotak, bukan teks vertikal di
   kiri, supaya tidak perlu memiringkan kepala saat membaca. Pita aksen tipis
   tetap membawa warna kategori.
@@ -142,9 +146,10 @@ Permintaan pengguna menambah alur setelah timer habis. PRD belum mengaturnya.
   supaya tidak dicegat.
 - Kalau tray gagal dibuat, × dan tutup native langsung keluar. Tidak ada state
   tersembunyi tanpa jalan kembali.
-- Polling tray dilakukan di `App::logic`, yang tetap dipanggil saat jendela
-  tersembunyi. `request_repaint_after(250 ms)` menjaga event tray tetap
-  diproses tanpa membangunkan UI terus-menerus.
+- **Tray memakai event handler, bukan polling.** `TrayIconEvent` dan `MenuEvent`
+  memasang handler saat aplikasi mulai. Handler hanya menyalakan flag atomik
+  lalu memanggil `request_repaint`, jadi jendela yang tersembunyi dan idle
+  benar-benar tidur; tidak ada timer 250 ms yang membangunkan UI terus-menerus.
 - Menu tray bilingual: "Buka Pungkas / Open Pungkas" dan "Keluar / Quit".
   Klik kiri membuka jendela; klik kanan membuka menu.
 - Z-order "di bawah jendela lain" dari rencana awal tidak dipakai. Jendela ini
@@ -175,8 +180,23 @@ Permintaan pengguna menambah alur setelah timer habis. PRD belum mengaturnya.
 - **Versi selalu terlihat** di bagian Pembaruan: `Versi saat ini 0.1.0`, atau
   `0.1.0 » 0.2.0` saat ada rilis baru. Panah `→` tidak dipakai karena font
   bawaan egui tidak memilikinya; `»` dirender dengan benar di kedua tema.
-- **Aset dipilih dari arsitektur proses**: `-windows-x64.zip` atau
-  `-windows-x86.zip`. Nama ZIP mengikuti `Pungkas-<versi>-windows-<arch>.zip`.
+- **Aset dipilih dari versi dan arsitektur proses.** Nama ZIP harus persis
+  `Pungkas-<versi-rilis>-windows-x64.zip` atau `-windows-x86.zip`. ZIP dengan
+  sufiks arsitektur yang benar tetapi versi lain ditolak, sehingga rilis yang
+  salah menaruh aset lama tidak bisa memasang build yang tidak cocok.
+- **Bertahan terhadap rilis yang rusak atau berbahaya.** Respons API dibatasi
+  4 MiB, daftar checksum 1 MiB, ZIP 128 MiB, `pungkas.exe` 64 MiB, metadata
+  `pending.json` 64 KiB, catatan rilis 16.000 karakter, dan aset maksimal 64.
+  Ukuran ZIP yang diunduh harus sama dengan ukuran aset rilis bila dilaporkan,
+  dan salinan isi ZIP juga dibatasi walaupun header ZIP berbohong. ZIP dengan
+  lebih dari 10.000 entri ditolak.
+- **Jaringan hanya ke host GitHub.** URL wajib HTTPS, tanpa userinfo, port,
+  spasi, atau karakter kontrol. Host yang diterima hanya `api.github.com`,
+  `github.com`, `objects.githubusercontent.com`, `githubusercontent.com`, dan
+  subdomain `*.githubusercontent.com`. Redirect tidak diikuti otomatis oleh
+  WinHTTP; updater membaca `Location`, memvalidasi ulang host, lalu mengikuti
+  paling banyak lima redirect. TLS dibatasi ke 1.2/1.3 dan fallback protokol
+  lama dimatikan.
 - **Verifikasi wajib.** Updater memakai digest `sha256:` dari GitHub bila ada;
   kalau tidak, ia mengambil aset rilis `SHA256SUMS.txt`. Tanpa salah satu
   sumber, unduhan ditolak. ZIP hanya dibaca untuk satu entri `pungkas.exe`,
@@ -193,7 +213,19 @@ Permintaan pengguna menambah alur setelah timer habis. PRD belum mengaturnya.
   Ini menambah dua dependensi langsung.
 - **Kegagalan tidak mematikan aplikasi.** Unduhan gagal atau checksum salah
   hanya menampilkan catatan singkat di Pengaturan. Kalau helper gagal setelah
-  proses lama keluar, ia menulis `last-error.txt` dan mencoba membuka exe lama.
+  proses lama keluar, ia menghapus staging yang gagal, menulis `last-error.txt`,
+  dan mencoba membuka exe lama. Build lama yang terbuka membaca alasan itu sekali
+  dan menampilkannya di bagian Pembaruan, jadi tombol **Mulai ulang** tidak
+  menutupi kegagalan berulang. Kalau build baru gagal dijalankan, helper
+  mengembalikan `pungkas.exe` lama sebelum melaporkan error. PID induk `0`
+  ditolak, staging dibersihkan, dan helper langsung membuka exe yang ada.
+- **Batas autentikasi.** SHA-256 dari rilis yang sama mendeteksi unduhan
+  korup atau transfer yang salah, tetapi bukan repo/akun GitHub yang
+  dikompromikan: penyerang yang bisa mengganti ZIP juga bisa mengganti
+  checksum. Autentikasi penerbit membutuhkan code signing dan verifikasi
+  signature di updater; keduanya belum ada. Sampai itu tersedia, updater
+  diperlakukan sebagai pembaruan dari repo tepercaya, bukan jalur distribusi
+  yang tahan kompromi.
 - **Rilis** dibuat oleh `.github/workflows/release.yml` saat tag `v*` di-push:
   dua ZIP portabel plus `SHA256SUMS.txt` di akar rilis. ZIP sengaja tidak
   di-commit. ZIP pengguna hanya berisi exe, README, LICENSE, dan
@@ -203,7 +235,10 @@ Permintaan pengguna menambah alur setelah timer habis. PRD belum mengaturnya.
   dan filter kembali ke semua tanggal setiap panel dibuka. **Salin** dan
   **Ekspor CSV** mengambil semua entri yang cocok dengan filter, bukan hanya
   halaman yang terlihat. Ekspor memakai dialog **Simpan sebagai** Windows
-  lewat `GetSaveFileNameW`.
+  lewat `GetSaveFileNameW`; error dialog dibaca lewat `CommDlgExtendedError`,
+  bukan dianggap "dibatalkan". File ditulis ke `.tmp` di folder tujuan lalu
+  diganti dengan `MoveFileExW` + `MOVEFILE_REPLACE_EXISTING`, jadi ekspor yang
+  gagal tidak merusak CSV lama dan tidak meninggalkan file setengah jadi.
 - **Undo** tampil sebagai bilah penuh di bawah dengan latar kontras tinggi,
   bilah kemajuan 3 px, judul berelipsis, dan tombol **Batalkan** selebar tetap.
   Selama undo aktif aplikasi meminta repaint tiap 16 ms, jadi bilah bergerak
@@ -311,7 +346,12 @@ Aturan keselamatan:
   Jangan anggap sukses hanya karena panggilan COM mengembalikan `S_OK`.
 - Saat memulihkan, baca profil sekarang. Pulihkan hanya kalau masih
   `PriorityOnly`. Kalau pengguna sudah mengubahnya sendiri, jangan ditimpa.
-- Pulihkan saat timer selesai, jeda, ✓, keluar dari tray, `Drop`, dan panic hook.
+- Gagal mengaktifkan belum tentu berarti tidak ada perubahan: tulis bisa
+  diterima tetapi bacaan balik gagal. Rekaman profil asli tetap disimpan dan
+  pemulihan tetap dicoba saat sesi berakhir atau saat aplikasi ditutup.
+- Pulihkan saat timer selesai, jeda, ✓, keluar dari tray, dan `Drop` (termasuk
+  unwinding normal). Setelah crash atau abort yang melewati `Drop`, rekaman
+  recovery di disk dipulihkan saat aplikasi start lagi.
 - Saat start, jika flag masih `true` (crash sebelumnya), pulihkan dulu.
 - Saat timer selesai: pulihkan DND **sebelum** mengirim toast "Fokus selesai".
 - Kalau pengguna sudah DND sebelum sesi, kembalikan ke kondisi asli; jangan
@@ -321,10 +361,13 @@ Aturan keselamatan:
   centang **Otomatis** bisa dimatikan kapan saja.
 
 `DndSession::is_active` membaca profil Windows kembali, bukan hanya mengingat
-balasan COM. Saat fokus berjalan, status diperiksa ulang tiap 4 detik; kalau DND
-mati di tengah sesi, banner menampilkan catatan singkat "DND belum aktif. Buka
-Pengaturan, nyalakan DND." beserta tombol **Buka pengaturan**. Catatan itu satu
-baris dan tidak menggantikan papan.
+balasan COM. Saat fokus berjalan, status diperiksa ulang tiap 30 detik; panggilan
+COM tidak resmi ini bisa memblokir, jadi intervalnya sengaja jauh dari laju
+frame. Kalau DND mati di tengah sesi, banner menampilkan catatan singkat "DND
+belum aktif." beserta tombol **Buka pengaturan**. Catatan itu satu baris,
+menggantikan subjudul, dan tidak mendorong papan keluar jendela. Log diagnostik
+`%APPDATA%\Pungkas\dnd.log` dirotasi pada 256 KiB dan setiap baris dipotong
+1.000 karakter.
 
 Strategi A tetap tersedia: kalau **Otomatis** dimatikan, banner hanya
 mengingatkan dan tombolnya membuka Settings. Strategi B tetap memakai COM
@@ -430,8 +473,21 @@ Ini hanya alat pengembangan lokal; pengguna Windows memakai `cargo` biasa.
   lock. Instance pertama menunggu event di thread latar; peluncuran berikutnya
   memberi sinyal lalu keluar. Sinyal menyalakan `SHOW_REQUESTED` dan
   `request_repaint`, jadi jendela pertama kembali ke depan tanpa jendela kedua.
-- Penulisan JSON atomik: file sementara + rename. File rusak di-rename ke
-  `.bak`, aplikasi mulai kosong, dan kejadiannya dicatat di log.
+- **Penulisan JSON atomik dan tahan korupsi.** File sementara ditulis, di-`sync_all`,
+  lalu di-rename. File state di atas 8 MiB (1 MiB untuk recovery) dan JSON yang
+  tidak valid di-rename ke `<nama>.corrupt-<timestamp>`, bukan ditimpa; aplikasi
+  mulai dari default dan mencatat alasannya di `storage.log` (rotasi 256 KiB).
+  Penulisan yang gagal tidak menghapus data lama, dan `board.json`/`history.json`
+  dicoba lagi setelah 5 detik. `history.json` dinormalisasi saat dimuat: judul
+  dibersihkan, durasi dijepit, dan menit fokus tidak melebihi rencana.
+- **Field pengaturan yang tidak dipakai dihapus.** `opacity_percent`,
+  `sound_enabled`, `toast_enabled`, dan `hotkey` tidak lagi ada di `Settings`
+  karena tidak ada UI atau perilaku yang memakainya. JSON lama yang masih
+  memuat field itu tetap terbaca; field asing diabaikan.
+- **Cache riwayat memakai revisi.** `History` menyimpan revisi in-memory yang
+  naik setiap `push`, undo, atau normalisasi. Panel riwayat hanya menghitung
+  ulang indeks filter dan penanda kalender saat revisi atau tanggal berubah,
+  bukan setiap frame.
 - Nama Pungkas diambil dari bahasa Jawa (`memungkasi` = mengakhiri,
   `pungkasan` = terakhir). Akronimnya kebetulan pas dalam dua bahasa; akronim
   itu mnemonic, bukan arti kata.

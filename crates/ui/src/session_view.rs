@@ -106,37 +106,47 @@ pub fn dnd_banner(ui: &mut egui::Ui, strings: &Strings, dark: bool, view: DndVie
         DndBanner::Failed => strings.dnd_auto_failed,
     };
 
+    // One compact line so the banner can replace the subtitle above the board
+    // instead of adding height. The full message stays available as a tooltip
+    // when a long translation has to be truncated.
     let frame = egui::Frame::new()
-        .inner_margin(Margin::symmetric(8, 5))
+        .inner_margin(Margin::symmetric(8, 3))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.add(
-                egui::Label::new(RichText::new(message).size(12.5).color(theme::ink(dark))).wrap(),
-            );
-            ui.add_space(4.0);
             ui.horizontal(|ui| {
-                ui.scope(|ui| {
-                    let mut style = (**ui.style()).clone();
-                    style.spacing.icon_width = 14.0;
-                    style.spacing.icon_width_inner = 8.0;
-                    style.spacing.icon_spacing = 5.0;
-                    style.spacing.item_spacing.x = 6.0;
-                    ui.set_style(style);
+                ui.spacing_mut().item_spacing.x = 6.0;
+                let controls_width = 190.0;
+                let message_width = (ui.available_width() - controls_width).max(80.0);
+                ui.add_sized(
+                    Vec2::new(message_width, 18.0),
+                    egui::Label::new(RichText::new(message).size(12.0).color(theme::ink(dark)))
+                        .truncate(),
+                )
+                .on_hover_text(message);
 
-                    let mut automatic = view.automatic;
-                    if ui
-                        .checkbox(&mut automatic, strings.dnd_auto)
-                        .on_hover_text(strings.dnd_auto_hint)
-                        .changed()
-                    {
-                        action = DndAction::ToggleAutomatic;
-                    }
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    ui.spacing_mut().item_spacing.x = 6.0;
+                    ui.scope(|ui| {
+                        let mut style = (**ui.style()).clone();
+                        style.spacing.icon_width = 14.0;
+                        style.spacing.icon_width_inner = 8.0;
+                        style.spacing.icon_spacing = 5.0;
+                        style.spacing.item_spacing.x = 6.0;
+                        ui.set_style(style);
+
                         if banner_button(ui, dark, strings.open_settings, false)
                             .on_hover_text(strings.dnd_shortcut_hint)
                             .clicked()
                         {
                             action = DndAction::OpenSettings;
+                        }
+                        let mut automatic = view.automatic;
+                        if ui
+                            .checkbox(&mut automatic, strings.dnd_auto)
+                            .on_hover_text(strings.dnd_auto_hint)
+                            .changed()
+                        {
+                            action = DndAction::ToggleAutomatic;
                         }
                     });
                 });
@@ -165,7 +175,7 @@ pub fn break_banner(
     egui::Frame::new()
         .fill(theme::quadrant(quadrant, dark))
         .corner_radius(CornerRadius::same(5))
-        .inner_margin(Margin::symmetric(8, 6))
+        .inner_margin(Margin::symmetric(8, 4))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
@@ -562,7 +572,7 @@ mod tests {
         });
         harness.run();
 
-        let _ = harness.get_by_label("Fokus jalan. Nyalakan DND dari pusat notifikasi.");
+        let _ = harness.get_by_label("Fokus jalan. Nyalakan DND.");
         let _ = harness.get_by_label("Buka pengaturan");
     }
 
@@ -594,7 +604,7 @@ mod tests {
         });
         harness.run();
 
-        let _ = harness.get_by_label("DND belum aktif. Buka Pengaturan, nyalakan DND.");
+        let _ = harness.get_by_label("DND belum aktif.");
         let _ = harness.get_by_label("Buka pengaturan");
     }
 
