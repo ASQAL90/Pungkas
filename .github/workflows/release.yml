@@ -65,9 +65,12 @@ jobs:
             "dist/Pungkas-$version-windows-x86.zip",
             "dist/SHA256SUMS.txt"
           )
+          $notes = "docs/release-notes/$version.md"
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) {
             gh release upload $tag $files --clobber
+          } elseif (Test-Path $notes) {
+            gh release create $tag $files --verify-tag --title "Pungkas $version" --notes-file $notes
           } else {
             gh release create $tag $files --verify-tag --title "Pungkas $version" --generate-notes
           }
