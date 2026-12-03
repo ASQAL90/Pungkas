@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pungkas — papan fokus untuk Windows</title>
+<meta name="description" content="Papan tulis kecil di desktop: tulis delapan tugas, pilih yang dikerjakan sekarang, dan selesaikan satu per satu. Untuk Windows, tanpa akun, tanpa internet.">
+<style>
+  :root { color-scheme: light dark; --bg:#0b1220; --card:#121d33; --fg:#e9eefb; --muted:#a2b2cd; --accent:#0e9f6e; --border:#233350; }
+  @media (prefers-color-scheme: light) { :root { --bg:#f5f8fc; --card:#ffffff; --fg:#0d1a2b; --muted:#4e6076; --border:#dbe4f0; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--fg); line-height:1.65; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 48px 20px 64px; }
+  header { text-align: center; }
+  .logo { width: 96px; height: 96px; border-radius: 22px; margin: 0 auto 20px; display: block; }
+  h1 { font-size: 2.5rem; margin: 0 0 8px; letter-spacing: -.02em; }
+  .tagline { color: var(--muted); font-size: 1.08rem; margin: 0 auto 28px; max-width: 680px; }
+  .buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn { display: inline-block; padding: 12px 22px; border-radius: 10px; text-decoration: none; font-weight: 600; border: 1px solid var(--border); color: var(--fg); background: var(--card); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .meta { margin-top: 14px; color: var(--muted); font-size: .9rem; }
+  .notice { margin: 18px auto 0; max-width: 720px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--muted); font-size: .92rem; }
+  img.hero { display: block; width: 100%; max-width: 960px; margin: 18px auto 0; border-radius: 12px; border: 1px solid var(--border); }
+  .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 22px; }
+  @media (max-width: 700px) { .shots { grid-template-columns: 1fr; } }
+  .shots figure { margin: 0; }
+  .shots img { width: 100%; border-radius: 10px; border: 1px solid var(--border); display: block; }
+  .shots figcaption { margin-top: 6px; color: var(--muted); font-size: .88rem; }
+  .shots-meta { margin-top: 8px; color: var(--muted); font-size: .9rem; }
+  section { margin-top: 48px; }
+  h2 { font-size: 1.3rem; margin: 0 0 12px; }
+  ul { padding-left: 1.2rem; color: var(--muted); }
+  li { margin: 4px 0; }
+  a { color: var(--accent); }
+  footer { margin-top: 56px; text-align: center; color: var(--muted); font-size: .9rem; }
+  footer a { color: inherit; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <img class="logo" src="icon-256.png" alt="Ikon Pungkas">
+    <h1>Pungkas</h1>
+    <p class="tagline">Papan tulis kecil di desktop. Tulis delapan tugas, pilih yang paling penting, lalu kerjakan satu per satu sampai selesai. Untuk Windows, tanpa akun dan tanpa internet.</p>
+    <div class="buttons">
+      <a class="btn primary" href="https://github.com/asqal90/Pungkas/releases/latest/download/Pungkas-0.1.0-windows-x64.zip">Unduh untuk Windows</a>
+      <a class="btn" href="https://github.com/asqal90/Pungkas/releases/latest">Semua rilis</a>
+    </div>
+    <p class="meta">Windows 10/11 · x64 atau x86 · cukup ekstrak dan jalankan</p>
+    <p class="notice">Build saat ini <strong>belum ditandatangani</strong>, jadi Windows SmartScreen bisa menampilkan peringatan. Unduhan selalu mengarah ke rilis terbaru.</p>
+  </header>
+
+  <img class="hero" src="shots/papan.png" alt="Papan fokus Pungkas dengan delapan slot tugas">
+
+  <section>
+    <h2>Kenapa saya bikin ini</h2>
+    <p>Daftar tugas saya biasanya panjang banget. Semakin panjang, semakin bingung mau mulai dari mana — ujung-ujungnya malah buka-buka media sosial. Papan tulis fisik pernah membantu, tapi saya tidak selalu duduk di meja yang sama.</p>
+    <p>Pungkas jadi papan tulis itu: delapan slot saja. Isi yang penting dulu, sisanya masuk antrian. Ketika satu timer fokus berjalan, notifikasi lain diredam dulu supaya tidak mengalihkan. Kalau sudah selesai, tugas itu beres dan keluar dari papan. Selesai satu, lanjut satu.</p>
+  </section>
+
+  <section>
+    <h2>Tangkapan layar</h2>
+    <p class="shots-meta"><em>Gambar diambil dari simulasi antarmuka; tampilan asli di Windows menyusul.</em></p>
+    <div class="shots">
+      <figure><img src="shots/timer.png" alt="Timer fokus berjalan"><figcaption>Timer fokus berjalan, satu per satu.</figcaption></figure>
+      <figure><img src="shots/tema.png" alt="Tema terang dan gelap"><figcaption>Terang atau gelap, meja kertas atau lengkung fokus.</figcaption></figure>
+      <figure><img src="shots/konfirmasi.png" alt="Konfirmasi selesai"><figcaption>Timer habis? Pungkas tanya dulu, tidak asal menandai.</figcaption></figure>
+      <figure><img src="shots/riwayat.png" alt="Riwayat tugas selesai"><figcaption>Riwayat lokal: cari per tanggal, salin, atau ekspor.</figcaption></figure>
+      <figure><img src="shots/pengaturan.png" alt="Pengaturan Pungkas"><figcaption>Pengaturan sederhana: startup, pembaruan, dan data.</figcaption></figure>
+      <figure><img src="shots/bantuan.png" alt="Bantuan dan kredit"><figcaption>Bantuan, filosofi, dan kredit ada di dalam aplikasi.</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Fitur utama</h2>
+    <ul>
+      <li>Delapan slot tugas di empat kotak prioritas. Semua kelihatan, tanpa perlu scroll.</li>
+      <li>Timer fokus 30–120 menit. Hanya satu yang jalan; mau pindah, Pungkas tanya dulu.</li>
+      <li>Saat timer berjalan, notifikasi Windows diredam otomatis supaya fokus tidak putus.</li>
+      <li>Kalau timer habis, Pungkas bertanya: sudah selesai? Belum? Ambil istirahat 10 menit dulu.</li>
+      <li>Riwayat tugas selesai disimpan di komputer sendiri. Bisa dicari per tanggal, disalin, atau diekspor.</li>
+      <li>Data tidak pernah keluar dari komputer. Tanpa akun, tanpa telemetri, tanpa internet.</li>
+      <li>Bahasa Indonesia dan Inggris. Tinggal klik tombol di pojok kanan atas.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Video simulasi antarmuka</h2>
+    <p>Ini bukan rekaman aplikasi di Windows, melainkan simulasi yang direkam dari tiruan tampilan: <a href="https://github.com/asqal90/Pungkas/releases/latest/download/pungkas-0.1.0-demo.mp4">tonton videonya (60 detik, MP4)</a>. Alurnya persis yang di atas: papan, timer, konfirmasi selesai, riwayat, pengaturan, dan bantuan. Tangkapan layar asli akan saya tambahkan begitu saya punya PC Windows di tangan.</p>
+  </section>
+
+  <section>
+    <h2>Dokumentasi</h2>
+    <p><a href="https://github.com/asqal90/Pungkas#readme">README</a> · <a href="https://github.com/asqal90/Pungkas">Kode sumber</a> · <a href="https://github.com/asqal90/Pungkas/releases">Rilis</a></p>
+  </section>
+
+  <footer>Unduh dan rilis ada di <a href="https://github.com/asqal90/Pungkas/releases/latest">halaman rilis</a>. Proyek lain: <a href="https://asqal90.github.io/">ASQAL90</a>.</footer>
+</main>
+</body>
+</html>
