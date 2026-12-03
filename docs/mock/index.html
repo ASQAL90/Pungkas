@@ -98,7 +98,7 @@ button:disabled{opacity:.3;cursor:default}
 .titlebar{display:flex;align-items:center;height:40px;padding:0 2px;gap:4px;flex:none}
 .drag{display:flex;gap:3px;margin-right:6px}
 .drag i{width:5px;height:5px;border-radius:50%;background:var(--edge)}
-.appicon{border-radius:6px;flex:none}
+.appicon{width:22px;height:22px;flex:none;color:var(--ink)}
 .brand{font:700 18px/1 "Space Grotesk","Segoe UI",system-ui,sans-serif;letter-spacing:.2px}
 .tagline{font-size:13px;color:var(--muted);margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .titlebtns{margin-left:auto;display:flex;gap:4px;flex:none}
@@ -113,10 +113,18 @@ button:disabled{opacity:.3;cursor:default}
 .sub.hidden{display:none}
 
 .dnd{
-  display:none;flex:none;margin:0 0 7px;padding:5px 8px;border:1.5px dashed var(--ink);
-  border-radius:5px;font-size:12.5px;line-height:1.25;
+  display:none;flex:none;align-items:center;gap:6px;margin:0 0 7px;padding:3px 8px;
+  border:1.5px dashed var(--ink);border-radius:5px;font-size:12px;line-height:1.25;
 }
-.dnd.on{display:block}
+.dnd.on{display:flex}
+.dndmsg{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dndbtn{
+  flex:none;padding:1px 6px;font-size:11px;background:transparent;color:var(--ink);
+  border:1.5px solid var(--edge);border-radius:3px;
+}
+.dndbtn:hover{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dndauto{display:flex;align-items:center;gap:4px;flex:none;font-size:11.5px;color:var(--ink)}
+.dndauto input{margin:0;accent-color:var(--ink)}
 
 .head{
   display:grid;grid-template-columns:11px minmax(0,1fr) 68px 24px 30px;gap:5px;flex:none;
@@ -411,7 +419,7 @@ body.embed .widget{width:100vw;height:100vh;border-radius:0;box-shadow:none}
 <div class="widget" id="widget">
   <div class="titlebar">
     <div class="drag" aria-hidden="true"><i></i><i></i><i></i></div>
-    <img class="appicon" src="favicon.png" alt="" width="22" height="22">
+    <svg class="appicon" viewBox="0 0 1024 1024" aria-hidden="true"><g transform="translate(29.0 124.5) scale(0.92)"><path d="M 252 500 L 440 700 L 700 415 C 790 320 838 196 745 146 C 645 94 505 190 494 314 C 483 414 512 476 552 488" fill="none" stroke="currentColor" stroke-width="84" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
     <span class="brand">Pungkas</span>
     <span class="tagline" id="tagline">Papan fokus</span>
     <div class="titlebtns">
@@ -426,7 +434,11 @@ body.embed .widget{width:100vw;height:100vh;border-radius:0;box-shadow:none}
   </div>
 
   <p class="sub" id="sub">Isi tugas, pilih durasi, tekan mulai. Beres? Tekan selesai.</p>
-  <div class="dnd" id="dnd"></div>
+  <div class="dnd" id="dnd">
+    <span class="dndmsg" id="dndMsg"></span>
+    <button class="dndbtn" id="dndOpen" type="button"></button>
+    <label class="dndauto"><input type="checkbox" id="dndAuto" checked><span id="dndAutoLabel"></span></label>
+  </div>
   <div class="breakbar" id="breakbar" hidden></div>
 
   <div class="head" id="head" aria-hidden="true">
@@ -490,6 +502,10 @@ body.embed .widget{width:100vw;height:100vh;border-radius:0;box-shadow:none}
       tagline: "Papan fokus",
       sub: "Isi tugas, pilih durasi, tekan mulai. Beres? Tekan selesai.",
       dndAutoOn: "DND aktif selama fokus.",
+      dndReminder: "Fokus jalan. Nyalakan DND.",
+      dndAuto: "Otomatis",
+      dndAutoHint: "Eksperimental. Pakai API quiet hours yang nggak resmi.",
+      openSettings: "Buka pengaturan",
       heads: ["Tugas", "Timer", "Prio", "Status"],
       task: function (n) { return "Tugas " + n; },
       minutes: "mnt",
@@ -644,6 +660,10 @@ body.embed .widget{width:100vw;height:100vh;border-radius:0;box-shadow:none}
       tagline: "Focus board",
       sub: "Fill in a task, pick a duration, press start. Done? Press finish.",
       dndAutoOn: "DND is on while focus runs.",
+      dndReminder: "Focus is running. Turn on DND.",
+      dndAuto: "Automatic",
+      dndAutoHint: "Experimental. Uses the undocumented quiet hours API.",
+      openSettings: "Open settings",
       heads: ["Task", "Timer", "Prio", "Status"],
       task: function (n) { return "Task " + n; },
       minutes: "min",
@@ -830,6 +850,7 @@ body.embed .widget{width:100vw;height:100vh;border-radius:0;box-shadow:none}
   var closeToTray = true;
   var startWithWindows = true;
   var autoCheck = true;
+  var dndAuto = true;
   var demoMode = /[?&]demo=1/.test(location.search);
   var embedMode = /[?&]embed=1/.test(location.search);
 
@@ -881,7 +902,7 @@ body.embed .widget{width:100vw;height:100vh;border-radius:0;box-shadow:none}
   function save() {
     try {
       localStorage.setItem(KEY, JSON.stringify({
-        lang: lang, theme: theme, bg: bg, tasks: tasks, history: history
+        lang: lang, theme: theme, bg: bg, dndAuto: dndAuto, tasks: tasks, history: history
       }));
     } catch (e) { /* private mode: the mock still works in memory */ }
   }
@@ -893,6 +914,7 @@ body.embed .widget{width:100vw;height:100vh;border-radius:0;box-shadow:none}
     if (saved && (saved.lang === "id" || saved.lang === "en")) lang = saved.lang;
     if (saved && (saved.theme === "light" || saved.theme === "dark")) theme = saved.theme;
     if (saved && (saved.bg === "desk" || saved.bg === "arc")) bg = saved.bg;
+    if (saved && typeof saved.dndAuto === "boolean") dndAuto = saved.dndAuto;
 
     if (saved && Array.isArray(saved.tasks) && saved.tasks.length === 8) {
       tasks = saved.tasks.map(function (raw) {
@@ -945,12 +967,23 @@ body.embed .widget{width:100vw;height:100vh;border-radius:0;box-shadow:none}
     bgBtn.setAttribute("aria-label", bgLabel);
   }
 
+  function applyDnd() {
+    var s = t;
+    $("dndMsg").textContent = s(dndAuto ? "dndAutoOn" : "dndReminder");
+    $("dndAuto").checked = dndAuto;
+    $("dndAuto").title = s("dndAutoHint");
+    $("dndAutoLabel").textContent = s("dndAuto");
+    $("dndOpen").textContent = s("openSettings");
+    $("dndOpen").title = s("openSettings");
+    $("dndOpen").setAttribute("aria-label", s("openSettings"));
+  }
+
   function applyStatic() {
     var s = t;
     document.documentElement.lang = lang;
     $("tagline").textContent = s("tagline");
     $("sub").textContent = s("sub");
-    $("dnd").textContent = s("dndAutoOn");
+    applyDnd();
 
     var heads = $("head").children;
     for (var i = 0; i < heads.length; i++) heads[i].textContent = i === 0 ? "" : s("heads")[i - 1];
@@ -1031,6 +1064,7 @@ body.embed .widget{width:100vw;height:100vh;border-radius:0;box-shadow:none}
     // The real banner replaces the subtitle so the eight rows stay in view.
     $("sub").classList.toggle("hidden", active > -1);
     $("dnd").classList.toggle("on", active > -1);
+    applyDnd();
   }
 
   function tick() {
@@ -1808,6 +1842,13 @@ body.embed .widget{width:100vw;height:100vh;border-radius:0;box-shadow:none}
     if (settingsOpen) renderSettings();
   });
 
+  $("dndAuto").addEventListener("change", function () {
+    dndAuto = $("dndAuto").checked;
+    save();
+    applyDnd();
+  });
+  $("dndOpen").addEventListener("click", openSettings);
+
   $("themeBtn").addEventListener("click", function () {
     theme = theme === "dark" ? "light" : "dark";
     save();
@@ -2023,6 +2064,7 @@ body.embed .widget{width:100vw;height:100vh;border-radius:0;box-shadow:none}
       brk = null;
       lastDone = null;
       streak = { day: "", title: "", count: 0 };
+      dndAuto = true;
       settingsOpen = false;
       saveOpen = false;
       $("settingsModal").hidden = true;
