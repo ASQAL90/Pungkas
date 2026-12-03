@@ -8,7 +8,8 @@
 [![Lisensi](https://img.shields.io/badge/lisensi-MIT-blue.svg)](LICENSE)
 
 Papan tulis kecil di desktop Windows. Tulis delapan tugas, pilih yang paling
-penting, lalu kerjakan satu per satu sampai selesai.
+penting, lalu kerjakan satu per satu sampai selesai. Semua data tetap di
+komputer sendiri.
 
 ## Ceritanya kenapa saya bikin ini
 
