@@ -1,0 +1,39 @@
+name: Demo video
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Playwright
+        run: |
+          npm install playwright@1.49.1 --no-save --no-package-lock
+          npx playwright install --with-deps chromium
+
+      - name: Record the simulation
+        run: node scripts/demo/record.mjs
+
+      - name: Upload video
+        uses: actions/upload-artifact@v4
+        with:
+          name: pungkas-0.1.0-demo
+          path: |
+            out/pungkas-0.1.0-demo.mp4
+            out/pungkas-0.1.0-demo-poster.jpg
+            out/pungkas-0.1.0-demo-preview.gif
+          if-no-files-found: error
+          retention-days: 14

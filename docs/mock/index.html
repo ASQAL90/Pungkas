@@ -20,6 +20,14 @@
 })();
 </script>
 <style>
+/* Bundled so the mock and the demo render the same on every machine. */
+@font-face{font-family:"Inter";src:url("fonts/Inter-Regular.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Inter";src:url("fonts/Inter-Medium.ttf") format("truetype");font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"Inter";src:url("fonts/Inter-SemiBold.ttf") format("truetype");font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:"Inter";src:url("fonts/Inter-Bold.ttf") format("truetype");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"Space Grotesk";src:url("fonts/SpaceGrotesk-Regular.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Space Grotesk";src:url("fonts/SpaceGrotesk-Medium.ttf") format("truetype");font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"Space Grotesk";src:url("fonts/SpaceGrotesk-Bold.ttf") format("truetype");font-weight:700;font-style:normal;font-display:swap}
 :root{
   --ink:#2b2620;--muted:#6b6254;--edge:rgba(43,38,32,.22);
   --shadow:rgba(43,38,32,.30);--q1:#ffc2b8;--q2:#ffe08a;--q3:#b9e2ff;--q4:#d8d5ea;
@@ -50,19 +58,19 @@
 }
 :root[data-theme="light"][data-bg="arc"]{
   --bg:#f7f3ea;--dot:rgba(43,38,32,.05);
-  --arc:rgba(23,65,143,.12);--arc-thin:rgba(46,134,216,.10);--bloom:rgba(255,176,64,.18);
+  --arc:rgba(23,65,143,.13);--arc-thin:rgba(46,134,216,.12);--bloom:rgba(255,176,64,.18);
   --art:
-    radial-gradient(circle at 116% -16%,transparent 0 53%,var(--arc) 53.5% 63%,transparent 63.5%),
-    radial-gradient(circle at 116% -16%,transparent 0 70%,var(--arc-thin) 70% 70.7%,transparent 71%),
+    linear-gradient(128deg,transparent 0 57%,var(--arc) 57.2% 68%,transparent 68.2%),
+    linear-gradient(128deg,transparent 0 72%,var(--arc-thin) 72.2% 72.9%,transparent 73.1%),
     radial-gradient(80% 70% at 4% 108%,var(--bloom),transparent 72%),
     radial-gradient(circle,var(--dot) 1.1px,transparent 1.3px) 0 0/34px 34px;
 }
 :root[data-theme="dark"][data-bg="arc"]{
   --bg:#12141c;--dot:rgba(243,234,217,.04);
-  --arc:rgba(52,98,190,.30);--arc-thin:rgba(124,199,255,.12);--bloom:rgba(180,110,20,.20);
+  --arc:rgba(52,98,190,.34);--arc-thin:rgba(124,199,255,.14);--bloom:rgba(180,110,20,.20);
   --art:
-    radial-gradient(circle at 116% -16%,transparent 0 53%,var(--arc) 53.5% 63%,transparent 63.5%),
-    radial-gradient(circle at 116% -16%,transparent 0 70%,var(--arc-thin) 70% 70.7%,transparent 71%),
+    linear-gradient(128deg,transparent 0 57%,var(--arc) 57.2% 68%,transparent 68.2%),
+    linear-gradient(128deg,transparent 0 72%,var(--arc-thin) 72.2% 72.9%,transparent 73.1%),
     radial-gradient(80% 70% at 4% 108%,var(--bloom),transparent 72%),
     radial-gradient(circle,var(--dot) 1.1px,transparent 1.3px) 0 0/34px 34px;
 }
@@ -73,7 +81,7 @@ body{
   background:
     radial-gradient(circle at 50% -20%,rgba(127,127,127,.12),transparent 60%),
     var(--bg);
-  font-family:"Segoe UI Variable Text","Segoe UI","Noto Sans","Atkinson Hyperlegible",system-ui,sans-serif;
+  font-family:"Inter","Segoe UI",system-ui,sans-serif;
   display:grid;place-items:center;min-height:100vh;padding:20px;
 }
 button{font:inherit;cursor:pointer;border:0;background:var(--btn);color:var(--btnink);border-radius:4px}
@@ -95,7 +103,7 @@ button:disabled{opacity:.3;cursor:default}
 .tagline{font-size:13px;color:var(--muted);margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .titlebtns{margin-left:auto;display:flex;gap:4px;flex:none}
 .tbtn{
-  width:26px;height:26px;padding:0;display:grid;place-items:center;font-size:13px;
+  width:24px;height:24px;padding:0;display:grid;place-items:center;font-size:13px;
   background:transparent;color:var(--ink);border:1.5px solid var(--edge);border-radius:5px;
 }
 .tbtn:hover{background:var(--ink);color:var(--bg)}
@@ -111,11 +119,11 @@ button:disabled{opacity:.3;cursor:default}
 .dnd.on{display:block}
 
 .head{
-  display:grid;grid-template-columns:minmax(0,1fr) 68px 24px 30px;gap:5px;flex:none;
+  display:grid;grid-template-columns:11px minmax(0,1fr) 68px 24px 30px;gap:5px;flex:none;
   margin:0 0 4px 8px;font:500 10.5px "Space Grotesk","Segoe UI",system-ui,sans-serif;
   letter-spacing:.4px;text-transform:uppercase;color:var(--muted);
 }
-.head span:nth-child(n+2){text-align:center}
+.head span:nth-child(n+3){text-align:center}
 
 .board{flex:1;display:grid;grid-template-rows:repeat(4,minmax(0,1fr));gap:7px;min-height:0}
 .q{
@@ -137,10 +145,17 @@ button:disabled{opacity:.3;cursor:default}
 }
 .rows{display:grid;grid-template-rows:1fr 1fr;gap:4px;min-height:0}
 .row{
-  display:grid;grid-template-columns:minmax(0,1fr) 68px 24px 30px;gap:5px;align-items:center;
+  display:grid;grid-template-columns:11px minmax(0,1fr) 68px 24px 30px;gap:5px;align-items:center;
   padding:2px 3px;min-height:0;border-radius:4px;background:var(--veil);
   transition:background .12s ease,box-shadow .12s ease;
 }
+.grip{
+  width:11px;height:20px;display:grid;grid-template-columns:repeat(2,3px);grid-auto-rows:3px;
+  gap:2px;place-content:center;cursor:grab;
+}
+.grip i{width:3px;height:3px;border-radius:50%;background:var(--edge)}
+.grip:active{cursor:grabbing}
+.row.drag-src{opacity:.45}
 .row:hover{background:var(--veil-hover)}
 .row.run{background:var(--veil-active);box-shadow:inset 0 0 0 1.5px var(--a)}
 .row + .row{border-top:0}
@@ -228,9 +243,11 @@ select:focus{border-color:var(--a)}
   background:var(--bg);padding:12px 12px 10px;
   box-shadow:inset 0 0 0 1px var(--edge);
 }
+#ovContent{display:flex;flex-direction:column;min-height:0;flex:1;position:relative}
 .ovhead{display:flex;align-items:center;gap:8px;flex:none;margin-bottom:6px}
 .ovhead h2{font:700 16px "Space Grotesk","Segoe UI",system-ui,sans-serif;margin:0;letter-spacing:.2px}
-.ovhead .x{margin-left:auto;width:26px;height:26px;padding:0;background:transparent;color:var(--ink);border:1.5px solid var(--edge);font-size:15px;line-height:1}
+.ovhead .x{margin-left:auto;width:24px;height:24px;padding:0;display:grid;place-items:center;background:transparent;color:var(--ink);border:1.5px solid var(--edge);border-radius:5px;font-size:15px;line-height:1}
+.ovhead .x svg,.sethead .x svg{width:14px;height:14px;display:block}
 .ovhead .x:hover{background:var(--ink);color:var(--bg)}
 .ovmeta{font-size:12.5px;color:var(--muted);margin:-2px 0 8px;flex:none}
 .tabs{display:flex;gap:5px;flex:none;margin-bottom:8px}
@@ -272,10 +289,118 @@ select:focus{border-color:var(--a)}
 .licensebox ul{margin:0;padding-left:16px;font-size:11.5px;line-height:1.5}
 .licensebox code{font-family:ui-monospace,"Cascadia Mono",monospace;font-size:11px}
 
+/* Settings and data controls. The real app draws these in a modal card. */
+.setcard{
+  width:100%;max-width:348px;max-height:600px;overflow:auto;
+  background:var(--bg);color:var(--ink);border-radius:8px;
+  border:2px solid var(--edge);box-shadow:0 18px 40px -18px var(--shadow);
+  padding:12px;font-size:12.5px;
+}
+.setcard::-webkit-scrollbar{width:8px}
+.setcard::-webkit-scrollbar-thumb{background:var(--edge);border-radius:4px}
+.sethead{display:flex;align-items:center;gap:8px;margin:0 0 4px}
+.sethead h3{font:700 16px "Space Grotesk","Segoe UI",system-ui,sans-serif;margin:0}
+.sethead .x{
+  margin-left:auto;width:24px;height:24px;padding:0;display:grid;place-items:center;background:transparent;
+  color:var(--ink);border:1.5px solid var(--edge);border-radius:5px;font-size:15px;line-height:1;
+}
+.sethead .x:hover{background:var(--ink);color:var(--bg)}
+.setintro{font-size:11.5px;color:var(--muted);margin:0 0 7px}
+.setsep{border:0;border-top:1.5px solid var(--edge);margin:7px 0}
+.setrow{display:flex;gap:7px;align-items:flex-start;font-size:12.5px;line-height:1.25}
+.setrow input{margin:2px 0 0;accent-color:var(--ink)}
+.sethint{font-size:11px;color:var(--muted);line-height:1.35;margin:2px 0 8px 21px}
+.setsec{font:700 12.5px "Space Grotesk","Segoe UI",system-ui,sans-serif;margin:0 0 2px}
+.setver{font-size:11.5px;color:var(--muted);margin:0 0 5px}
+.setmsg{font-size:11.5px;color:var(--muted);line-height:1.35;margin:0 0 5px}
+.setmsg.err{color:var(--accent)}
+.setbtn{
+  display:inline-block;padding:4px 9px;margin:0 0 4px;font-size:11.5px;border-radius:4px;
+  background:transparent;color:var(--ink);border:1.5px solid var(--edge);
+}
+.setbtn:hover{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.setbtn.primary{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+.setbtn.primary:hover{opacity:.9}
+.setbtn.danger{background:var(--accent);border-color:var(--accent);color:var(--btnink)}
+.setbtn:disabled{opacity:.35;cursor:default}
+.setactions{display:flex;gap:6px;flex-wrap:wrap;margin:3px 0 2px}
+.setnote{
+  margin-top:8px;padding:6px 8px;border:1.5px solid var(--a2);border-radius:6px;
+  background:var(--veil);font-size:11.5px;line-height:1.35;
+}
+.setfoot{display:flex;justify-content:flex-end;margin-top:10px}
+
+/* History filters, calendar, and export feedback. */
+.histtools{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0 0 6px;flex:none}
+.histbtn{
+  padding:3px 8px;font-size:11.5px;background:transparent;color:var(--ink);
+  border:1.5px solid var(--edge);border-radius:4px;min-height:26px;
+}
+.histbtn:hover:not(:disabled){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.histbtn:disabled{opacity:.35;cursor:default}
+.histspacer{flex:1}
+.histhint{font-size:10.5px;color:var(--muted)}
+.histmsg{font-size:11px;color:var(--muted);margin:0 0 5px;flex:none}
+.histmsg.err{color:var(--accent)}
+.hitem{display:grid;grid-template-columns:8px minmax(0,1fr);gap:7px;align-items:start}
+.hitem .hdot{width:6px;height:6px;border-radius:50%;background:var(--a3);margin-top:5px}
+.calpop{
+  position:absolute;left:12px;top:78px;z-index:20;width:252px;
+  background:var(--bg);border:1.5px solid var(--edge);border-radius:7px;
+  box-shadow:0 14px 34px -14px var(--shadow);padding:8px;
+}
+.calhead{display:flex;align-items:center;gap:4px;margin-bottom:4px}
+.calhead .calmonth{flex:1;text-align:center;font:700 12.5px "Space Grotesk","Segoe UI",system-ui,sans-serif}
+.calnav{width:26px;height:24px;padding:0;font-size:13px;background:transparent;color:var(--ink);border:1.5px solid var(--edge);border-radius:4px}
+.calnav:hover{background:var(--ink);color:var(--bg)}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.caldow{height:16px;font:500 9.5px "Space Grotesk","Segoe UI",system-ui,sans-serif;text-align:center;color:var(--muted)}
+.caldow.we{color:var(--a3)}
+.calday{
+  position:relative;height:28px;padding:0;font-size:11px;border-radius:4px;
+  background:transparent;color:var(--muted);border:0;
+}
+.calday.we{background:rgba(46,134,216,.10)}
+.calday.has{color:var(--ink);font-weight:600}
+.calday.today{box-shadow:inset 0 0 0 1.2px var(--a3)}
+.calday.sel{background:var(--a3);color:var(--bg);font-weight:700}
+.calday.has::after{
+  content:"";position:absolute;left:50%;bottom:3px;width:3.2px;height:3.2px;
+  margin-left:-1.6px;border-radius:50%;background:var(--a3);
+}
+.calday.sel::after{background:var(--bg)}
+.callegend{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--muted);margin-top:5px}
+.callegend i{width:4px;height:4px;border-radius:50%;background:var(--a3);display:block}
+
+/* A Windows-style Save As dialog, only used by the interface simulation. */
+.savedlg{
+  position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;
+  padding:14px;background:rgba(0,0,0,.38);
+}
+.savewin{
+  width:100%;max-width:360px;background:#f7f7f7;color:#1b1b1b;
+  border:1px solid #aeb4bb;border-radius:6px;overflow:hidden;
+  box-shadow:0 18px 44px rgba(0,0,0,.35);font-family:"Inter","Segoe UI",sans-serif;
+}
+.savetitle{display:flex;align-items:center;height:32px;padding:0 10px;background:#fff;border-bottom:1px solid #d6d9dd;font-size:12px;font-weight:600}
+.savebody{padding:12px}
+.savelabel{display:block;font-size:11px;color:#4d5156;margin:0 0 4px}
+.saveinput{width:100%;padding:5px 7px;font:12px "Inter","Segoe UI",sans-serif;border:1px solid #8a9199;border-radius:3px;background:#fff;color:#111}
+.savepath{font-size:10.5px;color:#5d6166;margin:7px 0 0}
+.savebuttons{display:flex;justify-content:flex-end;gap:6px;margin-top:14px}
+.savebtn{padding:4px 14px;font-size:11.5px;background:#fff;color:#1b1b1b;border:1px solid #8a9199;border-radius:3px}
+.savebtn.primary{background:#0067c0;border-color:#0067c0;color:#fff}
+.savebtn:hover{filter:brightness(.96)}
+
+/* The demo iframe fills its frame; the page chrome is drawn by demo.html. */
+body.embed{display:block;padding:0;overflow:hidden;background:var(--bg)}
+body.embed .widget{width:100vw;height:100vh;border-radius:0;box-shadow:none}
+.widget,.overlay,.mcard,.toast,.setcard{transition:background-color .25s ease,color .25s ease,border-color .25s ease}
+
 @media (max-width:380px){
   .tagline{display:none}
-  .head{margin-left:7px;grid-template-columns:minmax(0,1fr) 62px 22px 28px}
-  .row{grid-template-columns:minmax(0,1fr) 62px 22px 28px}
+  .head{margin-left:7px;grid-template-columns:11px minmax(0,1fr) 62px 22px 28px}
+  .row{grid-template-columns:11px minmax(0,1fr) 62px 22px 28px}
   .lab{font-size:10px}
   .pr button{width:22px}
   .done{width:28px;height:28px}
@@ -290,11 +415,13 @@ select:focus{border-color:var(--a)}
     <span class="brand">Pungkas</span>
     <span class="tagline" id="tagline">Papan fokus</span>
     <div class="titlebtns">
-      <button class="tbtn" id="themeBtn" title="Mode gelap" aria-label="Mode gelap">☾</button>
+      <button class="tbtn" id="themeBtn" title="Mode gelap" aria-label="Mode gelap"><svg viewBox="0 0 14 14" aria-hidden="true"><path id="themeGlyph" d="M9.4 2.1a5.4 5.4 0 1 0 2.5 9.8 5.8 5.8 0 0 1-2.5-9.8Z" fill="currentColor"/></svg></button>
       <button class="tbtn" id="bgBtn" title="Latar lengkung fokus" aria-label="Latar lengkung fokus"><svg viewBox="0 0 14 14" aria-hidden="true"><g id="bgGlyph"></g></svg></button>
       <button class="tbtn lang" id="langBtn" title="Switch to English" aria-label="Switch to English">EN</button>
-      <button class="tbtn" id="historyBtn" title="Riwayat" aria-label="Riwayat">◷</button>
+      <button class="tbtn" id="historyBtn" title="Riwayat" aria-label="Riwayat"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M7 7V4.2M7 7l2.6 1.3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
       <button class="tbtn" id="helpBtn" title="Bantuan" aria-label="Bantuan">?</button>
+      <button class="tbtn" id="settingsBtn" title="Pengaturan" aria-label="Pengaturan"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 3.2h10M2 7h10M2 10.8h10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><circle cx="5.2" cy="3.2" r="1.7" fill="currentColor"/><circle cx="8.8" cy="7" r="1.7" fill="currentColor"/><circle cx="6" cy="10.8" r="1.7" fill="currentColor"/></svg></button>
+      <button class="tbtn" id="closeBtn" title="Tutup" aria-label="Tutup"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.4 3.4l7.2 7.2M10.6 3.4l-7.2 7.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
     </div>
   </div>
 
@@ -303,7 +430,7 @@ select:focus{border-color:var(--a)}
   <div class="breakbar" id="breakbar" hidden></div>
 
   <div class="head" id="head" aria-hidden="true">
-    <span>Tugas</span><span>Timer</span><span>Prio</span><span>Status</span>
+    <span></span><span>Tugas</span><span>Timer</span><span>Prio</span><span>Status</span>
   </div>
 
   <div class="board" id="board"></div>
@@ -317,7 +444,7 @@ select:focus{border-color:var(--a)}
   <div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="ovTitle">
     <div class="ovhead">
       <h2 id="ovTitle">Riwayat</h2>
-      <button class="x" id="ovClose" aria-label="Tutup">×</button>
+      <button class="x" id="ovClose" aria-label="Tutup"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.4 3.4l7.2 7.2M10.6 3.4l-7.2 7.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
     </div>
     <div id="ovContent"></div>
   </div>
@@ -328,6 +455,25 @@ select:focus{border-color:var(--a)}
 
   <div class="modal" id="switchModal" hidden role="dialog" aria-modal="true" aria-labelledby="swTitle">
     <div class="mcard" id="swCard"></div>
+  </div>
+
+  <div class="modal" id="settingsModal" hidden role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <div class="setcard" id="setCard"></div>
+  </div>
+
+  <div class="savedlg" id="saveDialog" hidden role="dialog" aria-modal="true" aria-labelledby="saveTitle">
+    <div class="savewin">
+      <div class="savetitle" id="saveTitle">Simpan sebagai</div>
+      <div class="savebody">
+        <label class="savelabel" id="saveLabel" for="saveName">Nama berkas</label>
+        <input class="saveinput" id="saveName" value="pungkas-riwayat.csv" spellcheck="false">
+        <p class="savepath" id="savePath">Dokumen › pungkas-riwayat.csv</p>
+        <div class="savebuttons">
+          <button class="savebtn" id="saveCancel">Batal</button>
+          <button class="savebtn primary" id="saveOk">Simpan</button>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -379,11 +525,53 @@ select:focus{border-color:var(--a)}
       switchCancel: "Tetap di sini",
       minLabel: function (m) { return m + " " + t("minutes"); },
       history: "Riwayat",
-      historyEmpty: "Belum ada yang selesai.",
-      historyHint: "Terbaru di atas.",
-      historyCount: function (n) { return n + " tugas selesai"; },
-      planned: function (m) { return m + " mnt direncanakan"; },
+      historyEmpty: "Belum ada riwayat.",
+      historyHint: "Terbaru di atas. Hanya 5 detik pertama yang bisa dibatalkan.",
+      historyCount: function (n) { return n + " sesi"; },
+      planned: function (m) { return m + " mnt rencana"; },
       focused: function (m) { return m + " mnt fokus"; },
+      historyAllDates: "Semua tanggal",
+      historyDateFilter: "Pilih tanggal",
+      historyEmptyDay: "Belum ada riwayat pada tanggal ini.",
+      historyCopy: "Salin",
+      historyExport: "Ekspor CSV",
+      historyCopied: function (n) { return n + " entri disalin."; },
+      historyExported: "CSV disimpan.",
+      historyExportFailed: "Nggak bisa menyimpan CSV.",
+      historyPage: function (a, b) { return a + " / " + b; },
+      historyCalendar: "Kalender",
+      historyExportHint: "Mengikuti filter tanggal.",
+      historyMarkerHint: "Ada riwayat",
+      weekdays: ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"],
+      months: ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"],
+      settings: "Pengaturan",
+      settingsIntro: "Perilaku jendela.",
+      closeToTray: "Tutup jendela ke tray",
+      closeToTrayHint: "Jendela disembunyikan dari taskbar. Buka lagi lewat ikon tray.",
+      startWithWindows: "Jalankan saat Windows menyala",
+      startWithWindowsHint: "Pungkas dibuka otomatis setiap login. Nggak perlu hak administrator.",
+      updateTitle: "Pembaruan",
+      updateVersion: "Versi saat ini {}",
+      updateCurrent: "Sudah versi terbaru ({}).",
+      updateChecking: "Memeriksa pembaruan…",
+      updateCheck: "Periksa pembaruan",
+      updateNote: "Diperiksa dari GitHub. Tanpa telemetri, tanpa data pribadi.",
+      updateAuto: "Periksa pembaruan otomatis",
+      updateAutoHint: "Saat aplikasi dibuka dan setiap 24 jam.",
+      dataTitle: "Data",
+      dataHistoryCount: "{} sesi tersimpan.",
+      dataClearHistory: "Hapus riwayat",
+      dataClearHistoryConfirm: "Yakin hapus?",
+      dataClearHistoryDone: "Riwayat dihapus.",
+      dataClearCache: "Bersihkan cache",
+      dataCacheHint: "Log dan unduhan sementara.",
+      dataCacheDone: "Cache dibersihkan.",
+      trayNote: "Ikon tray aktif selama Pungkas berjalan. Menunya berisi Buka dan Keluar.",
+      saveTitle: "Simpan sebagai",
+      saveName: "Nama berkas",
+      saveCancel: "Batal",
+      saveOk: "Simpan",
+      closedToast: "Jendela disembunyikan ke tray.",
       help: "Bantuan",
       philosophy: "Filosofi",
       credits: "Kredit",
@@ -398,12 +586,12 @@ select:focus{border-color:var(--a)}
       helpTitle: "Cara pakai",
       helpLines: [
         "Isi satu tugas per baris. Maks 60 karakter.",
-        "Pilih durasi 30–120 menit. Tekan ▶ untuk mulai.",
+        "Pilih durasi 30–120 menit. Tekan tombol mulai.",
         "Hanya satu timer jalan. Mulai yang lain, ada peringatan dulu.",
-        "Tekan ✓ kalau beres. Ada 5 detik untuk membatalkan.",
+        "Tekan Selesai kalau beres. Konfirmasi dulu, lalu ada 5 detik untuk membatalkan.",
         "Timer habis? Konfirmasi selesai, atau istirahat 10 menit dulu.",
         "Dua timer habis untuk tugas yang sama: tawaran istirahat 20 atau 30 menit.",
-        "▲ ▼ menukar posisi. Pindah kotak berarti ganti prioritas."
+        "Seret titik di kiri baris untuk memindah prioritas. Panah atas dan bawah tetap bisa dipakai."
       ],
       philosophyIntro: "PUNGKAS: tujuh langkah singkat.",
       philosophyRows: [
@@ -420,6 +608,9 @@ select:focus{border-color:var(--a)}
       creditsTech: "Rust + egui. Tanpa WebView.",
       creditsData: "Data disimpan di komputer ini. Tanpa telemetri. Jaringan hanya untuk memeriksa pembaruan.",
       creditsThanks: "Terima kasih: Eisenhower, Pomodoro (Francesco Cirillo), egui.",
+      creditContact: "Kontak",
+      creditEmail: "madinalani@gmail.com",
+      creditLinkedin: "linkedin.com/in/madinalani",
       creditsLicense: "Lisensi MIT. © 2026 Muhammad Nashiruddin Al-Asqalani.",
       licenses: "Lisensi pihak ketiga",
       licensesIntro: "Teks lengkap ada di LICENSE dan THIRD_PARTY_NOTICES di repositori.",
@@ -429,6 +620,7 @@ select:focus{border-color:var(--a)}
         ["chrono", "MIT OR Apache-2.0"],
         ["thiserror", "MIT OR Apache-2.0"],
         ["windows / windows-core", "MIT OR Apache-2.0"],
+        ["tray-icon / muda", "MIT OR Apache-2.0"],
         ["Rust standard library", "MIT OR Apache-2.0"]
       ],
       themeLight: "Mode terang",
@@ -485,11 +677,53 @@ select:focus{border-color:var(--a)}
       switchCancel: "Stay here",
       minLabel: function (m) { return m + " " + t("minutes"); },
       history: "History",
-      historyEmpty: "Nothing completed yet.",
-      historyHint: "Most recent first.",
-      historyCount: function (n) { return n + (n === 1 ? " task completed" : " tasks completed"); },
+      historyEmpty: "No history yet.",
+      historyHint: "Most recent first. Only the first 5 seconds can be undone.",
+      historyCount: function (n) { return n + (n === 1 ? " session" : " sessions"); },
       planned: function (m) { return m + " min planned"; },
       focused: function (m) { return m + " min focused"; },
+      historyAllDates: "All dates",
+      historyDateFilter: "Choose a date",
+      historyEmptyDay: "No history on this date.",
+      historyCopy: "Copy",
+      historyExport: "Export CSV",
+      historyCopied: function (n) { return n + (n === 1 ? " entry copied." : " entries copied."); },
+      historyExported: "CSV saved.",
+      historyExportFailed: "Could not save the CSV.",
+      historyPage: function (a, b) { return a + " / " + b; },
+      historyCalendar: "Calendar",
+      historyExportHint: "Follows the date filter.",
+      historyMarkerHint: "Has history",
+      weekdays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+      months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+      settings: "Settings",
+      settingsIntro: "Window behaviour.",
+      closeToTray: "Close the window to the tray",
+      closeToTrayHint: "The window leaves the taskbar. Open it again from the tray icon.",
+      startWithWindows: "Run when Windows starts",
+      startWithWindowsHint: "Pungkas opens automatically after login. No administrator rights needed.",
+      updateTitle: "Updates",
+      updateVersion: "Current version {}",
+      updateCurrent: "You are on the latest version ({}).",
+      updateChecking: "Checking for updates…",
+      updateCheck: "Check for updates",
+      updateNote: "Checked from GitHub. No telemetry, no personal data.",
+      updateAuto: "Check for updates automatically",
+      updateAutoHint: "At launch and every 24 hours.",
+      dataTitle: "Data",
+      dataHistoryCount: "{} sessions stored.",
+      dataClearHistory: "Delete history",
+      dataClearHistoryConfirm: "Delete all?",
+      dataClearHistoryDone: "History deleted.",
+      dataClearCache: "Clear cache",
+      dataCacheHint: "Logs and temporary downloads.",
+      dataCacheDone: "Cache cleared.",
+      trayNote: "The tray icon stays active while Pungkas runs. Its menu offers Open and Quit.",
+      saveTitle: "Save as",
+      saveName: "File name",
+      saveCancel: "Cancel",
+      saveOk: "Save",
+      closedToast: "Window hidden to the tray.",
       help: "Help",
       philosophy: "Philosophy",
       credits: "Credits",
@@ -504,12 +738,12 @@ select:focus{border-color:var(--a)}
       helpTitle: "How to use",
       helpLines: [
         "Enter one task per row. Maximum 60 characters.",
-        "Choose a duration from 30 to 120 minutes. Press ▶ to start.",
+        "Choose a duration from 30 to 120 minutes. Press Start to begin.",
         "Only one timer runs. Starting another asks for confirmation first.",
-        "Press ✓ when finished. You have 5 seconds to undo.",
+        "Press Finish when the task is done. Confirm first, then you have 5 seconds to undo.",
         "Time is up? Confirm completion, or take a 10-minute break first.",
         "Two expired timers for the same task offer a 20 or 30 minute break.",
-        "▲ ▼ swap positions. Crossing a box changes the priority."
+        "Drag the dots at the left of a row to change priority. The arrow buttons still work."
       ],
       philosophyIntro: "PUNGKAS: seven short steps.",
       philosophyRows: [
@@ -526,6 +760,9 @@ select:focus{border-color:var(--a)}
       creditsTech: "Rust + egui. No WebView.",
       creditsData: "Data is stored on this computer. No telemetry. The network is used only to check for updates.",
       creditsThanks: "Acknowledgements: Eisenhower, Pomodoro (Francesco Cirillo), egui.",
+      creditContact: "Contact",
+      creditEmail: "madinalani@gmail.com",
+      creditLinkedin: "linkedin.com/in/madinalani",
       creditsLicense: "MIT License. © 2026 Muhammad Nashiruddin Al-Asqalani.",
       licenses: "Third-party licenses",
       licensesIntro: "Full texts are in LICENSE and THIRD_PARTY_NOTICES in the repository.",
@@ -535,6 +772,7 @@ select:focus{border-color:var(--a)}
         ["chrono", "MIT OR Apache-2.0"],
         ["thiserror", "MIT OR Apache-2.0"],
         ["windows / windows-core", "MIT OR Apache-2.0"],
+        ["tray-icon / muda", "MIT OR Apache-2.0"],
         ["Rust standard library", "MIT OR Apache-2.0"]
       ],
       themeLight: "Light mode",
@@ -571,10 +809,31 @@ select:focus{border-color:var(--a)}
   var brk = null;
   var brkTimer = null;
   var pendingSwitch = -1;
+  var dragIndex = -1;
+  var settingsOpen = false;
+  var settingsBusy = false;
+  var settingsChecked = false;
+  var settingsClearArmed = false;
+  var settingsMessage = "";
+  var settingsError = false;
+  var historyDay = null;
+  var historyMonth = "";
+  var historyPage = 0;
+  var historyMessage = "";
+  var historyError = false;
+  var calendarOpen = false;
+  var saveOpen = false;
+  var closeToTray = true;
+  var startWithWindows = true;
+  var autoCheck = true;
+  var demoMode = /[?&]demo=1/.test(location.search);
+  var embedMode = /[?&]embed=1/.test(location.search);
 
   var $ = function (id) { return document.getElementById(id); };
   var board = $("board");
   var overlay = $("overlay");
+
+  if (embedMode) document.body.classList.add("embed");
 
   function t(key) { return STR[lang][key]; }
   function esc(value) {
@@ -665,7 +924,9 @@ select:focus{border-color:var(--a)}
 
     var themeBtn = $("themeBtn");
     var themeLabel = theme === "dark" ? t("themeLight") : t("themeDark");
-    themeBtn.textContent = theme === "dark" ? "\u2600" : "\u263e";
+    themeBtn.innerHTML = theme === "dark"
+      ? '<svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="3.4" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M7 1.2v1.8M7 11v1.8M1.2 7H3M11 7h1.8M2.9 2.9l1.3 1.3M9.8 9.8l1.3 1.3M11.1 2.9L9.8 4.2M4.2 9.8l-1.3 1.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>'
+      : '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M9.4 2.1a5.4 5.4 0 1 0 2.5 9.8 5.8 5.8 0 0 1-2.5-9.8Z" fill="currentColor"/></svg>';
     themeBtn.title = themeLabel;
     themeBtn.setAttribute("aria-label", themeLabel);
 
@@ -688,7 +949,7 @@ select:focus{border-color:var(--a)}
     $("dnd").textContent = s("dnd");
 
     var heads = $("head").children;
-    for (var i = 0; i < heads.length; i++) heads[i].textContent = s("heads")[i];
+    for (var i = 0; i < heads.length; i++) heads[i].textContent = i === 0 ? "" : s("heads")[i - 1];
 
     var langBtn = $("langBtn");
     langBtn.textContent = lang === "id" ? "EN" : "ID";
@@ -700,6 +961,10 @@ select:focus{border-color:var(--a)}
     $("historyBtn").setAttribute("aria-label", s("historyLabel"));
     $("helpBtn").title = s("helpLabel");
     $("helpBtn").setAttribute("aria-label", s("helpLabel"));
+    $("settingsBtn").title = s("settings");
+    $("settingsBtn").setAttribute("aria-label", s("settings"));
+    $("closeBtn").title = s("close");
+    $("closeBtn").setAttribute("aria-label", s("close"));
     $("undoBtn").textContent = s("undo");
     $("ovClose").setAttribute("aria-label", s("close"));
     applyTheme();
@@ -726,6 +991,8 @@ select:focus{border-color:var(--a)}
 
         html += '<div class="row' + (finished ? " fin" : "") + (running ? " run" : "") +
           '" data-i="' + i + '">';
+        html += '<div class="grip" draggable="true" data-grip="' + i + '" aria-hidden="true">' +
+          '<i></i><i></i><i></i><i></i><i></i><i></i></div>';
         html += '<input class="task" maxlength="60" value="' + esc(task.text) + '" placeholder="' +
           esc(s("task")(i + 1)) + '" aria-label="' + esc(s("task")(i + 1) + ", " + s("helpCategories")[q][1]) + '">';
 
@@ -1096,6 +1363,14 @@ select:focus{border-color:var(--a)}
 
   function openOverlay(kind) {
     overlayTab = kind;
+    if (kind === "history") {
+      historyDay = null;
+      historyPage = 0;
+      historyMonth = "";
+      historyMessage = "";
+      historyError = false;
+      calendarOpen = false;
+    }
     overlay.hidden = false;
     renderOverlay();
     $("ovClose").focus();
@@ -1104,8 +1379,9 @@ select:focus{border-color:var(--a)}
   function closeOverlay() {
     overlay.hidden = true;
     overlayTab = null;
+    calendarOpen = false;
     overlay.innerHTML = '<div class="ovhead"><h2 id="ovTitle"></h2>' +
-      '<button class="x" id="ovClose" aria-label="Tutup">×</button></div><div id="ovContent"></div>';
+      '<button class="x" id="ovClose" aria-label="Tutup"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.4 3.4l7.2 7.2M10.6 3.4l-7.2 7.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></div><div id="ovContent"></div>';
     // Replacements lose their listener; attach it again.
     $("ovClose").addEventListener("click", closeOverlay);
     $("ovClose").setAttribute("aria-label", t("close"));
@@ -1118,28 +1394,335 @@ select:focus{border-color:var(--a)}
     return renderHelp("help");
   }
 
+  function dayKey(ms) {
+    var d = new Date(ms);
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  }
+
+  function todayKey() { return dayKey(Date.now()); }
+
+  function dateFromKey(key) {
+    var p = key.split("-").map(Number);
+    return new Date(p[0], p[1] - 1, p[2]);
+  }
+
+  function formatDay(key) {
+    var d = dateFromKey(key);
+    return d.getDate() + " " + t("months")[d.getMonth()] + " " + d.getFullYear();
+  }
+
+  function historyDays() {
+    var days = {};
+    history.forEach(function (entry) { days[dayKey(entry.at)] = true; });
+    return days;
+  }
+
+  function filteredHistory() {
+    return history
+      .filter(function (entry) { return !historyDay || dayKey(entry.at) === historyDay; })
+      .sort(function (a, b) { return b.at - a.at; });
+  }
+
+  function calendarHtml() {
+    var s = t;
+    var base = historyDay ? dateFromKey(historyDay) : new Date();
+    if (historyMonth) base = dateFromKey(historyMonth + "-01");
+    base = new Date(base.getFullYear(), base.getMonth(), 1);
+    var year = base.getFullYear(), month = base.getMonth();
+    var offset = (base.getDay() + 6) % 7;
+    var total = new Date(year, month + 1, 0).getDate();
+    var days = historyDays();
+    var today = todayKey();
+
+    var html = '<div class="calpop" role="dialog" aria-label="' + esc(s("historyDateFilter")) + '">';
+    html += '<div class="calhead"><button class="calnav" data-calnav="-1" aria-label="' +
+      esc(s("months")[(month + 11) % 12]) + '">&lt;</button>';
+    html += '<div class="calmonth">' + esc(s("months")[month] + " " + year) + "</div>";
+    html += '<button class="calnav" data-calnav="1" aria-label="' +
+      esc(s("months")[(month + 1) % 12]) + '">&gt;</button></div>';
+    html += '<div class="calgrid">';
+    s("weekdays").forEach(function (name, i) {
+      html += '<div class="caldow' + (i >= 5 ? " we" : "") + '">' + esc(name) + "</div>";
+    });
+    for (var blank = 0; blank < offset; blank++) html += "<span></span>";
+    for (var day = 1; day <= total; day++) {
+      var key = year + "-" + pad2(month + 1) + "-" + pad2(day);
+      var classes = "calday";
+      if ((offset + day - 1) % 7 >= 5) classes += " we";
+      if (days[key]) classes += " has";
+      if (key === today) classes += " today";
+      if (key === historyDay) classes += " sel";
+      html += '<button class="' + classes + '" data-calday="' + key + '">' + day + "</button>";
+    }
+    html += "</div>";
+    html += '<div class="callegend"><i></i>' + esc(s("historyMarkerHint")) + "</div></div>";
+    return html;
+  }
+
   function renderHistory() {
     var s = t;
+    var items = filteredHistory();
+    var pages = Math.max(1, Math.ceil(items.length / 10));
+    historyPage = Math.min(historyPage, pages - 1);
+    var start = historyPage * 10;
+    var pageItems = items.slice(start, start + 10);
+
     $("ovTitle").textContent = s("history");
-    var html = '<div class="ovmeta">' + esc(s("historyCount")(history.length)) +
-      (history.length ? " · " + esc(s("historyHint")) : "") + "</div>";
+    var html = '<div class="ovmeta">' + esc(s("historyCount")(items.length)) +
+      (items.length ? " · " + esc(s("historyHint")) : "") + "</div>";
+    html += '<div class="histtools">';
+    var label = historyDay ? formatDay(historyDay) : s("historyAllDates");
+    html += '<button class="histbtn" data-hist="cal">' + esc(s("historyCalendar") + ": " + label) + "</button>";
+    if (historyDay) {
+      html += '<button class="histbtn" data-hist="all">' + esc(s("historyAllDates")) + "</button>";
+    }
+    html += '<span class="histspacer"></span>';
+    html += '<button class="histbtn" data-hist="copy"' + (items.length ? "" : " disabled") + ">" +
+      esc(s("historyCopy")) + "</button>";
+    html += '<button class="histbtn" data-hist="export"' + (items.length ? "" : " disabled") + ">" +
+      esc(s("historyExport")) + "</button>";
+    html += "</div>";
+    html += '<div class="histhint" style="margin:-2px 0 6px">' + esc(s("historyExportHint")) + "</div>";
+    if (historyMessage) {
+      html += '<div class="histmsg' + (historyError ? " err" : "") + '">' + esc(historyMessage) + "</div>";
+    }
     html += '<div class="ovbody">';
 
     if (!history.length) {
       html += '<div class="empty">' + esc(s("historyEmpty")) + "</div>";
+    } else if (!items.length) {
+      html += '<div class="empty">' + esc(s("historyEmptyDay")) + "</div>";
     } else {
-      for (var i = history.length - 1; i >= 0; i--) {
-        var e = history[i];
-        var title = e.title === "" ? "—" : e.title;
-        html += '<div class="hitem"><div class="ht">' + esc(title) + "</div>";
-        html += '<div class="hm">' + esc(localTime(e.at) + " · " + s("planned")(e.planned) +
-          " · " + s("focused")(e.focused)) + "</div></div>";
-      }
+      pageItems.forEach(function (entry) {
+        var title = entry.title === "" ? s("untitled") : entry.title;
+        html += '<div class="hitem"><span class="hdot"></span><div>';
+        html += '<div class="ht">' + esc(title) + "</div>";
+        html += '<div class="hm">' + esc(localTime(entry.at) + " · " + s("planned")(entry.planned) +
+          " · " + s("focused")(entry.focused)) + "</div></div></div>";
+      });
+    }
+    html += "</div>";
+
+    if (items.length) {
+      html += '<div class="histtools" style="margin:5px 0 0;flex:none">';
+      html += '<button class="histbtn" data-histpage="-1"' + (historyPage > 0 ? "" : " disabled") + ">&lt;</button>";
+      html += '<span class="histhint">' + esc(s("historyPage")(historyPage + 1, pages)) + "</span>";
+      html += '<button class="histbtn" data-histpage="1"' + (historyPage + 1 < pages ? "" : " disabled") + ">&gt;</button>";
+      html += "</div>";
     }
 
-    html += "</div>";
+    if (calendarOpen) html += calendarHtml();
+
     $("ovContent").innerHTML = html;
     $("ovClose").setAttribute("aria-label", s("close"));
+
+    $("ovContent").querySelectorAll("[data-hist]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var action = button.getAttribute("data-hist");
+        if (action === "cal") {
+          calendarOpen = !calendarOpen;
+          renderHistory();
+        } else if (action === "all") {
+          historyDay = null;
+          historyPage = 0;
+          calendarOpen = false;
+          historyMessage = "";
+          renderHistory();
+        } else if (action === "copy") {
+          copyHistory();
+        } else if (action === "export") {
+          openSaveDialog();
+        }
+      });
+    });
+    $("ovContent").querySelectorAll("[data-histpage]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        historyPage = Math.max(0, historyPage + Number(button.getAttribute("data-histpage")));
+        renderHistory();
+      });
+    });
+    $("ovContent").querySelectorAll("[data-calnav]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var base = historyDay ? dateFromKey(historyDay) : new Date();
+        if (historyMonth) base = dateFromKey(historyMonth + "-01");
+        var next = new Date(base.getFullYear(), base.getMonth() + Number(button.getAttribute("data-calnav")), 1);
+        historyMonth = next.getFullYear() + "-" + pad2(next.getMonth() + 1);
+        renderHistory();
+      });
+    });
+    $("ovContent").querySelectorAll("[data-calday]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        historyDay = button.getAttribute("data-calday");
+        historyMonth = historyDay.slice(0, 7);
+        historyPage = 0;
+        calendarOpen = false;
+        historyMessage = "";
+        renderHistory();
+      });
+    });
+  }
+
+  function copyHistory() {
+    var items = filteredHistory();
+    if (!items.length) return;
+    var text = items.map(function (entry) {
+      return localTime(entry.at) + " · " + (entry.title || t("untitled")) + " · " +
+        entry.planned + " " + t("minutes") + " " + t("planned") + " · " +
+        entry.focused + " " + t("minutes") + " " + t("focused");
+    }).join("\n");
+    historyMessage = t("historyCopied")(items.length);
+    historyError = false;
+    renderHistory();
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(function () {});
+      }
+    } catch (e) { /* the visual confirmation is enough for the mock */ }
+  }
+
+  function csvCell(value) {
+    var text = String(value);
+    return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+  }
+
+  function saveHistoryCsv() {
+    var name = ($("saveName").value || "").trim() || "pungkas-riwayat.csv";
+    var rows = [["tanggal", "tugas", "rencana_menit", "fokus_menit"]];
+    filteredHistory().forEach(function (entry) {
+      rows.push([localTime(entry.at), entry.title, entry.planned, entry.focused]);
+    });
+    var csv = rows.map(function (row) { return row.map(csvCell).join(","); }).join("\r\n");
+    try {
+      var blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      var link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+    } catch (e) { /* the confirmation still reflects the simulated save */ }
+    closeSaveDialog();
+    historyMessage = t("historyExported");
+    historyError = false;
+    if (overlayTab === "history") renderHistory();
+  }
+
+  function openSaveDialog() {
+    var s = t;
+    saveOpen = true;
+    $("saveTitle").textContent = s("saveTitle");
+    $("saveLabel").textContent = s("saveName");
+    $("saveCancel").textContent = s("saveCancel");
+    $("saveOk").textContent = s("saveOk");
+    $("saveName").value = "pungkas-riwayat.csv";
+    $("savePath").textContent = "Dokumen › pungkas-riwayat.csv";
+    $("saveDialog").hidden = false;
+    $("saveName").focus();
+    $("saveName").select();
+  }
+
+  function closeSaveDialog() {
+    saveOpen = false;
+    $("saveDialog").hidden = true;
+  }
+
+  function renderSettings() {
+    var s = t;
+    var html = '<div class="sethead"><h3 id="setTitle">' + esc(s("settings")) + "</h3>";
+    html += '<button class="x" data-set="close" aria-label="' + esc(s("close")) + '">' +
+      '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.4 3.4l7.2 7.2M10.6 3.4l-7.2 7.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></div>';
+    html += '<p class="setintro">' + esc(s("settingsIntro")) + "</p><hr class=\"setsep\">";
+
+    html += '<label class="setrow"><input type="checkbox" data-set-check="tray"' +
+      (closeToTray ? " checked" : "") + '><span>' + esc(s("closeToTray")) + "</span></label>";
+    html += '<div class="sethint">' + esc(s("closeToTrayHint")) + "</div>";
+
+    html += '<label class="setrow"><input type="checkbox" data-set-check="startup"' +
+      (startWithWindows ? " checked" : "") + '><span>' + esc(s("startWithWindows")) + "</span></label>";
+    html += '<div class="sethint">' + esc(s("startWithWindowsHint")) + "</div>";
+
+    html += '<hr class="setsep"><div class="setsec">' + esc(s("updateTitle")) + "</div>";
+    html += '<div class="setver">' + esc(s("updateVersion").replace("{}", "0.1.0")) + "</div>";
+    if (settingsBusy) {
+      html += '<div class="setmsg">' + esc(s("updateChecking")) + "</div>";
+    } else if (settingsChecked) {
+      html += '<div class="setmsg">' + esc(s("updateCurrent").replace("{}", "0.1.0")) + "</div>";
+    }
+    html += '<button class="setbtn primary" data-set="check"' + (settingsBusy ? " disabled" : "") + ">" +
+      esc(s("updateCheck")) + "</button>";
+    html += '<label class="setrow" style="margin-top:5px"><input type="checkbox" data-set-check="auto"' +
+      (autoCheck ? " checked" : "") + '><span>' + esc(s("updateAuto")) + "</span></label>";
+    html += '<div class="sethint">' + esc(s("updateAutoHint")) + "</div>";
+    html += '<div class="sethint" style="margin-left:0">' + esc(s("updateNote")) + "</div>";
+
+    html += '<hr class="setsep"><div class="setsec">' + esc(s("dataTitle")) + "</div>";
+    html += '<div class="setmsg">' + esc(s("dataHistoryCount").replace("{}", history.length)) + "</div>";
+    html += '<div class="setactions">';
+    html += '<button class="setbtn' + (settingsClearArmed ? " danger" : "") + '" data-set="clear-history">' +
+      esc(settingsClearArmed ? s("dataClearHistoryConfirm") : s("dataClearHistory")) + "</button>";
+    html += '<button class="setbtn" data-set="clear-cache">' + esc(s("dataClearCache")) + "</button></div>";
+    html += '<div class="sethint" style="margin-left:0">' + esc(s("dataCacheHint")) + "</div>";
+    if (settingsMessage) {
+      html += '<div class="setmsg' + (settingsError ? " err" : "") + '">' + esc(settingsMessage) + "</div>";
+    }
+    html += '<div class="setnote">' + esc(s("trayNote")) + "</div>";
+    html += '<div class="setfoot"><button class="setbtn" data-set="close">' + esc(s("close")) + "</button></div>";
+
+    $("setCard").innerHTML = html;
+  }
+
+  function openSettings() {
+    settingsOpen = true;
+    settingsClearArmed = false;
+    settingsMessage = "";
+    settingsError = false;
+    settingsBusy = false;
+    settingsChecked = false;
+    renderSettings();
+    $("settingsModal").hidden = false;
+  }
+
+  function closeSettings() {
+    settingsOpen = false;
+    $("settingsModal").hidden = true;
+  }
+
+  function checkUpdates() {
+    if (settingsBusy) return;
+    settingsBusy = true;
+    settingsChecked = false;
+    renderSettings();
+    setTimeout(function () {
+      settingsBusy = false;
+      settingsChecked = true;
+      if (settingsOpen) renderSettings();
+    }, 1500);
+  }
+
+  function clearHistory() {
+    if (!settingsClearArmed) {
+      settingsClearArmed = true;
+      settingsMessage = "";
+      settingsError = false;
+      renderSettings();
+      return;
+    }
+    history = [];
+    lastDone = null;
+    settingsClearArmed = false;
+    settingsMessage = t("dataClearHistoryDone");
+    settingsError = false;
+    save();
+    renderSettings();
+    if (!overlay.hidden && overlayTab === "history") renderHistory();
+  }
+
+  function clearCache() {
+    settingsClearArmed = false;
+    settingsMessage = t("dataCacheDone");
+    settingsError = false;
+    renderSettings();
   }
 
   function renderHelp(tab) {
@@ -1182,6 +1765,10 @@ select:focus{border-color:var(--a)}
       html += "<p>" + esc(s("creditsTech")) + "</p>";
       html += "<p>" + esc(s("creditsData")) + "</p>";
       html += "<p>" + esc(s("creditsThanks")) + "</p>";
+      html += '<p><b>' + esc(s("creditContact")) + "</b><br>";
+      html += '<a href="mailto:' + esc(s("creditEmail")) + '">' + esc(s("creditEmail")) + "</a><br>";
+      html += '<a href="https://www.linkedin.com/in/madinalani" rel="noreferrer noopener" target="_blank">' +
+        esc(s("creditLinkedin")) + "</a></p>";
       html += '<p><a href="https://github.com/ASQAL90/Pungkas" rel="noreferrer noopener" target="_blank">' +
         "github.com/ASQAL90/Pungkas</a></p>";
       html += "<p>" + esc(s("creditsLicense")) + "</p>";
@@ -1217,6 +1804,7 @@ select:focus{border-color:var(--a)}
     renderSwitch();
     renderBreak();
     if (!overlay.hidden) renderOverlay();
+    if (settingsOpen) renderSettings();
   });
 
   $("themeBtn").addEventListener("click", function () {
@@ -1231,10 +1819,53 @@ select:focus{border-color:var(--a)}
     applyTheme();
   });
 
-  $("historyBtn").addEventListener("click", function () { openOverlay("history"); });
-  $("helpBtn").addEventListener("click", function () { openOverlay("help"); });
+  $("historyBtn").addEventListener("click", function () {
+    if (settingsOpen) closeSettings();
+    openOverlay("history");
+  });
+  $("helpBtn").addEventListener("click", function () {
+    if (settingsOpen) closeSettings();
+    openOverlay("help");
+  });
+  $("settingsBtn").addEventListener("click", function () {
+    if (!overlay.hidden) closeOverlay();
+    openSettings();
+  });
+  $("closeBtn").addEventListener("click", function () {
+    flash(t("closedToast"));
+  });
   $("ovClose").addEventListener("click", closeOverlay);
   $("undoBtn").addEventListener("click", undo);
+
+  $("settingsModal").addEventListener("click", function (event) {
+    if (event.target === $("settingsModal")) closeSettings();
+  });
+  $("setCard").addEventListener("click", function (event) {
+    var button = event.target.closest("button[data-set]");
+    if (!button) return;
+    var action = button.getAttribute("data-set");
+    if (action === "close") closeSettings();
+    else if (action === "check") checkUpdates();
+    else if (action === "clear-history") clearHistory();
+    else if (action === "clear-cache") clearCache();
+  });
+  $("setCard").addEventListener("change", function (event) {
+    var input = event.target.closest("input[data-set-check]");
+    if (!input) return;
+    var key = input.getAttribute("data-set-check");
+    if (key === "tray") closeToTray = input.checked;
+    else if (key === "startup") startWithWindows = input.checked;
+    else if (key === "auto") autoCheck = input.checked;
+  });
+
+  $("saveCancel").addEventListener("click", closeSaveDialog);
+  $("saveOk").addEventListener("click", saveHistoryCsv);
+  $("saveName").addEventListener("keydown", function (event) {
+    if (event.key === "Enter") saveHistoryCsv();
+  });
+  $("saveDialog").addEventListener("click", function (event) {
+    if (event.target === $("saveDialog")) closeSaveDialog();
+  });
 
   $("rvCard").addEventListener("click", function (event) {
     var button = event.target.closest("button[data-action]");
@@ -1292,6 +1923,9 @@ select:focus{border-color:var(--a)}
       return;
     }
     if (review) { closeReview(); return; }
+    if (saveOpen) { closeSaveDialog(); return; }
+    if (settingsOpen) { closeSettings(); return; }
+    if (calendarOpen) { calendarOpen = false; renderHistory(); return; }
     if (!overlay.hidden) closeOverlay();
   });
 
@@ -1339,6 +1973,112 @@ select:focus{border-color:var(--a)}
     else if (button.classList.contains("dn")) swap(i, i + 1);
     else if (button.classList.contains("done")) complete(i);
   });
+
+  board.addEventListener("dragstart", function (event) {
+    var grip = event.target.closest(".grip");
+    if (!grip) return;
+    dragIndex = Number(grip.getAttribute("data-grip"));
+    var row = grip.closest(".row");
+    if (row) row.classList.add("drag-src");
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", String(dragIndex));
+    }
+  });
+
+  board.addEventListener("dragover", function (event) {
+    if (dragIndex < 0) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+  });
+
+  board.addEventListener("drop", function (event) {
+    if (dragIndex < 0) return;
+    event.preventDefault();
+    var row = event.target.closest(".row");
+    if (!row) return;
+    var target = Number(row.getAttribute("data-i"));
+    if (target !== dragIndex) swap(dragIndex, target);
+  });
+
+  board.addEventListener("dragend", function () {
+    dragIndex = -1;
+    board.querySelectorAll(".drag-src").forEach(function (row) {
+      row.classList.remove("drag-src");
+    });
+  });
+
+  // A small hook for the recorded interface simulation. It only exposes
+  // actions the page already has; the normal mock never calls it.
+  window.__pungkasDemo = {
+    reset: function () {
+      clearInterval(ticker);
+      ticker = null;
+      stopBreakTimer();
+      hideToast();
+      active = -1;
+      pendingSwitch = -1;
+      review = null;
+      brk = null;
+      lastDone = null;
+      streak = { day: "", title: "", count: 0 };
+      settingsOpen = false;
+      saveOpen = false;
+      $("settingsModal").hidden = true;
+      $("saveDialog").hidden = true;
+      tasks = [];
+      for (var i = 0; i < 8; i++) tasks.push(blank());
+      history = [];
+      save();
+      render();
+      renderReview();
+      renderSwitch();
+      renderBreak();
+    },
+    expireTimer: function () {
+      if (active < 0) return false;
+      endAt = Date.now();
+      tick();
+      return true;
+    },
+    setTask: function (index, text, mins) {
+      if (index < 0 || index > 7) return;
+      tasks[index].text = String(text || "").slice(0, 60);
+      if (mins && isDuration(mins)) {
+        tasks[index].mins = mins;
+        tasks[index].left = mins * 60;
+      }
+      save();
+      render();
+    },
+    setHistory: function (entries) {
+      history = (entries || []).filter(function (entry) {
+        return entry && typeof entry.title === "string" && typeof entry.at === "number" &&
+          isDuration(entry.planned) && typeof entry.focused === "number";
+      }).sort(function (a, b) { return a.at - b.at; });
+      save();
+      if (!overlay.hidden && overlayTab === "history") renderHistory();
+    },
+    openHistory: function () { openOverlay("history"); },
+    openSettings: openSettings,
+    closeSettings: closeSettings,
+    closeOverlay: closeOverlay,
+    setTheme: function (next) {
+      if (next !== "light" && next !== "dark") return;
+      theme = next;
+      save();
+      applyTheme();
+    },
+    setBackground: function (next) {
+      if (next !== "desk" && next !== "arc") return;
+      bg = next;
+      save();
+      applyTheme();
+    },
+    state: function () {
+      return { tasks: tasks, history: history, active: active, theme: theme, bg: bg, lang: lang };
+    }
+  };
 
   /* ---- Start ---- */
   load();

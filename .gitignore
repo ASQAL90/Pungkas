@@ -20,6 +20,8 @@ desktop.ini
 /docs/mock/icons/
 /coverage/
 /dist/
+/out/
+/node_modules/
 __pycache__/
 *.pyc
 /icon/

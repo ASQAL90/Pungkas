@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pungkas — simulasi antarmuka</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<style>
+@font-face{font-family:"Inter";src:url("fonts/Inter-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"Inter";src:url("fonts/Inter-Medium.ttf") format("truetype");font-weight:500;font-display:swap}
+@font-face{font-family:"Inter";src:url("fonts/Inter-SemiBold.ttf") format("truetype");font-weight:600;font-display:swap}
+@font-face{font-family:"Inter";src:url("fonts/Inter-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
+@font-face{font-family:"Space Grotesk";src:url("fonts/SpaceGrotesk-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"Space Grotesk";src:url("fonts/SpaceGrotesk-Medium.ttf") format("truetype");font-weight:500;font-display:swap}
+@font-face{font-family:"Space Grotesk";src:url("fonts/SpaceGrotesk-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden}
+body{
+  background:#e9dfce;color:#2b2620;font-family:"Inter",system-ui,sans-serif;
+  display:grid;place-items:center;
+}
+#stage{
+  position:relative;width:1280px;height:720px;overflow:hidden;flex:none;
+  background:
+    radial-gradient(70% 75% at 102% -8%,rgba(255,186,92,.26),transparent 62%),
+    radial-gradient(60% 60% at -8% 108%,rgba(46,134,216,.10),transparent 64%),
+    radial-gradient(circle,rgba(43,38,32,.055) 1.05px,transparent 1.25px) 0 0/28px 28px,
+    #f4ecdd;
+}
+#stage::before{
+  content:"";position:absolute;right:-250px;top:-300px;width:780px;height:780px;
+  border:64px solid rgba(46,134,216,.10);border-radius:50%;pointer-events:none;
+}
+#stage::after{
+  content:"";position:absolute;right:-180px;top:-230px;width:640px;height:640px;
+  border:1.5px solid rgba(46,134,216,.18);border-radius:50%;pointer-events:none;
+}
+.watermark{
+  position:absolute;right:38px;top:28px;z-index:4;display:flex;align-items:center;gap:7px;
+  font:600 10.5px "Space Grotesk",sans-serif;letter-spacing:1.5px;text-transform:uppercase;
+  color:rgba(43,38,32,.52);
+}
+.watermark i{width:5px;height:5px;border-radius:50%;background:#c98a00;display:block}
+#appShell{
+  position:absolute;left:88px;top:40px;width:420px;height:640px;border-radius:10px;
+  overflow:hidden;background:#f8f1e4;
+  box-shadow:0 34px 74px -34px rgba(43,38,32,.62),0 0 0 1px rgba(43,38,32,.14),0 4px 0 rgba(43,38,32,.06);
+}
+#app{width:100%;height:100%;border:0;display:block;background:#f8f1e4}
+.appfoot{
+  position:absolute;left:88px;top:692px;width:420px;display:flex;justify-content:space-between;
+  font:500 10.5px "Space Grotesk",sans-serif;letter-spacing:.35px;color:rgba(43,38,32,.55);
+}
+#panel{position:absolute;left:588px;top:74px;width:590px;height:572px;display:flex;flex-direction:column}
+.eyebrow{
+  display:flex;align-items:center;gap:8px;font:600 11px "Space Grotesk",sans-serif;
+  letter-spacing:1.4px;text-transform:uppercase;color:#8a6a2a;margin-bottom:16px;
+}
+.eyebrow .num{color:#2b2620}
+.eyebrow .line{width:34px;height:1.5px;background:rgba(43,38,32,.25);display:block}
+#title{
+  font:700 42px/1.06 "Space Grotesk",sans-serif;letter-spacing:-.7px;margin:0 0 16px;
+  max-width:540px;color:#2b2620;
+}
+#body{
+  font:400 16.5px/1.5 "Inter",sans-serif;color:#5e5548;margin:0;max-width:500px;min-height:74px;
+}
+#chapters{list-style:none;margin:auto 0 0;padding:0;display:grid;gap:2px;max-width:500px}
+#chapters li{
+  display:grid;grid-template-columns:24px 1fr;gap:8px;align-items:center;
+  padding:5px 0;font:500 13px "Space Grotesk",sans-serif;color:rgba(43,38,32,.42);
+  border-top:1px solid rgba(43,38,32,.08);
+}
+#chapters li span:first-child{font-size:10px;letter-spacing:.6px;color:rgba(43,38,32,.34)}
+#chapters li.on{color:#2b2620}
+#chapters li.on span:first-child{color:#b3261e}
+#chapters li.on::after{content:"";grid-column:2;height:2px;background:#b3261e;margin-top:-2px}
+#chapters li.on{grid-template-rows:auto 2px}
+#chapters li.on::after{grid-row:2}
+#chapters li.on span{grid-row:1}
+.fade{animation:fade .42s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+#cursor{
+  position:absolute;left:0;top:0;width:20px;height:20px;z-index:50;pointer-events:none;
+  transform:translate(640px,360px);transition:transform .55s cubic-bezier(.2,.8,.2,1);
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));
+}
+#cursor svg{width:20px;height:20px;display:block}
+#clickRing{
+  position:absolute;left:0;top:0;width:28px;height:28px;border:2px solid rgba(179,38,30,.75);
+  border-radius:50%;z-index:49;pointer-events:none;opacity:0;transform:translate(0,0) scale(.3);
+}
+#clickRing.go{animation:ring .45s ease-out both}
+@keyframes ring{0%{opacity:.9;transform:scale(.3)}100%{opacity:0;transform:scale(1.25)}}
+#endcard{
+  position:absolute;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;background:
+    radial-gradient(80% 80% at 50% -10%,rgba(255,186,92,.18),transparent 60%),
+    radial-gradient(circle,rgba(243,234,217,.06) 1px,transparent 1.2px) 0 0/28px 28px,
+    #1b1815;
+  color:#f3ead9;opacity:0;pointer-events:none;transition:opacity .7s ease;
+}
+#endcard.on{opacity:1;pointer-events:auto}
+#endcard img{width:72px;height:72px;border-radius:16px;margin-bottom:18px;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+#endcard .name{font:700 46px/1 "Space Grotesk",sans-serif;letter-spacing:-.6px}
+#endcard .tag{font:400 16px "Inter",sans-serif;color:#b3a893;margin-top:8px}
+#endcard .links{
+  margin-top:34px;padding:10px 16px;border:1.5px solid rgba(243,234,217,.28);border-radius:7px;
+  font:600 14px "Space Grotesk",sans-serif;letter-spacing:.2px;color:#ffd166;
+}
+#endcard .note{position:absolute;bottom:34px;font:400 11px "Inter",sans-serif;color:#8f8576}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="watermark"><i></i>Simulasi antarmuka</div>
+
+  <div id="appShell"><iframe id="app" src="index.html?embed=1&amp;demo=1" title="Pungkas"></iframe></div>
+  <div class="appfoot"><span>Windows 10/11 · Rust + egui</span><span>tanpa Electron</span></div>
+
+  <section id="panel" aria-live="polite">
+    <div class="eyebrow"><span class="num" id="stepNo">01</span><span>/ 08</span><span class="line"></span><span id="chapter">Papan</span></div>
+    <h1 id="title">Delapan slot, empat kotak prioritas.</h1>
+    <p id="body">Semua baris kelihatan tanpa scroll. Isi yang penting dulu, sisanya masuk antrian.</p>
+    <ol id="chapters"></ol>
+  </section>
+
+  <div id="clickRing"></div>
+  <div id="cursor">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.2 2.2l6.1 15.1 2.2-6.2 6.2-2.2L2.2 2.2Z" fill="#fff7e6" stroke="#2b2620" stroke-width="1.35" stroke-linejoin="round"/></svg>
+  </div>
+
+  <div id="endcard">
+    <img src="../../assets/icon/icon-256.png" alt="">
+    <div class="name">Pungkas</div>
+    <div class="tag">Papan fokus untuk Windows</div>
+    <div class="links">github.com/ASQAL90/Pungkas</div>
+    <div class="note">Simulasi antarmuka, bukan rekaman aplikasi</div>
+  </div>
+</div>
+<script src="demo.js"></script>
+</body>
+</html>
