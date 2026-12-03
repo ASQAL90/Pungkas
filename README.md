@@ -231,6 +231,16 @@ tombol tema dan satu tombol latar. Aplikasi mengikuti ukuran, warna, dan
 susunan mock ini; rotasi kotak ±0.25° tidak ditiru agar teks tetap tajam. Mock
 bukan aplikasi sebenarnya.
 
+## Video simulasi
+
+Video **simulasi antarmuka** (bukan rekaman aplikasi) tersedia sebagai artefak
+workflow *Demo video* di halaman [Actions](https://github.com/ASQAL90/Pungkas/actions/workflows/demo.yml):
+MP4 60 detik 1280×720, poster JPG, GIF pratinjau, dan contact sheet. Video itu
+direkam dari `docs/mock/demo.html` dengan Playwright di GitHub Actions, lalu
+dienkode dengan ffmpeg. Alur: papan, timer fokus, peringatan pindah timer,
+tema dan latar, konfirmasi selesai, riwayat dengan kalender/salin/ekspor CSV,
+Pengaturan (startup, pembaruan, data), lalu Bantuan/Filosofi/Kredit.
+
 ## Lisensi
 
 MIT. Lihat [LICENSE](LICENSE).
