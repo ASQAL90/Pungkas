@@ -3,15 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pungkas — papan fokus untuk Windows</title>
-<meta name="description" content="Catatan tempel di desktop: tulis delapan tugas, pilih yang dikerjakan sekarang, dan selesaikan satu per satu. Untuk Windows, tanpa akun, tanpa internet.">
+<title id="pageTitle">Pungkas — catatan tempel untuk Windows</title>
+<meta name="description" id="metaDescription" content="Catatan tempel di desktop: tulis delapan tugas, pilih yang dikerjakan sekarang, dan selesaikan satu per satu. Untuk Windows, tanpa akun dan tanpa telemetri.">
 <style>
   :root { color-scheme: light dark; --bg:#0b1220; --card:#121d33; --fg:#e9eefb; --muted:#a2b2cd; --accent:#0e9f6e; --border:#233350; }
   @media (prefers-color-scheme: light) { :root { --bg:#f5f8fc; --card:#ffffff; --fg:#0d1a2b; --muted:#4e6076; --border:#dbe4f0; } }
   * { box-sizing: border-box; }
   body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--fg); line-height:1.65; }
   .wrap { max-width: 980px; margin: 0 auto; padding: 48px 20px 64px; }
-  header { text-align: center; }
+  header { text-align: center; position: relative; }
+  .langswitch { position: absolute; top: 0; right: 0; display: flex; gap: 4px; padding: 3px; border: 1px solid var(--border); border-radius: 9px; background: var(--card); }
+  .langswitch button { border:0; background:transparent; color:var(--muted); font:600 12px system-ui, sans-serif; padding:4px 9px; border-radius:6px; cursor:pointer; }
+  .langswitch button.active { background:var(--accent); color:#fff; }
+  @media (max-width: 560px) { .langswitch { position: static; margin: 0 auto 14px; width: fit-content; } }
   .logo { width: 96px; height: 96px; border-radius: 22px; margin: 0 auto 20px; display: block; }
   h1 { font-size: 2.5rem; margin: 0 0 8px; letter-spacing: -.02em; }
   .tagline { color: var(--muted); font-size: 1.08rem; margin: 0 auto 28px; max-width: 680px; }
@@ -39,64 +43,211 @@
 <body>
 <main class="wrap">
   <header>
-    <img class="logo" src="icon-256.png" alt="Ikon Pungkas">
-    <h1>Pungkas</h1>
-    <p class="tagline">Catatan tempel di desktop. Tulis delapan tugas, pilih yang paling penting, lalu kerjakan satu per satu sampai selesai. Untuk Windows, tanpa akun, tanpa telemetri, dan semua data tetap di komputer sendiri.</p>
-    <div class="buttons">
-      <a class="btn primary" href="https://github.com/asqal90/Pungkas/releases/latest">Unduh untuk Windows</a>
-      <a class="btn" href="https://github.com/asqal90/Pungkas/releases/latest">Semua rilis</a>
+    <div class="langswitch" role="group" aria-label="Bahasa / Language">
+      <button type="button" data-lang="id" class="active">ID</button>
+      <button type="button" data-lang="en">EN</button>
     </div>
-    <p class="meta">Windows 10/11 · x64 atau x86 · cukup ekstrak dan jalankan</p>
-    <p class="notice">Build saat ini <strong>belum ditandatangani</strong>, jadi Windows SmartScreen bisa menampilkan peringatan. Unduhan selalu mengarah ke rilis terbaru.</p>
+    <img class="logo" src="icon-256.png" alt="Ikon Pungkas" id="logoImg">
+    <h1>Pungkas</h1>
+    <p class="tagline" data-t="tagline">Catatan tempel di desktop. Tulis delapan tugas, pilih yang paling penting, lalu kerjakan satu per satu sampai selesai. Untuk Windows, tanpa akun, tanpa telemetri, dan semua data tetap di komputer sendiri.</p>
+    <div class="buttons">
+      <a class="btn primary" href="https://github.com/asqal90/Pungkas/releases/latest" data-t="download">Unduh untuk Windows</a>
+      <a class="btn" href="https://github.com/asqal90/Pungkas/releases/latest" data-t="allReleases">Semua rilis</a>
+    </div>
+    <p class="meta" data-t="meta">Windows 10/11 · x64 atau x86 · cukup ekstrak dan jalankan</p>
+    <p class="notice" data-th="notice">Build saat ini <strong>belum ditandatangani</strong>, jadi Windows SmartScreen bisa menampilkan peringatan. Unduhan selalu mengarah ke rilis terbaru.</p>
   </header>
 
   <video class="hero" src="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4" poster="shots/papan.png" controls preload="metadata" muted playsinline>
-    <a href="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4">Unduh video simulasi (60 detik, MP4)</a>
+    <a href="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4" data-t="videoFallback">Unduh video simulasi (60 detik, MP4)</a>
   </video>
 
   <section>
-    <h2>Kenapa saya bikin ini</h2>
-    <p>Daftar tugas saya biasanya panjang banget. Semakin panjang, semakin bingung mau mulai dari mana — ujung-ujungnya malah buka-buka media sosial. Catatan tempel di meja pernah membantu, tapi saya tidak selalu duduk di meja yang sama.</p>
-    <p>Pungkas jadi catatan itu: delapan slot saja. Isi yang penting dulu, sisanya masuk antrian. Ketika satu timer fokus berjalan, notifikasi lain diredam dulu supaya tidak mengalihkan. Kalau sudah selesai, tugas itu beres dan hilang dari catatan. Selesai satu, lanjut satu.</p>
+    <h2 data-t="whyTitle">Kenapa saya bikin ini</h2>
+    <p data-t="story1">Ceritanya bukan cuma soal saya. Di sekitar saya, rekan-rekan sering bingung saat tugas datang berbarengan. Semua terasa penting dan mendesak, ujung-ujungnya nggak ada yang selesai.</p>
+    <p data-t="story2">Saya ingin berbagi cara saya membagi tugas. Manusia itu nggak bisa multitasking; yang ada cuma pindah-pindah dan kehilangan fokus.</p>
+    <p data-t="story3">Dulu saya belajar matriks Eisenhower: memilah tugas berdasarkan penting dan mendesak. Ada yang dikerjakan sekarang, ada yang dijadwalkan, ada yang didelegasikan ke rekan atau pihak lain, dan ada yang dibuang. Empat kotak itu yang jadi papan Pungkas.</p>
+    <p data-t="story4">Untuk fokus, saya biasa memakai Pomodoro: satu tugas, satu timer, sampai selesai. Karena itu Pungkas punya timer fokus, dan selama timer jalan mode Jangan Ganggu bawaan Windows menyala otomatis supaya notifikasi lain nggak memecah perhatian.</p>
+    <p data-t="story5">Kalau tugasnya besar dan nggak akan selesai sekali duduk, pecah jadi bagian kecil. Masih besar? Pecah lagi. Tujuannya satu: semua pekerjaan selesai, satu per satu.</p>
   </section>
 
   <section>
-    <h2>Tangkapan layar</h2>
-    <p class="shots-meta"><em>Gambar diambil dari simulasi antarmuka; tampilan asli di Windows menyusul.</em></p>
+    <h2 data-t="shotsTitle">Tangkapan layar</h2>
+    <p class="shots-meta"><em data-t="shotsMeta">Gambar diambil dari simulasi antarmuka; tampilan asli di Windows menyusul.</em></p>
     <div class="shots">
-      <figure><img src="shots/timer.png" alt="Timer fokus berjalan"><figcaption>Timer fokus berjalan, satu per satu.</figcaption></figure>
-      <figure><img src="shots/tema.png" alt="Tema terang dan gelap"><figcaption>Terang atau gelap, meja kertas atau lengkung fokus.</figcaption></figure>
-      <figure><img src="shots/konfirmasi.png" alt="Konfirmasi selesai"><figcaption>Timer habis? Pungkas tanya dulu, tidak asal menandai.</figcaption></figure>
-      <figure><img src="shots/riwayat.png" alt="Riwayat tugas selesai"><figcaption>Riwayat lokal: cari per tanggal, salin, atau ekspor.</figcaption></figure>
-      <figure><img src="shots/pengaturan.png" alt="Pengaturan Pungkas"><figcaption>Pengaturan sederhana: startup, pembaruan, dan data.</figcaption></figure>
-      <figure><img src="shots/bantuan.png" alt="Bantuan dan kredit"><figcaption>Bantuan, filosofi, dan kredit ada di dalam aplikasi.</figcaption></figure>
+      <figure><img src="shots/timer.png" alt="Timer fokus berjalan" data-alt="shotTimerAlt"><figcaption data-t="shotTimer">Timer fokus berjalan, satu per satu.</figcaption></figure>
+      <figure><img src="shots/tema.png" alt="Tema terang dan gelap" data-alt="shotThemeAlt"><figcaption data-t="shotTheme">Terang atau gelap, meja kertas atau lengkung fokus.</figcaption></figure>
+      <figure><img src="shots/konfirmasi.png" alt="Konfirmasi selesai" data-alt="shotConfirmAlt"><figcaption data-t="shotConfirm">Timer habis? Pungkas tanya dulu, tidak asal menandai.</figcaption></figure>
+      <figure><img src="shots/riwayat.png" alt="Riwayat tugas selesai" data-alt="shotHistoryAlt"><figcaption data-t="shotHistory">Riwayat lokal: cari per tanggal, salin, atau ekspor.</figcaption></figure>
+      <figure><img src="shots/pengaturan.png" alt="Pengaturan Pungkas" data-alt="shotSettingsAlt"><figcaption data-t="shotSettings">Pengaturan sederhana: startup, pembaruan, dan data.</figcaption></figure>
+      <figure><img src="shots/bantuan.png" alt="Bantuan dan kredit" data-alt="shotHelpAlt"><figcaption data-t="shotHelp">Bantuan, filosofi, dan kredit ada di dalam aplikasi.</figcaption></figure>
     </div>
   </section>
 
   <section>
-    <h2>Fitur utama</h2>
+    <h2 data-t="featuresTitle">Fitur utama</h2>
     <ul>
-      <li>Delapan slot tugas di empat kotak prioritas. Semua kelihatan, tanpa perlu scroll.</li>
-      <li>Timer fokus 30–120 menit. Hanya satu yang jalan; mau pindah, Pungkas tanya dulu.</li>
-      <li>Saat timer berjalan, notifikasi Windows diredam otomatis supaya fokus tidak putus.</li>
-      <li>Kalau timer habis, Pungkas bertanya: sudah selesai? Belum? Ambil istirahat 10 menit dulu.</li>
-      <li>Riwayat tugas selesai disimpan di komputer sendiri. Bisa dicari per tanggal, disalin, atau diekspor.</li>
-      <li>Data tidak pernah keluar dari komputer. Tanpa akun, tanpa telemetri. Internet hanya dipakai untuk memeriksa pembaruan.</li>
-      <li>Bahasa Indonesia dan Inggris. Tinggal klik tombol di pojok kanan atas.</li>
+      <li data-t="feature1">Delapan slot tugas di empat kotak prioritas. Semua kelihatan, tanpa perlu scroll.</li>
+      <li data-t="feature2">Timer fokus 30–120 menit. Hanya satu yang jalan; mau pindah, Pungkas tanya dulu.</li>
+      <li data-t="feature3">Saat timer berjalan, notifikasi Windows diredam otomatis supaya fokus tidak putus.</li>
+      <li data-t="feature4">Kalau timer habis, Pungkas bertanya: sudah selesai? Belum? Ambil istirahat 10 menit dulu.</li>
+      <li data-t="feature5">Riwayat tugas selesai disimpan di komputer sendiri. Bisa dicari per tanggal, disalin, atau diekspor.</li>
+      <li data-t="feature6">Data tidak pernah keluar dari komputer. Tanpa akun, tanpa telemetri. Internet hanya dipakai untuk memeriksa pembaruan.</li>
+      <li data-t="feature7">Bahasa Indonesia dan Inggris. Tinggal klik tombol di pojok kanan atas.</li>
     </ul>
   </section>
 
   <section>
-    <h2>Video simulasi antarmuka</h2>
-    <p>Video di atas bukan rekaman aplikasi di Windows, melainkan simulasi yang direkam dari tiruan tampilan. Alurnya persis seperti di atas: papan, timer, konfirmasi selesai, riwayat, pengaturan, dan bantuan. Tangkapan layar asli akan saya tambahkan begitu saya punya PC Windows di tangan.</p>
+    <h2 data-t="videoTitle">Video simulasi antarmuka</h2>
+    <p data-t="videoNote">Video di atas bukan rekaman aplikasi di Windows, melainkan simulasi yang direkam dari tiruan tampilan. Alurnya persis seperti di atas: papan, timer, konfirmasi selesai, riwayat, pengaturan, dan bantuan. Tangkapan layar asli akan saya tambahkan begitu saya punya PC Windows di tangan.</p>
   </section>
 
   <section>
-    <h2>Dokumentasi</h2>
-    <p><a href="https://github.com/asqal90/Pungkas#readme">README</a> · <a href="https://github.com/asqal90/Pungkas">Kode sumber</a> · <a href="https://github.com/asqal90/Pungkas/releases">Rilis</a></p>
+    <h2 data-t="docsTitle">Dokumentasi</h2>
+    <p><a href="https://github.com/asqal90/Pungkas#readme">README</a> · <a href="https://github.com/asqal90/Pungkas" data-t="source">Kode sumber</a> · <a href="https://github.com/asqal90/Pungkas/releases" data-t="releases">Rilis</a></p>
   </section>
 
-  <footer>Unduh dan rilis ada di <a href="https://github.com/asqal90/Pungkas/releases/latest">halaman rilis</a>. Proyek lain: <a href="https://asqal90.github.io/">ASQAL90</a>.</footer>
+  <footer><span data-t="footer">Unduh dan rilis ada di halaman rilis. Proyek lain: ASQAL90.</span></footer>
 </main>
+
+<script>
+(function () {
+  "use strict";
+
+  var TEXT = {
+    id: {
+      title: "Pungkas — catatan tempel untuk Windows",
+      description: "Catatan tempel di desktop: tulis delapan tugas, pilih yang dikerjakan sekarang, dan selesaikan satu per satu. Untuk Windows, tanpa akun dan tanpa telemetri.",
+      tagline: "Catatan tempel di desktop. Tulis delapan tugas, pilih yang paling penting, lalu kerjakan satu per satu sampai selesai. Untuk Windows, tanpa akun, tanpa telemetri, dan semua data tetap di komputer sendiri.",
+      download: "Unduh untuk Windows",
+      allReleases: "Semua rilis",
+      meta: "Windows 10/11 · x64 atau x86 · cukup ekstrak dan jalankan",
+      notice: "Build saat ini <strong>belum ditandatangani</strong>, jadi Windows SmartScreen bisa menampilkan peringatan. Unduhan selalu mengarah ke rilis terbaru.",
+      videoFallback: "Unduh video simulasi (60 detik, MP4)",
+      whyTitle: "Kenapa saya bikin ini",
+      story1: "Ceritanya bukan cuma soal saya. Di sekitar saya, rekan-rekan sering bingung saat tugas datang berbarengan. Semua terasa penting dan mendesak, ujung-ujungnya nggak ada yang selesai.",
+      story2: "Saya ingin berbagi cara saya membagi tugas. Manusia itu nggak bisa multitasking; yang ada cuma pindah-pindah dan kehilangan fokus.",
+      story3: "Dulu saya belajar matriks Eisenhower: memilah tugas berdasarkan penting dan mendesak. Ada yang dikerjakan sekarang, ada yang dijadwalkan, ada yang didelegasikan ke rekan atau pihak lain, dan ada yang dibuang. Empat kotak itu yang jadi papan Pungkas.",
+      story4: "Untuk fokus, saya biasa memakai Pomodoro: satu tugas, satu timer, sampai selesai. Karena itu Pungkas punya timer fokus, dan selama timer jalan mode Jangan Ganggu bawaan Windows menyala otomatis supaya notifikasi lain nggak memecah perhatian.",
+      story5: "Kalau tugasnya besar dan nggak akan selesai sekali duduk, pecah jadi bagian kecil. Masih besar? Pecah lagi. Tujuannya satu: semua pekerjaan selesai, satu per satu.",
+      shotsTitle: "Tangkapan layar",
+      shotsMeta: "Gambar diambil dari simulasi antarmuka; tampilan asli di Windows menyusul.",
+      shotTimer: "Timer fokus berjalan, satu per satu.",
+      shotTheme: "Terang atau gelap, meja kertas atau lengkung fokus.",
+      shotConfirm: "Timer habis? Pungkas tanya dulu, tidak asal menandai.",
+      shotHistory: "Riwayat lokal: cari per tanggal, salin, atau ekspor.",
+      shotSettings: "Pengaturan sederhana: startup, pembaruan, dan data.",
+      shotHelp: "Bantuan, filosofi, dan kredit ada di dalam aplikasi.",
+      shotTimerAlt: "Timer fokus berjalan",
+      shotThemeAlt: "Tema terang dan gelap",
+      shotConfirmAlt: "Konfirmasi selesai",
+      shotHistoryAlt: "Riwayat tugas selesai",
+      shotSettingsAlt: "Pengaturan Pungkas",
+      shotHelpAlt: "Bantuan dan kredit",
+      featuresTitle: "Fitur utama",
+      feature1: "Delapan slot tugas di empat kotak prioritas. Semua kelihatan, tanpa perlu scroll.",
+      feature2: "Timer fokus 30–120 menit. Hanya satu yang jalan; mau pindah, Pungkas tanya dulu.",
+      feature3: "Saat timer berjalan, notifikasi Windows diredam otomatis supaya fokus tidak putus.",
+      feature4: "Kalau timer habis, Pungkas bertanya: sudah selesai? Belum? Ambil istirahat 10 menit dulu.",
+      feature5: "Riwayat tugas selesai disimpan di komputer sendiri. Bisa dicari per tanggal, disalin, atau diekspor.",
+      feature6: "Data tidak pernah keluar dari komputer. Tanpa akun, tanpa telemetri. Internet hanya dipakai untuk memeriksa pembaruan.",
+      feature7: "Bahasa Indonesia dan Inggris. Tinggal klik tombol di pojok kanan atas.",
+      videoTitle: "Video simulasi antarmuka",
+      videoNote: "Video di atas bukan rekaman aplikasi di Windows, melainkan simulasi yang direkam dari tiruan tampilan. Alurnya persis seperti di atas: papan, timer, konfirmasi selesai, riwayat, pengaturan, dan bantuan. Tangkapan layar asli akan saya tambahkan begitu saya punya PC Windows di tangan.",
+      docsTitle: "Dokumentasi",
+      source: "Kode sumber",
+      releases: "Rilis",
+      footer: "Unduh dan rilis ada di halaman rilis. Proyek lain: ASQAL90."
+    },
+    en: {
+      title: "Pungkas — sticky notes for Windows",
+      description: "Sticky notes on your desktop: write eight tasks, choose what to work on now, and finish them one at a time. For Windows, with no account and no telemetry.",
+      tagline: "Sticky notes on your desktop. Write eight tasks, pick the most important one, and work through them one at a time. For Windows, with no account, no telemetry, and all data kept on your own computer.",
+      download: "Download for Windows",
+      allReleases: "All releases",
+      meta: "Windows 10/11 · x64 or x86 · extract and run",
+      notice: "The current build is <strong>not signed</strong>, so Windows SmartScreen may show a warning. Downloads always point to the latest release.",
+      videoFallback: "Download the simulation video (60 seconds, MP4)",
+      whyTitle: "Why I made this",
+      story1: "The story is not only about me. Around me, colleagues often freeze when tasks arrive at the same time. Everything feels important and urgent, and in the end nothing gets finished.",
+      story2: "I want to share how I divide tasks. Humans cannot multitask; what we do is switch back and forth and lose focus.",
+      story3: "I learned the Eisenhower matrix: sorting tasks by important and urgent. Some must be done now, some are scheduled, some are delegated to colleagues or someone else, and some are dropped. Those four boxes became the Pungkas board.",
+      story4: "To focus, I use Pomodoro: one task, one timer, until it is done. That is why Pungkas has a focus timer. While the timer runs, the built-in Windows Do Not Disturb mode turns on automatically so other notifications do not break concentration.",
+      story5: "When a task is large and will not finish in one sitting, break it into smaller pieces. Still large? Break it again. The goal is simple: finish all the work, one at a time.",
+      shotsTitle: "Screenshots",
+      shotsMeta: "Images come from the interface simulation; real Windows screenshots will follow.",
+      shotTimer: "A focus timer runs, one task at a time.",
+      shotTheme: "Light or dark, paper desk or focus arc.",
+      shotConfirm: "Timer ended? Pungkas asks first instead of assuming.",
+      shotHistory: "Local history: filter by date, copy, or export.",
+      shotSettings: "Simple settings: startup, updates, and data.",
+      shotHelp: "Help, philosophy, and credits live inside the app.",
+      shotTimerAlt: "Focus timer running",
+      shotThemeAlt: "Light and dark themes",
+      shotConfirmAlt: "Finish confirmation",
+      shotHistoryAlt: "Completed task history",
+      shotSettingsAlt: "Pungkas settings",
+      shotHelpAlt: "Help and credits",
+      featuresTitle: "Main features",
+      feature1: "Eight task slots in four priority boxes. Everything stays visible, no scrolling.",
+      feature2: "A 30–120 minute focus timer. Only one runs at a time; switching asks for confirmation first.",
+      feature3: "While the timer runs, Windows notifications are muted automatically so focus stays unbroken.",
+      feature4: "When the timer ends, Pungkas asks: is this finished? Not yet? Take a 10-minute break first.",
+      feature5: "Finished tasks are kept in local history. Filter by date, copy, or export.",
+      feature6: "Data never leaves the computer. No account, no telemetry. The network is used only to check for updates.",
+      feature7: "Indonesian and English. Switch with the button in the top-right corner.",
+      videoTitle: "Interface simulation video",
+      videoNote: "The video above is not a recording of the Windows app. It is a simulation recorded from a recreation of the interface. The flow matches the app: board, timer, finish confirmation, history, settings, and help. Real screenshots will follow once I have a Windows PC at hand.",
+      docsTitle: "Documentation",
+      source: "Source code",
+      releases: "Releases",
+      footer: "Downloads and releases are on the releases page. Other projects: ASQAL90."
+    }
+  };
+
+  var KEY = "pungkas-site-lang";
+
+  function apply(lang) {
+    var dict = TEXT[lang] || TEXT.id;
+    document.documentElement.lang = lang;
+    document.getElementById("pageTitle").textContent = dict.title;
+    document.getElementById("metaDescription").setAttribute("content", dict.description);
+    document.getElementById("logoImg").alt = lang === "en" ? "Pungkas icon" : "Ikon Pungkas";
+
+    document.querySelectorAll("[data-t]").forEach(function (node) {
+      var value = dict[node.getAttribute("data-t")];
+      if (typeof value === "string") node.textContent = value;
+    });
+    document.querySelectorAll("[data-th]").forEach(function (node) {
+      var value = dict[node.getAttribute("data-th")];
+      if (typeof value === "string") node.innerHTML = value;
+    });
+    document.querySelectorAll("[data-alt]").forEach(function (node) {
+      var value = dict[node.getAttribute("data-alt")];
+      if (typeof value === "string") node.alt = value;
+    });
+    document.querySelectorAll(".langswitch button").forEach(function (button) {
+      button.classList.toggle("active", button.getAttribute("data-lang") === lang);
+    });
+  }
+
+  document.querySelectorAll(".langswitch button").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var lang = button.getAttribute("data-lang");
+      try { localStorage.setItem(KEY, lang); } catch (e) { /* private mode */ }
+      apply(lang);
+    });
+  });
+
+  var initial = "id";
+  try {
+    var saved = localStorage.getItem(KEY);
+    if (saved === "en" || saved === "id") initial = saved;
+  } catch (e) { /* private mode */ }
+  var params = new URLSearchParams(location.search);
+  if (params.get("lang") === "en") initial = "en";
+  apply(initial);
+})();
+</script>
 </body>
 </html>
