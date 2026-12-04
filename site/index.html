@@ -14,6 +14,7 @@
 <link rel="alternate" hreflang="x-default" href="https://asqal90.github.io/Pungkas/">
 <link rel="icon" type="image/png" href="icon-256.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" as="image" href="shots/papan-hero.webp" type="image/webp" fetchpriority="high">
 <meta property="og:title" content="Pungkas — catatan tempel untuk Windows">
 <meta property="og:description" content="Catatan tempel di desktop: delapan tugas, empat kotak prioritas, dan satu timer fokus. Untuk Windows, tanpa akun dan tanpa telemetri.">
 <meta property="og:type" content="website">
@@ -67,13 +68,13 @@
   .btn.primary:hover { opacity: .9; }
   .meta { margin-top: 14px; color: var(--muted); font-size: .9rem; }
   .notice { margin: 18px auto 0; max-width: 720px; padding: 12px 16px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 8px; background: var(--card); color: var(--muted); font-size: .92rem; }
-  img.hero, video.hero { display: block; width: 100%; max-width: 960px; margin: 18px auto 0; border-radius: 10px; border: 1px solid var(--border); }
+  img.hero, video.hero { display: block; width: 100%; height: auto; max-width: 960px; margin: 18px auto 0; border-radius: 10px; border: 1px solid var(--border); }
   .hero-note { margin: 8px auto 0; max-width: 760px; text-align: center; color: var(--muted); font-size: .88rem; }
   .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 22px; }
   .shots figure.wide { grid-column: 1 / -1; }
   @media (max-width: 700px) { .shots { grid-template-columns: 1fr; } }
   .shots figure { margin: 0; }
-  .shots img { width: 100%; border-radius: 8px; border: 1px solid var(--border); display: block; }
+  .shots img { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); display: block; }
   .shots figcaption { margin-top: 6px; color: var(--muted); font-size: .88rem; }
   .shots-meta { margin-top: 8px; color: var(--muted); font-size: .9rem; }
   section { margin-top: 48px; }
@@ -163,7 +164,8 @@
     <p class="notice">Build saat ini <strong>belum ditandatangani</strong>, jadi Windows SmartScreen bisa menampilkan peringatan. Unduhan selalu mengarah ke rilis terbaru.<br><strong>Sudah memakai 0.1.0 atau 0.1.1?</strong> Unduh versi terbaru sekali secara manual; pembaruan otomatis dari kedua versi itu belum berfungsi.</p>
   </header>
 
-  <video class="hero" src="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4" poster="shots/papan.webp" width="1280" height="720" controls preload="metadata" muted playsinline>
+  <video class="hero" src="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4" poster="shots/papan-hero.webp" width="1280" height="720" controls preload="none" muted playsinline>
+    <track kind="captions" src="captions/pungkas-demo-id.vtt" srclang="id" label="Bahasa Indonesia" default>
     <a href="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4">Unduh video simulasi (60 detik, MP4)</a>
   </video>
   <p class="hero-note">Poster memakai tangkapan layar asli Pungkas di Windows 11; videonya sendiri masih simulasi antarmuka.</p>
