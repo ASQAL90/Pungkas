@@ -914,6 +914,11 @@ fn slot_row(
                 frame.response.rect.size(),
                 title,
                 &time,
+                board.slots[index].focus_minutes.into(),
+                strings.minutes,
+                running,
+                finished,
+                board.has_title(index),
                 quadrant,
                 dark,
             );
@@ -969,12 +974,23 @@ fn slot_row(
 
 /// A floating copy of the dragged row. It is painted on the tooltip layer, so
 /// the board's scroll clip and the rows below it cannot cover it.
+///
+/// The ghost is a full snapshot of the row: the same grip dots, the same
+/// left-aligned task title, the same timer column on the right (duration above
+/// the clock), and the same priority and finish columns — nothing is centred
+/// or rearranged, so the grabbed copy looks exactly like the row underneath.
+#[allow(clippy::too_many_arguments)]
 fn paint_drag_ghost(
     ctx: &egui::Context,
     pos: egui::Pos2,
     size: Vec2,
     title: &str,
     time: &str,
+    minutes: u32,
+    minutes_label: &str,
+    running: bool,
+    finished: bool,
+    can_start: bool,
     quadrant: Quadrant,
     dark: bool,
 ) {
@@ -987,6 +1003,7 @@ fn paint_drag_ghost(
         spread: 0,
         color: Color32::from_black_alpha(if dark { 130 } else { 60 }),
     };
+    let metrics = RowMetrics::for_width((width - 6.0).max(60.0));
 
     egui::Area::new(egui::Id::unique("pungkas-drag-ghost"))
         .order(egui::Order::Tooltip)
@@ -1002,56 +1019,217 @@ fn paint_drag_ghost(
                 .show(ui, |ui| {
                     ui.set_width(width);
                     ui.allocate_ui_with_layout(
-                        Vec2::new(width, height),
+                        Vec2::new(metrics.total(), height),
                         Layout::left_to_right(Align::Center),
                         |ui| {
-                            // Match the live row: an 11 px grip slot, the
-                            // normal 5 px gap, and the text field's 2 px inner
-                            // margin. The ghost is painted over the original
-                            // row, so the title must start at the same x.
                             ui.spacing_mut().item_spacing.x = RowMetrics::GAP;
+
+                            // Grip dots, same position and colour as the live row.
                             let (grip, _) = ui.allocate_exact_size(
-                                Vec2::new(RowMetrics::GRIP, height - 8.0),
+                                Vec2::new(metrics.grip, height - 8.0),
                                 egui::Sense::hover(),
                             );
-                            let stripe = egui::Rect::from_center_size(
-                                grip.center(),
-                                Vec2::new(3.0, height - 8.0),
-                            );
-                            ui.painter()
-                                .rect_filled(stripe, CornerRadius::same(2), accent);
-                            ui.add_space(2.0);
+                            let centre = grip.center();
+                            for row in [-2.4_f32, 2.4] {
+                                for column in [-2.4_f32, 2.4] {
+                                    ui.painter().circle_filled(
+                                        centre + Vec2::new(column, row),
+                                        0.9,
+                                        theme::muted(dark),
+                                    );
+                                }
+                            }
 
-                            let time_width = 48.0;
-                            let title_width =
-                                (ui.available_width() - time_width - RowMetrics::GAP).max(20.0);
-                            // `add_sized` centres its child, which made the
-                            // grabbed copy look different from the row. Give
-                            // the label a left-aligned slot instead so the
-                            // title stays flush with the live task field.
-                            ui.allocate_ui_with_layout(
-                                Vec2::new(title_width, 20.0),
+                            // Task title: flush left with an underline, exactly
+                            // like the field in the live row.
+                            let title_slot = ui.allocate_ui_with_layout(
+                                Vec2::new(metrics.title, 20.0),
                                 Layout::left_to_right(Align::Center),
                                 |ui| {
                                     ui.add(
                                         egui::Label::new(
                                             RichText::new(title)
-                                                .size(13.0)
-                                                .strong()
+                                                .size(14.5)
                                                 .color(theme::ink(dark)),
                                         )
                                         .truncate(),
                                     );
                                 },
                             );
-                            ui.add_sized(
-                                Vec2::new(time_width, 20.0),
-                                egui::Label::new(
-                                    RichText::new(time)
-                                        .font(FontId::monospace(11.5))
-                                        .strong()
-                                        .color(theme::ink(dark)),
-                                ),
+                            ui.painter().line_segment(
+                                [
+                                    pos2(title_slot.response.rect.left(), title_slot.response.rect.bottom()),
+                                    pos2(title_slot.response.rect.right(), title_slot.response.rect.bottom()),
+                                ],
+                                Stroke::new(1.5, theme::edge(dark)),
+                            );
+
+                            // Timer column on the right: duration above the row
+                            // that holds the clock and the play/pause key,
+                            // matching the live row's timer column.
+                            ui.allocate_ui_with_layout(
+                                Vec2::new(metrics.timer, height),
+                                Layout::top_down(Align::Min),
+                                |ui| {
+                                    ui.spacing_mut().item_spacing.y = 1.0;
+                                    // Duration chip, drawn like the combo box.
+                                    let (duration_rect, _) = ui.allocate_exact_size(
+                                        Vec2::new(metrics.timer, 17.0),
+                                        egui::Sense::hover(),
+                                    );
+                                    ui.painter().rect_stroke(
+                                        duration_rect,
+                                        CornerRadius::same(3),
+                                        Stroke::new(1.5, theme::edge(dark)),
+                                        egui::StrokeKind::Inside,
+                                    );
+                                    ui.painter().text(
+                                        duration_rect.left_center() + Vec2::new(3.0, 0.0),
+                                        Align2::LEFT_CENTER,
+                                        format!("{minutes} {minutes_label}"),
+                                        FontId::proportional(11.0),
+                                        theme::muted(dark),
+                                    );
+                                    ui.horizontal(|ui| {
+                                        ui.spacing_mut().item_spacing.x = 3.0;
+                                        let time_color = if finished {
+                                            theme::finished(dark)
+                                        } else {
+                                            theme::ink(dark)
+                                        };
+                                        let time_size = if finished { 10.5 } else { 13.0 };
+                                        ui.add_sized(
+                                            Vec2::new(metrics.timer - 27.0, 19.0),
+                                            egui::Label::new(
+                                                RichText::new(time)
+                                                    .font(FontId::monospace(time_size))
+                                                    .strong()
+                                                    .color(time_color),
+                                            ),
+                                        );
+                                        // The play/pause key, drawn like go_button.
+                                        let plate = if running {
+                                            theme::edge(dark)
+                                        } else if can_start {
+                                            theme::ink(dark)
+                                        } else {
+                                            theme::edge(dark)
+                                        };
+                                        let (rect, _) = ui.allocate_exact_size(
+                                            Vec2::new(24.0, 19.0),
+                                            egui::Sense::hover(),
+                                        );
+                                        ui.painter().rect_filled(
+                                            rect,
+                                            CornerRadius::same(3),
+                                            plate,
+                                        );
+                                        let centre = rect.center();
+                                        let fg = if can_start && !running {
+                                            theme::background(dark)
+                                        } else {
+                                            theme::muted(dark)
+                                        };
+                                        if running {
+                                            for dx in [-3.5_f32, 1.5] {
+                                                ui.painter().rect_filled(
+                                                    egui::Rect::from_min_size(
+                                                        pos2(centre.x + dx, centre.y - 4.0),
+                                                        Vec2::new(2.0, 8.0),
+                                                    ),
+                                                    CornerRadius::same(0),
+                                                    fg,
+                                                );
+                                            }
+                                        } else {
+                                            ui.painter().add(
+                                                egui::Shape::convex_polygon(
+                                                    vec![
+                                                        pos2(centre.x - 3.0, centre.y - 4.5),
+                                                        pos2(centre.x - 3.0, centre.y + 4.5),
+                                                        pos2(centre.x + 4.5, centre.y),
+                                                    ],
+                                                    fg,
+                                                    Stroke::NONE,
+                                                ),
+                                            );
+                                        }
+                                    });
+                                },
+                            );
+
+                            // Priority arrows column.
+                            ui.allocate_ui_with_layout(
+                                Vec2::new(metrics.prio, 41.0),
+                                Layout::top_down(Align::Min),
+                                |ui| {
+                                    ui.spacing_mut().item_spacing.y = 2.0;
+                                    for up in [true, false] {
+                                        let rect = egui::Rect::from_min_size(
+                                            ui.cursor().min,
+                                            Vec2::new(24.0, 15.0),
+                                        );
+                                        let fg = theme::muted(dark);
+                                        ui.painter().rect_stroke(
+                                            rect,
+                                            CornerRadius::same(3),
+                                            Stroke::new(1.5, theme::edge(dark)),
+                                            egui::StrokeKind::Inside,
+                                        );
+                                        let centre = rect.center();
+                                        let points = if up {
+                                            vec![
+                                                pos2(centre.x, centre.y - 3.2),
+                                                pos2(centre.x - 4.0, centre.y + 2.6),
+                                                pos2(centre.x + 4.0, centre.y + 2.6),
+                                            ]
+                                        } else {
+                                            vec![
+                                                pos2(centre.x, centre.y + 3.2),
+                                                pos2(centre.x - 4.0, centre.y - 2.6),
+                                                pos2(centre.x + 4.0, centre.y - 2.6),
+                                            ]
+                                        };
+                                        ui.painter().add(egui::Shape::convex_polygon(
+                                            points, fg, Stroke::NONE,
+                                        ));
+                                        ui.allocate_space(Vec2::new(0.0, 15.0));
+                                    }
+                                },
+                            );
+
+                            // Finish button: round ring with a check mark.
+                            ui.allocate_ui_with_layout(
+                                Vec2::new(metrics.done, 41.0),
+                                Layout::top_down(Align::Min),
+                                |ui| {
+                                    let rect = egui::Rect::from_center_size(
+                                        ui.cursor().min + Vec2::new(15.0, 15.0),
+                                        Vec2::splat(metrics.done),
+                                    );
+                                    let centre = rect.center();
+                                    ui.painter().circle_filled(centre, 14.0, Color32::TRANSPARENT);
+                                    ui.painter().circle_stroke(
+                                        centre,
+                                        14.0,
+                                        Stroke::new(2.0, accent),
+                                    );
+                                    let ink = accent;
+                                    ui.painter().line_segment(
+                                        [
+                                            pos2(centre.x - 4.6, centre.y + 0.2),
+                                            pos2(centre.x - 1.4, centre.y + 3.4),
+                                        ],
+                                        Stroke::new(2.0, ink),
+                                    );
+                                    ui.painter().line_segment(
+                                        [
+                                            pos2(centre.x - 1.4, centre.y + 3.4),
+                                            pos2(centre.x + 5.0, centre.y - 3.8),
+                                        ],
+                                        Stroke::new(2.0, ink),
+                                    );
+                                },
                             );
                         },
                     );

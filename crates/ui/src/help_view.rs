@@ -389,4 +389,38 @@ mod tests {
         harness.run();
         assert_eq!(action.get(), HelpAction::Close);
     }
+
+    #[test]
+    fn tabs_keep_their_rect_on_hover() {
+        // The segmented tabs must not shift when the pointer moves over one:
+        // only the stroke colour changes, the rect stays put. Measure the
+        // button node, not the label node (the label's accesskit rect can
+        // shrink under hover-selection without the button moving).
+        for label in ["Bantuan", "Filosofi", "Kredit"] {
+            let mut tab = HelpTab::Help;
+            let mut harness = Harness::new_ui(|ui| {
+                ui.ctx()
+                    .all_styles_mut(|style| crate::theme::style_widgets(style, true));
+                let _ = show(ui, Lang::Id, &mut tab);
+            });
+            harness.run();
+
+            let node = harness.get_by_role_and_label(egui::Role::Button, label);
+            let before = node.rect();
+            node.hover();
+            harness.run();
+            let after = harness
+                .get_by_role_and_label(egui::Role::Button, label)
+                .rect();
+
+            assert!(
+                (before.min - after.min).length() < 0.01,
+                "{label}: {before:?} -> {after:?}"
+            );
+            assert!(
+                (before.size() - after.size()).length() < 0.01,
+                "{label}: {before:?} -> {after:?}"
+            );
+        }
+    }
 }

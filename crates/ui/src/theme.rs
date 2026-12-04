@@ -125,15 +125,19 @@ pub fn style_widgets(style: &mut Style, dark: bool) {
     widgets.inactive.fg_stroke = text_stroke;
     widgets.inactive.corner_radius = CornerRadius::same(5);
 
+    // Hover and active keep the same 1.2 px stroke width as inactive. Only the
+    // colour changes, so the widget's rect (and the text inside it) never
+    // shifts when the pointer enters or leaves — a wider hover stroke would
+    // nudge the content and read as the buttons "shaking" under the cursor.
     widgets.hovered.weak_bg_fill = button_hover(dark);
     widgets.hovered.bg_fill = button_hover(dark);
-    widgets.hovered.bg_stroke = Stroke::new(1.5, ink(dark));
+    widgets.hovered.bg_stroke = Stroke::new(1.2, ink(dark));
     widgets.hovered.fg_stroke = text_stroke;
     widgets.hovered.corner_radius = CornerRadius::same(5);
 
     widgets.active.weak_bg_fill = button_active(dark);
     widgets.active.bg_fill = button_active(dark);
-    widgets.active.bg_stroke = Stroke::new(1.5, ink(dark));
+    widgets.active.bg_stroke = Stroke::new(1.2, ink(dark));
     widgets.active.fg_stroke = text_stroke;
     widgets.active.corner_radius = CornerRadius::same(5);
 }
@@ -231,7 +235,7 @@ fn paint_desk(painter: &Painter, rect: Rect, dark: bool) {
                 rect.right() - rect.width() * 0.18,
                 rect.top() + rect.height() * 0.12,
             ),
-            Color32::from_rgba_unmultiplied(214, 142, 42, 56),
+            Color32::from_rgba_unmultiplied(214, 142, 42, 84),
         )
     } else {
         (
@@ -250,8 +254,10 @@ fn paint_desk(painter: &Painter, rect: Rect, dark: bool) {
     );
 
     // A soft horizontal seam near the top, like the edge of a paper stack.
+    // Dark mode needs a stronger rule: the base canvas is very dim, so a
+    // barely-visible seam reads as noise rather than a paper stack edge.
     let seam = if dark {
-        Color32::from_rgba_unmultiplied(255, 255, 255, 52)
+        Color32::from_rgba_unmultiplied(255, 255, 255, 92)
     } else {
         Color32::from_rgba_unmultiplied(120, 96, 64, 22)
     };
@@ -260,7 +266,7 @@ fn paint_desk(painter: &Painter, rect: Rect, dark: bool) {
             pos2(rect.left(), rect.top() + rect.height() * 0.16),
             pos2(rect.right(), rect.top() + rect.height() * 0.16),
         ],
-        Stroke::new(1.2, seam),
+        Stroke::new(if dark { 1.8 } else { 1.2 }, seam),
     );
 }
 
@@ -345,10 +351,11 @@ fn bloom(painter: &Painter, center: egui::Pos2, radius: egui::Vec2, color: Color
 }
 
 fn dot_grid(painter: &Painter, rect: Rect, dark: bool) {
-    // The dark dots need a little more body than the mock's 4%: egui draws
-    // them as hard-edged circles and the texture otherwise disappears.
+    // The dark dots need more body than the mock's 4%: egui draws them as
+    // hard-edged circles and the texture otherwise disappears. Slightly bigger
+    // and more opaque so the paper still reads as paper in dark mode.
     let (color, radius) = if dark {
-        (Color32::from_rgba_unmultiplied(243, 234, 217, 48), 1.25)
+        (Color32::from_rgba_unmultiplied(243, 234, 217, 68), 1.5)
     } else {
         (Color32::from_rgba_unmultiplied(43, 38, 32, 18), 1.1)
     };
@@ -418,6 +425,24 @@ mod tests {
         assert!(distance(composite(canvas, arc), canvas) >= 140);
         assert!(distance(composite(canvas, thin), canvas) >= 200);
         assert!(distance(composite(canvas, bloom), canvas) >= 45);
+    }
+
+    #[test]
+    fn dark_desk_texture_stands_out_from_the_canvas() {
+        // The seam and the dot grid are the paper texture on the desk
+        // background. In dark mode they must be clearly visible, not a faint
+        // noise that the eye skips over.
+        let canvas = canvas(true, BackgroundStyle::Desk);
+        let seam = Color32::from_rgba_unmultiplied(255, 255, 255, 92);
+        let dot = Color32::from_rgba_unmultiplied(243, 234, 217, 68);
+        assert!(
+            distance(composite(canvas, seam), canvas) >= 90,
+            "seam too faint on dark desk"
+        );
+        assert!(
+            distance(composite(canvas, dot), canvas) >= 60,
+            "dot grid too faint on dark desk"
+        );
     }
 
     #[test]

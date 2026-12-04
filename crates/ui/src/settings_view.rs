@@ -690,6 +690,52 @@ mod tests {
         harness.run();
         assert_eq!(action.get(), SettingsAction::Close);
     }
+
+    #[test]
+    fn data_and_update_buttons_keep_their_rect_on_hover() {
+        // Hover must only change colour, never the button's rect: a wider
+        // hover stroke would nudge the neighbour button and read as shaking.
+        for label in [
+            "Periksa pembaruan",
+            "Hapus riwayat",
+            "Bersihkan cache",
+            "Yakin hapus?",
+        ] {
+            let mut harness = Harness::new_ui(|ui| {
+                // Mirror the app: main.rs applies style_widgets to every style.
+                ui.ctx()
+                    .all_styles_mut(|style| crate::theme::style_widgets(style, true));
+                let update = UpdateView {
+                    version: "0.1.1".to_owned(),
+                    ..UpdateView::default()
+                };
+                let data = DataView {
+                    clear_history_armed: label == "Yakin hapus?",
+                    ..DataView::default()
+                };
+                let _ = show(ui, Lang::Id, true, true, false, &update, &data);
+            });
+            harness.run();
+
+            // Measure the button itself, not the label node: the label's
+            // accesskit rect can shrink while hover-selected even though the
+            // painted button never moves.
+            let node = harness.get_by_role_and_label(egui::Role::Button, label);
+            let before = node.rect();
+            node.hover();
+            harness.run();
+            let after = harness.get_by_role_and_label(egui::Role::Button, label).rect();
+
+            assert!(
+                (before.min - after.min).length() < 0.01,
+                "{label}: {before:?} -> {after:?}"
+            );
+            assert!(
+                (before.size() - after.size()).length() < 0.01,
+                "{label}: {before:?} -> {after:?}"
+            );
+        }
+    }
     #[test]
     fn available_update_offers_the_download() {
         let action = std::cell::Cell::new(SettingsAction::None);
@@ -792,7 +838,7 @@ mod tests {
     fn version_and_auto_check_are_visible() {
         let action = std::cell::Cell::new(SettingsAction::None);
         let view = UpdateView {
-            version: "0.1.0".to_owned(),
+            version: "0.1.1".to_owned(),
             auto_check: true,
             ..UpdateView::default()
         };
@@ -804,7 +850,7 @@ mod tests {
         });
         harness.run();
 
-        let _ = harness.get_by_label("Versi saat ini 0.1.0");
+        let _ = harness.get_by_label("Versi saat ini 0.1.1");
         harness.get_by_label("Periksa pembaruan otomatis").click();
         harness.run();
         assert_eq!(action.get(), SettingsAction::SetAutoCheck(false));
@@ -813,7 +859,7 @@ mod tests {
     #[test]
     fn available_version_shows_the_transition() {
         let view = UpdateView {
-            version: "0.1.0".to_owned(),
+            version: "0.1.1".to_owned(),
             available: Some("0.2.0".to_owned()),
             ..UpdateView::default()
         };
@@ -822,14 +868,14 @@ mod tests {
         });
         harness.run();
 
-        let _ = harness.get_by_label("Versi saat ini 0.1.0 » 0.2.0");
+        let _ = harness.get_by_label("Versi saat ini 0.1.1 » 0.2.0");
         let _ = harness.get_by_label("Versi 0.2.0 tersedia.");
     }
 
     #[test]
     fn ignored_version_is_labelled() {
         let view = UpdateView {
-            version: "0.1.0".to_owned(),
+            version: "0.1.1".to_owned(),
             available: Some("0.2.0".to_owned()),
             ignored_version: Some("0.2.0".to_owned()),
             ..UpdateView::default()
