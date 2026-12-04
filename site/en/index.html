@@ -6,7 +6,8 @@
 <title>Pungkas — sticky notes for Windows</title>
 <meta name="description" content="Sticky notes on your desktop: write eight tasks, choose what to work on now, and finish them one at a time. For Windows, with no account and no telemetry.">
 <meta name="author" content="ASQAL90">
-<meta name="theme-color" content="#0e9f6e">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f8f1e4">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1b1815">
 <link rel="canonical" href="https://asqal90.github.io/Pungkas/en/">
 <link rel="alternate" hreflang="id" href="https://asqal90.github.io/Pungkas/">
 <link rel="alternate" hreflang="en" href="https://asqal90.github.io/Pungkas/en/">
@@ -31,40 +32,63 @@
 <meta name="twitter:image" content="https://asqal90.github.io/Pungkas/og-image-en.jpg">
 <meta name="twitter:image:alt" content="Pungkas — sticky notes and focus timer for Windows">
 <style>
-  :root { color-scheme: light dark; --bg:#0b1220; --card:#121d33; --fg:#e9eefb; --muted:#a2b2cd; --accent:#0e9f6e; --link:#0e9f6e; --btn:#0a6b4a; --border:#233350; }
-  @media (prefers-color-scheme: light) { :root { --bg:#f5f8fc; --card:#ffffff; --fg:#0d1a2b; --muted:#4e6076; --border:#dbe4f0; --link:#0a6b4a; --btn:#0a6b4a; } }
+  :root {
+    color-scheme: light dark;
+    --bg:#1b1815; --card:#242019; --fg:#f3ead9; --muted:#b3a893;
+    --border:rgba(243,234,217,.25); --border-strong:rgba(243,234,217,.55);
+    --accent:#ff8a73; --link:#ff8a73; --btn:#f3ead9; --btn-fg:#1b1815;
+    --hover:rgba(243,234,217,.10); --focus:#ff8a73;
+    --q1:#ff8a73; --q2:#ffd166; --q3:#7cc7ff; --q4:#bdb6e8;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg:#f8f1e4; --card:#fffaf0; --fg:#2b2620; --muted:#6b6254;
+      --border:rgba(43,38,32,.22); --border-strong:rgba(43,38,32,.55);
+      --accent:#b3261e; --link:#b3261e; --btn:#2b2620; --btn-fg:#f8f1e4;
+      --hover:rgba(43,38,32,.07); --focus:#b3261e;
+      --q1:#b3261e; --q2:#7a5200; --q3:#1a4f8c; --q4:#51419a;
+    }
+  }
   * { box-sizing: border-box; }
   body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--fg); line-height:1.65; }
   .wrap { max-width: 980px; margin: 0 auto; padding: 48px 20px 64px; }
   header { text-align: center; position: relative; }
   .langswitch { position: absolute; top: 0; right: 0; display: flex; gap: 4px; padding: 3px; border: 1px solid var(--border); border-radius: 9px; background: var(--card); }
   .langswitch button, .langswitch a { border:0; background:transparent; color:var(--muted); font:600 12px system-ui, sans-serif; padding:4px 9px; border-radius:6px; cursor:pointer; text-decoration:none; }
-  .langswitch button.active, .langswitch a.active { background:var(--btn); color:#fff; }
+  .langswitch button.active, .langswitch a.active { background:var(--btn); color:var(--btn-fg); }
   @media (max-width: 560px) { .langswitch { position: static; margin: 0 auto 14px; width: fit-content; } }
   .logo { width: 96px; height: 96px; border-radius: 22px; margin: 0 auto 20px; display: block; }
   h1 { font-size: 2.5rem; margin: 0 0 8px; letter-spacing: -.02em; }
   .tagline { color: var(--muted); font-size: 1.08rem; margin: 0 auto 28px; max-width: 680px; }
   .buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-  .btn { display: inline-block; padding: 12px 22px; border-radius: 10px; text-decoration: none; font-weight: 600; border: 1px solid var(--border); color: var(--fg); background: var(--card); }
-  .btn.primary { background: var(--btn); border-color: var(--btn); color: #fff; }
+  .btn { display: inline-block; padding: 10px 18px; border-radius: 6px; text-decoration: none; font-weight: 600; border: 1.2px solid var(--border-strong); color: var(--fg); background: transparent; transition: background-color .12s ease, border-color .12s ease; }
+  .btn:hover { background: var(--hover); border-color: var(--fg); }
+  .btn.primary { background: var(--btn); border-color: var(--btn); color: var(--btn-fg); }
+  .btn.primary:hover { opacity: .9; }
   .meta { margin-top: 14px; color: var(--muted); font-size: .9rem; }
-  .notice { margin: 18px auto 0; max-width: 720px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--muted); font-size: .92rem; }
-  img.hero, video.hero { display: block; width: 100%; max-width: 960px; margin: 18px auto 0; border-radius: 12px; border: 1px solid var(--border); }
+  .notice { margin: 18px auto 0; max-width: 720px; padding: 12px 16px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 8px; background: var(--card); color: var(--muted); font-size: .92rem; }
+  img.hero, video.hero { display: block; width: 100%; max-width: 960px; margin: 18px auto 0; border-radius: 10px; border: 1px solid var(--border); }
   .hero-note { margin: 8px auto 0; max-width: 760px; text-align: center; color: var(--muted); font-size: .88rem; }
   .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 22px; }
   .shots figure.wide { grid-column: 1 / -1; }
   @media (max-width: 700px) { .shots { grid-template-columns: 1fr; } }
   .shots figure { margin: 0; }
-  .shots img { width: 100%; border-radius: 10px; border: 1px solid var(--border); display: block; }
+  .shots img { width: 100%; border-radius: 8px; border: 1px solid var(--border); display: block; }
   .shots figcaption { margin-top: 6px; color: var(--muted); font-size: .88rem; }
   .shots-meta { margin-top: 8px; color: var(--muted); font-size: .9rem; }
   section { margin-top: 48px; }
   h2 { font-size: 1.3rem; margin: 0 0 12px; }
   ul { padding-left: 1.2rem; color: var(--muted); }
   li { margin: 4px 0; }
-  a { color: var(--link); }
+  li::marker { color: var(--q1); }
+  li:nth-child(4n+2)::marker { color: var(--q2); }
+  li:nth-child(4n+3)::marker { color: var(--q3); }
+  li:nth-child(4n+4)::marker { color: var(--q4); }
+  a { color: var(--link); text-underline-offset: 2px; }
+  a:focus-visible, .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
   footer { margin-top: 56px; text-align: center; color: var(--muted); font-size: .9rem; }
   footer a { color: inherit; }
+  @media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
 </style>
 <script type="application/ld+json">
 {
