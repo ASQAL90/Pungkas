@@ -724,7 +724,9 @@ mod tests {
             let before = node.rect();
             node.hover();
             harness.run();
-            let after = harness.get_by_role_and_label(egui::Role::Button, label).rect();
+            let after = harness
+                .get_by_role_and_label(egui::Role::Button, label)
+                .rect();
 
             assert!(
                 (before.min - after.min).length() < 0.01,
