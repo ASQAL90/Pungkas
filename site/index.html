@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title id="pageTitle">Pungkas — catatan tempel untuk Windows</title>
 <meta name="description" id="metaDescription" content="Catatan tempel di desktop: tulis delapan tugas, pilih yang dikerjakan sekarang, dan selesaikan satu per satu. Untuk Windows, tanpa akun dan tanpa telemetri.">
+<meta property="og:title" content="Pungkas — catatan tempel untuk Windows">
+<meta property="og:description" content="Catatan tempel di desktop: delapan tugas, empat kotak prioritas, dan satu timer fokus. Untuk Windows, tanpa akun dan tanpa telemetri.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://asqal90.github.io/Pungkas/">
+<meta property="og:image" content="https://asqal90.github.io/Pungkas/shots/papan.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <style>
   :root { color-scheme: light dark; --bg:#0b1220; --card:#121d33; --fg:#e9eefb; --muted:#a2b2cd; --accent:#0e9f6e; --border:#233350; }
   @media (prefers-color-scheme: light) { :root { --bg:#f5f8fc; --card:#ffffff; --fg:#0d1a2b; --muted:#4e6076; --border:#dbe4f0; } }
@@ -25,7 +31,9 @@
   .meta { margin-top: 14px; color: var(--muted); font-size: .9rem; }
   .notice { margin: 18px auto 0; max-width: 720px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--muted); font-size: .92rem; }
   img.hero, video.hero { display: block; width: 100%; max-width: 960px; margin: 18px auto 0; border-radius: 12px; border: 1px solid var(--border); }
+  .hero-note { margin: 8px auto 0; max-width: 760px; text-align: center; color: var(--muted); font-size: .88rem; }
   .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 22px; }
+  .shots figure.wide { grid-column: 1 / -1; }
   @media (max-width: 700px) { .shots { grid-template-columns: 1fr; } }
   .shots figure { margin: 0; }
   .shots img { width: 100%; border-radius: 10px; border: 1px solid var(--border); display: block; }
@@ -58,9 +66,10 @@
     <p class="notice" data-th="notice">Build saat ini <strong>belum ditandatangani</strong>, jadi Windows SmartScreen bisa menampilkan peringatan. Unduhan selalu mengarah ke rilis terbaru.<br><strong>Sudah memakai 0.1.0 atau 0.1.1?</strong> Unduh versi terbaru sekali secara manual; pembaruan otomatis dari kedua versi itu belum berfungsi.</p>
   </header>
 
-  <video class="hero" src="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4" poster="shots/papan.png" controls preload="metadata" muted playsinline>
+  <video class="hero" src="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4" poster="shots/papan.jpg" controls preload="metadata" muted playsinline>
     <a href="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4" data-t="videoFallback">Unduh video simulasi (60 detik, MP4)</a>
   </video>
+  <p class="hero-note" data-t="heroNote">Poster memakai tangkapan layar asli Pungkas di Windows 11; videonya sendiri masih simulasi antarmuka.</p>
 
   <section>
     <h2 data-t="whyTitle">Kenapa saya bikin ini</h2>
@@ -73,14 +82,20 @@
 
   <section>
     <h2 data-t="shotsTitle">Tangkapan layar</h2>
-    <p class="shots-meta"><em data-t="shotsMeta">Gambar diambil dari simulasi antarmuka; tampilan asli di Windows menyusul.</em></p>
+    <p class="shots-meta"><em data-t="shotsMeta">Gambar diambil dari aplikasi asli di Windows 11.</em></p>
     <div class="shots">
-      <figure><img src="shots/timer.png" alt="Timer fokus berjalan" data-alt="shotTimerAlt"><figcaption data-t="shotTimer">Timer fokus berjalan, satu per satu.</figcaption></figure>
-      <figure><img src="shots/tema.png" alt="Tema terang dan gelap" data-alt="shotThemeAlt"><figcaption data-t="shotTheme">Terang atau gelap, meja kertas atau lengkung fokus.</figcaption></figure>
-      <figure><img src="shots/konfirmasi.png" alt="Konfirmasi selesai" data-alt="shotConfirmAlt"><figcaption data-t="shotConfirm">Timer habis? Pungkas tanya dulu, tidak asal menandai.</figcaption></figure>
-      <figure><img src="shots/riwayat.png" alt="Riwayat tugas selesai" data-alt="shotHistoryAlt"><figcaption data-t="shotHistory">Riwayat lokal: cari per tanggal, salin, atau ekspor.</figcaption></figure>
-      <figure><img src="shots/pengaturan.png" alt="Pengaturan Pungkas" data-alt="shotSettingsAlt"><figcaption data-t="shotSettings">Pengaturan sederhana: startup, pembaruan, dan data.</figcaption></figure>
-      <figure><img src="shots/bantuan.png" alt="Bantuan dan kredit" data-alt="shotHelpAlt"><figcaption data-t="shotHelp">Bantuan, filosofi, dan kredit ada di dalam aplikasi.</figcaption></figure>
+      <figure class="wide"><img src="shots/papan-terang.jpg" width="1280" height="720" alt="Papan Pungkas dengan delapan tugas di desktop Windows 11, tema terang" data-alt="shotBoardLightAlt" loading="lazy" decoding="async"><figcaption data-t="shotBoardLight">Papan fokus di desktop, tema terang.</figcaption></figure>
+      <figure><img src="shots/timer.png" width="429" height="650" alt="Timer fokus Pungkas berjalan dengan Jangan Ganggu otomatis aktif" data-alt="shotTimerAlt" loading="lazy" decoding="async"><figcaption data-t="shotTimer">Timer fokus berjalan; Jangan Ganggu Windows menyala otomatis.</figcaption></figure>
+      <figure><img src="shots/pindah-tugas.png" width="434" height="657" alt="Dialog konfirmasi pindah timer Pungkas" data-alt="shotSwitchAlt" loading="lazy" decoding="async"><figcaption data-t="shotSwitch">Pindah tugas saat timer berjalan selalu minta konfirmasi.</figcaption></figure>
+      <figure><img src="shots/konfirmasi.png" width="438" height="649" alt="Dialog selesaikan tugas Pungkas" data-alt="shotConfirmAlt" loading="lazy" decoding="async"><figcaption data-t="shotConfirm">Setelah timer habis, Pungkas bertanya apakah tugas sudah selesai.</figcaption></figure>
+      <figure><img src="shots/batal-selesai.png" width="435" height="649" alt="Tombol batalkan penyelesaian tugas Pungkas dengan hitungan 5 detik" data-alt="shotUndoAlt" loading="lazy" decoding="async"><figcaption data-t="shotUndo">Salah menekan selesai? Ada 5 detik untuk membatalkan.</figcaption></figure>
+      <figure><img src="shots/drag-prioritas.png" width="434" height="655" alt="Menggeser tugas ke kotak prioritas lain di papan Pungkas" data-alt="shotDragAlt" loading="lazy" decoding="async"><figcaption data-t="shotDrag">Geser tugas ke kotak prioritas lain, bukan hanya lewat tombol naik-turun.</figcaption></figure>
+      <figure><img src="shots/riwayat.png" width="434" height="648" alt="Daftar riwayat tugas selesai di Pungkas" data-alt="shotHistoryAlt" loading="lazy" decoding="async"><figcaption data-t="shotHistory">Riwayat tugas selesai, tersimpan di komputer sendiri.</figcaption></figure>
+      <figure><img src="shots/kalender.png" width="434" height="660" alt="Kalender penyaring riwayat Pungkas" data-alt="shotCalendarAlt" loading="lazy" decoding="async"><figcaption data-t="shotCalendar">Saring riwayat lewat kalender.</figcaption></figure>
+      <figure><img src="shots/pengaturan.png" width="431" height="654" alt="Halaman pengaturan Pungkas" data-alt="shotSettingsAlt" loading="lazy" decoding="async"><figcaption data-t="shotSettings">Pengaturan startup, pembaruan, dan data.</figcaption></figure>
+      <figure><img src="shots/bantuan.png" width="431" height="652" alt="Halaman bantuan Pungkas" data-alt="shotHelpAlt" loading="lazy" decoding="async"><figcaption data-t="shotHelp">Bantuan berisi cara pakai singkat.</figcaption></figure>
+      <figure><img src="shots/filosofi.png" width="432" height="652" alt="Halaman filosofi Pungkas" data-alt="shotPhilosophyAlt" loading="lazy" decoding="async"><figcaption data-t="shotPhilosophy">Filosofi tujuh langkah Pungkas.</figcaption></figure>
+      <figure><img src="shots/kredit.png" width="430" height="652" alt="Halaman kredit Pungkas" data-alt="shotCreditsAlt" loading="lazy" decoding="async"><figcaption data-t="shotCredits">Kredit, lisensi, dan kontak.</figcaption></figure>
     </div>
   </section>
 
@@ -99,7 +114,7 @@
 
   <section>
     <h2 data-t="videoTitle">Video simulasi antarmuka</h2>
-    <p data-t="videoNote">Video di atas bukan rekaman aplikasi di Windows, melainkan simulasi yang direkam dari tiruan tampilan. Alurnya persis seperti di atas: papan, timer, konfirmasi selesai, riwayat, pengaturan, dan bantuan. Tangkapan layar asli akan saya tambahkan begitu saya punya PC Windows di tangan.</p>
+    <p data-t="videoNote">Video di atas bukan rekaman aplikasi di Windows, melainkan simulasi yang direkam dari tiruan tampilan. Alurnya sama: papan, timer, konfirmasi selesai, riwayat, pengaturan, dan bantuan.</p>
   </section>
 
   <section>
@@ -124,6 +139,7 @@
       meta: "Windows 10/11 · x64 atau x86 · cukup ekstrak dan jalankan",
       notice: "Build saat ini <strong>belum ditandatangani</strong>, jadi Windows SmartScreen bisa menampilkan peringatan. Unduhan selalu mengarah ke rilis terbaru.<br><strong>Sudah memakai 0.1.0 atau 0.1.1?</strong> Unduh versi terbaru sekali secara manual; pembaruan otomatis dari kedua versi itu belum berfungsi.",
       videoFallback: "Unduh video simulasi (60 detik, MP4)",
+      heroNote: "Poster memakai tangkapan layar asli Pungkas di Windows 11; videonya sendiri masih simulasi antarmuka.",
       whyTitle: "Kenapa saya bikin ini",
       story1: "Ceritanya bukan cuma soal saya. Di sekitar saya, rekan-rekan sering bingung saat tugas datang berbarengan. Semua terasa penting dan mendesak, ujung-ujungnya nggak ada yang selesai.",
       story2: "Saya ingin berbagi cara saya membagi tugas. Manusia itu nggak bisa multitasking; yang ada cuma pindah-pindah dan kehilangan fokus.",
@@ -131,19 +147,31 @@
       story4: "Untuk fokus, saya biasa memakai Pomodoro: satu tugas, satu timer, sampai selesai. Karena itu Pungkas punya timer fokus, dan selama timer jalan mode Jangan Ganggu bawaan Windows menyala otomatis supaya notifikasi lain nggak memecah perhatian.",
       story5: "Kalau tugasnya besar dan nggak akan selesai sekali duduk, pecah jadi bagian kecil. Masih besar? Pecah lagi. Tujuannya satu: semua pekerjaan selesai, satu per satu.",
       shotsTitle: "Tangkapan layar",
-      shotsMeta: "Gambar diambil dari simulasi antarmuka; tampilan asli di Windows menyusul.",
-      shotTimer: "Timer fokus berjalan, satu per satu.",
-      shotTheme: "Terang atau gelap, meja kertas atau lengkung fokus.",
-      shotConfirm: "Timer habis? Pungkas tanya dulu, tidak asal menandai.",
-      shotHistory: "Riwayat lokal: cari per tanggal, salin, atau ekspor.",
-      shotSettings: "Pengaturan sederhana: startup, pembaruan, dan data.",
-      shotHelp: "Bantuan, filosofi, dan kredit ada di dalam aplikasi.",
-      shotTimerAlt: "Timer fokus berjalan",
-      shotThemeAlt: "Tema terang dan gelap",
-      shotConfirmAlt: "Konfirmasi selesai",
-      shotHistoryAlt: "Riwayat tugas selesai",
-      shotSettingsAlt: "Pengaturan Pungkas",
-      shotHelpAlt: "Bantuan dan kredit",
+      shotsMeta: "Gambar diambil dari aplikasi asli di Windows 11.",
+      shotBoardLight: "Papan fokus di desktop, tema terang.",
+      shotTimer: "Timer fokus berjalan; Jangan Ganggu Windows menyala otomatis.",
+      shotSwitch: "Pindah tugas saat timer berjalan selalu minta konfirmasi.",
+      shotConfirm: "Setelah timer habis, Pungkas bertanya apakah tugas sudah selesai.",
+      shotUndo: "Salah menekan selesai? Ada 5 detik untuk membatalkan.",
+      shotDrag: "Geser tugas ke kotak prioritas lain, bukan hanya lewat tombol naik-turun.",
+      shotHistory: "Riwayat tugas selesai, tersimpan di komputer sendiri.",
+      shotCalendar: "Saring riwayat lewat kalender.",
+      shotSettings: "Pengaturan startup, pembaruan, dan data.",
+      shotHelp: "Bantuan berisi cara pakai singkat.",
+      shotPhilosophy: "Filosofi tujuh langkah Pungkas.",
+      shotCredits: "Kredit, lisensi, dan kontak.",
+      shotBoardLightAlt: "Papan Pungkas dengan delapan tugas di desktop Windows 11, tema terang",
+      shotTimerAlt: "Timer fokus Pungkas berjalan dengan Jangan Ganggu otomatis aktif",
+      shotSwitchAlt: "Dialog konfirmasi pindah timer Pungkas",
+      shotConfirmAlt: "Dialog selesaikan tugas Pungkas",
+      shotUndoAlt: "Tombol batalkan penyelesaian tugas Pungkas dengan hitungan 5 detik",
+      shotDragAlt: "Menggeser tugas ke kotak prioritas lain di papan Pungkas",
+      shotHistoryAlt: "Daftar riwayat tugas selesai di Pungkas",
+      shotCalendarAlt: "Kalender penyaring riwayat Pungkas",
+      shotSettingsAlt: "Halaman pengaturan Pungkas",
+      shotHelpAlt: "Halaman bantuan Pungkas",
+      shotPhilosophyAlt: "Halaman filosofi Pungkas",
+      shotCreditsAlt: "Halaman kredit Pungkas",
       featuresTitle: "Fitur utama",
       feature1: "Delapan slot tugas di empat kotak prioritas. Semua kelihatan, tanpa perlu scroll.",
       feature2: "Timer fokus 30–120 menit. Hanya satu yang jalan; mau pindah, Pungkas tanya dulu.",
@@ -153,7 +181,7 @@
       feature6: "Data tidak pernah keluar dari komputer. Tanpa akun, tanpa telemetri. Internet hanya dipakai untuk memeriksa pembaruan.",
       feature7: "Bahasa Indonesia dan Inggris. Tinggal klik tombol di pojok kanan atas.",
       videoTitle: "Video simulasi antarmuka",
-      videoNote: "Video di atas bukan rekaman aplikasi di Windows, melainkan simulasi yang direkam dari tiruan tampilan. Alurnya persis seperti di atas: papan, timer, konfirmasi selesai, riwayat, pengaturan, dan bantuan. Tangkapan layar asli akan saya tambahkan begitu saya punya PC Windows di tangan.",
+      videoNote: "Video di atas bukan rekaman aplikasi di Windows, melainkan simulasi yang direkam dari tiruan tampilan. Alurnya sama: papan, timer, konfirmasi selesai, riwayat, pengaturan, dan bantuan.",
       docsTitle: "Dokumentasi",
       source: "Kode sumber",
       releases: "Rilis",
@@ -168,6 +196,7 @@
       meta: "Windows 10/11 · x64 or x86 · extract and run",
       notice: "The current build is <strong>not signed</strong>, so Windows SmartScreen may show a warning. Downloads always point to the latest release.<br><strong>Already using 0.1.0 or 0.1.1?</strong> Download the latest version once by hand; automatic updates from those two versions do not work yet.",
       videoFallback: "Download the simulation video (60 seconds, MP4)",
+      heroNote: "The poster is a real Pungkas screenshot from Windows 11; the video itself is still an interface simulation.",
       whyTitle: "Why I made this",
       story1: "The story is not only about me. Around me, colleagues often freeze when tasks arrive at the same time. Everything feels important and urgent, and in the end nothing gets finished.",
       story2: "I want to share how I divide tasks. Humans cannot multitask; what we do is switch back and forth and lose focus.",
@@ -175,19 +204,31 @@
       story4: "To focus, I use Pomodoro: one task, one timer, until it is done. That is why Pungkas has a focus timer. While the timer runs, the built-in Windows Do Not Disturb mode turns on automatically so other notifications do not break concentration.",
       story5: "When a task is large and will not finish in one sitting, break it into smaller pieces. Still large? Break it again. The goal is simple: finish all the work, one at a time.",
       shotsTitle: "Screenshots",
-      shotsMeta: "Images come from the interface simulation; real Windows screenshots will follow.",
-      shotTimer: "A focus timer runs, one task at a time.",
-      shotTheme: "Light or dark, paper desk or focus arc.",
-      shotConfirm: "Timer ended? Pungkas asks first instead of assuming.",
-      shotHistory: "Local history: filter by date, copy, or export.",
-      shotSettings: "Simple settings: startup, updates, and data.",
-      shotHelp: "Help, philosophy, and credits live inside the app.",
-      shotTimerAlt: "Focus timer running",
-      shotThemeAlt: "Light and dark themes",
-      shotConfirmAlt: "Finish confirmation",
-      shotHistoryAlt: "Completed task history",
-      shotSettingsAlt: "Pungkas settings",
-      shotHelpAlt: "Help and credits",
+      shotsMeta: "Images are from the real app on Windows 11.",
+      shotBoardLight: "The focus board on the desktop, light theme.",
+      shotTimer: "A focus timer runs while Windows Do Not Disturb turns on automatically.",
+      shotSwitch: "Switching tasks while a timer runs always asks for confirmation.",
+      shotConfirm: "When the timer ends, Pungkas asks whether the task is finished.",
+      shotUndo: "Pressed finish by mistake? There are five seconds to undo.",
+      shotDrag: "Drag a task to another priority box, not only with the up and down buttons.",
+      shotHistory: "Finished-task history, stored on the computer.",
+      shotCalendar: "Filter history with the calendar.",
+      shotSettings: "Settings for startup, updates, and data.",
+      shotHelp: "Help contains a short usage guide.",
+      shotPhilosophy: "The seven-step Pungkas philosophy.",
+      shotCredits: "Credits, licence, and contact.",
+      shotBoardLightAlt: "Pungkas focus board with eight tasks on a Windows 11 desktop, light theme",
+      shotTimerAlt: "Pungkas focus timer running with automatic Do Not Disturb active",
+      shotSwitchAlt: "Pungkas timer switch confirmation dialog",
+      shotConfirmAlt: "Pungkas finish-task dialog",
+      shotUndoAlt: "Pungkas undo-finish button with a five-second countdown",
+      shotDragAlt: "Dragging a task to another priority box on the Pungkas board",
+      shotHistoryAlt: "Finished-task history list in Pungkas",
+      shotCalendarAlt: "Pungkas history calendar filter",
+      shotSettingsAlt: "Pungkas settings page",
+      shotHelpAlt: "Pungkas help page",
+      shotPhilosophyAlt: "Pungkas philosophy page",
+      shotCreditsAlt: "Pungkas credits page",
       featuresTitle: "Main features",
       feature1: "Eight task slots in four priority boxes. Everything stays visible, no scrolling.",
       feature2: "A 30–120 minute focus timer. Only one runs at a time; switching asks for confirmation first.",
@@ -197,7 +238,7 @@
       feature6: "Data never leaves the computer. No account, no telemetry. The network is used only to check for updates.",
       feature7: "Indonesian and English. Switch with the button in the top-right corner.",
       videoTitle: "Interface simulation video",
-      videoNote: "The video above is not a recording of the Windows app. It is a simulation recorded from a recreation of the interface. The flow matches the app: board, timer, finish confirmation, history, settings, and help. Real screenshots will follow once I have a Windows PC at hand.",
+      videoNote: "The video above is not a recording of the Windows app. It is a simulation recorded from a recreation of the interface. The flow matches the app: board, timer, finish confirmation, history, settings, and help.",
       docsTitle: "Documentation",
       source: "Source code",
       releases: "Releases",

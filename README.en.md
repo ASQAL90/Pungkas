@@ -63,20 +63,37 @@ one at a time.
 
 ## Screenshots
 
-The images below come from the interface simulation; real Windows screenshots
-will follow once a Windows PC is at hand.
+All images are from the real app on Windows 11.
+
+Dark theme:
+
+[![Pungkas focus board on a Windows 11 desktop, dark theme](site/shots/papan.jpg)](site/shots/papan.jpg)
+
+Light theme:
+
+[![Pungkas focus board on a Windows 11 desktop, light theme](site/shots/papan-terang.jpg)](site/shots/papan-terang.jpg)
 
 | | |
 | --- | --- |
-| [![Board](site/shots/papan.png)](site/shots/papan.png) | [![Timer](site/shots/timer.png)](site/shots/timer.png) |
-| Eight-slot board | A focus timer running |
+| [![Pungkas focus timer running with automatic Do Not Disturb active](site/shots/timer.png)](site/shots/timer.png) | [![Pungkas timer switch confirmation dialog](site/shots/pindah-tugas.png)](site/shots/pindah-tugas.png) |
+| A focus timer runs while Windows Do Not Disturb turns on automatically. | Switching tasks while a timer runs always asks for confirmation. |
+| [![Pungkas finish-task dialog](site/shots/konfirmasi.png)](site/shots/konfirmasi.png) | [![Pungkas undo-finish button with a five-second countdown](site/shots/batal-selesai.png)](site/shots/batal-selesai.png) |
+| When the timer ends, Pungkas asks whether the task is finished. | Pressed finish by mistake? There are five seconds to undo. |
+| [![Dragging a task to another priority box on the Pungkas board](site/shots/drag-prioritas.png)](site/shots/drag-prioritas.png) | [![Finished-task history list in Pungkas](site/shots/riwayat.png)](site/shots/riwayat.png) |
+| Drag a task to another priority box, not only with the up and down buttons. | Finished-task history, stored on the computer. |
+| [![Pungkas history calendar filter](site/shots/kalender.png)](site/shots/kalender.png) | [![Pungkas settings page](site/shots/pengaturan.png)](site/shots/pengaturan.png) |
+| Filter history with the calendar. | Settings for startup, updates, and data. |
+| [![Pungkas help page](site/shots/bantuan.png)](site/shots/bantuan.png) | [![Pungkas philosophy page](site/shots/filosofi.png)](site/shots/filosofi.png) |
+| Help contains a short usage guide. | The seven-step Pungkas philosophy. |
+| [![Pungkas credits page](site/shots/kredit.png)](site/shots/kredit.png) | |
+| Credits, licence, and contact. | |
 
 ## Interface simulation video
 
 This is not a recording of the real app. It is a simulation recorded from a
 recreation of the interface:
 
-<video width="100%" controls poster="site/poster.jpg"><source src="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4" type="video/mp4"></video>
+<video width="100%" controls poster="site/shots/papan.jpg"><source src="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4" type="video/mp4"></video>
 
 The flow matches the app: board, timer, finish confirmation, history, settings,
 and help.
