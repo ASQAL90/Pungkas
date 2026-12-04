@@ -63,20 +63,37 @@ per satu.
 
 ## Tangkapan layar
 
-Gambar di bawah diambil dari simulasi antarmuka; tampilan asli di Windows akan
-saya tambahkan begitu ada PC Windows di tangan.
+Semua gambar diambil dari aplikasi asli di Windows 11.
+
+Tema gelap:
+
+[![Papan fokus Pungkas di desktop Windows 11, tema gelap](site/shots/papan.jpg)](site/shots/papan.jpg)
+
+Tema terang:
+
+[![Papan fokus Pungkas di desktop Windows 11, tema terang](site/shots/papan-terang.jpg)](site/shots/papan-terang.jpg)
 
 | | |
 | --- | --- |
-| [![Papan](site/shots/papan.png)](site/shots/papan.png) | [![Timer](site/shots/timer.png)](site/shots/timer.png) |
-| Papan dengan delapan slot | Timer fokus berjalan |
+| [![Timer fokus Pungkas berjalan dengan Jangan Ganggu otomatis aktif](site/shots/timer.png)](site/shots/timer.png) | [![Dialog konfirmasi pindah timer Pungkas](site/shots/pindah-tugas.png)](site/shots/pindah-tugas.png) |
+| Timer fokus berjalan; Jangan Ganggu Windows menyala otomatis. | Pindah tugas saat timer berjalan selalu minta konfirmasi. |
+| [![Dialog selesaikan tugas Pungkas](site/shots/konfirmasi.png)](site/shots/konfirmasi.png) | [![Tombol batalkan penyelesaian tugas Pungkas dengan hitungan 5 detik](site/shots/batal-selesai.png)](site/shots/batal-selesai.png) |
+| Setelah timer habis, Pungkas bertanya apakah tugas sudah selesai. | Salah menekan selesai? Ada 5 detik untuk membatalkan. |
+| [![Menggeser tugas ke kotak prioritas lain di papan Pungkas](site/shots/drag-prioritas.png)](site/shots/drag-prioritas.png) | [![Daftar riwayat tugas selesai di Pungkas](site/shots/riwayat.png)](site/shots/riwayat.png) |
+| Geser tugas ke kotak prioritas lain, bukan hanya lewat tombol naik-turun. | Riwayat tugas selesai, tersimpan di komputer sendiri. |
+| [![Kalender penyaring riwayat Pungkas](site/shots/kalender.png)](site/shots/kalender.png) | [![Halaman pengaturan Pungkas](site/shots/pengaturan.png)](site/shots/pengaturan.png) |
+| Saring riwayat lewat kalender. | Pengaturan startup, pembaruan, dan data. |
+| [![Halaman bantuan Pungkas](site/shots/bantuan.png)](site/shots/bantuan.png) | [![Halaman filosofi Pungkas](site/shots/filosofi.png)](site/shots/filosofi.png) |
+| Bantuan berisi cara pakai singkat. | Filosofi tujuh langkah Pungkas. |
+| [![Halaman kredit Pungkas](site/shots/kredit.png)](site/shots/kredit.png) | |
+| Kredit, lisensi, dan kontak. | |
 
 ## Video simulasi antarmuka
 
 Bukan rekaman aplikasi asli, melainkan simulasi yang direkam dari tiruan
 tampilan:
 
-<video width="100%" controls poster="site/poster.jpg"><source src="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4" type="video/mp4"></video>
+<video width="100%" controls poster="site/shots/papan.jpg"><source src="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4" type="video/mp4"></video>
 
 Alurnya persis seperti di atas: papan, timer, konfirmasi selesai, riwayat,
 pengaturan, dan bantuan.
