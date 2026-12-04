@@ -62,7 +62,7 @@ ikon, group icon, dan VERSION di `.rsrc`.
 | DND | default otomatis; manual tidak mengubah setting; fake controller enable/restore sekali dan membaca status; gagal enable jatuh ke manual; enable yang gagal tetapi mungkin sudah menulis tetap menyimpan pemulihan; gagal restore bisa diulang; banner gagal menyebut Buka Pengaturan |
 | Instance | hanya satu jendela; peluncuran kedua memberi sinyal dan keluar |
 | i18n | toggle ID/EN, akronim PUNGKAS lengkap di dua bahasa |
-| Render | `egui_kittest` memastikan merek, Q1–Q4, banner DND, tombol pengaturan, popup selesai, dialog konfirmasi ✓, peringatan pindah timer, tombol konfirmasi kedua, tawaran istirahat, panel riwayat dengan filter dan halaman, toast undo, versi dan centang pembaruan, kontak Kredit, serta bagian Data tergambar; banner DND dan istirahat tetap satu baris dan baris ke-8 muat di 420×640; teks tombol banner kontras di semua keadaan; tutup memakai chip 24 px yang sama di header dan modal dan ukurannya tidak berubah saat hover |
+| Render | `egui_kittest` memastikan merek, Q1–Q4, banner DND, tombol pengaturan, popup selesai, dialog konfirmasi ✓, peringatan pindah timer, tombol konfirmasi kedua, tawaran istirahat, panel riwayat dengan filter dan halaman, toast undo, versi dan centang pembaruan, kontak Kredit, serta bagian Data tergambar; banner DND dan istirahat tetap satu baris dan baris ke-8 muat di 420×640; teks tombol banner kontras di semua keadaan; tutup memakai chip 24 px yang sama di header dan modal dan ukurannya tidak berubah saat hover; judul bulan kalender berada di tengah antara panah; salinan baris judul pendek tetap menaruh tombol selesai di tepi kanan; tombol “Yakin hapus?” berubah isi saat hover; kotak centang memakai kursor tangan |
 
 ## Gate per milestone
 
@@ -116,17 +116,22 @@ Belum dijalankan. Centang setelah aplikasi nyata bisa dibuka.
 - [ ] Riwayat: filter kalender, 10 entri per halaman, Salin dan Ekspor CSV
       mengikuti filter di semua halaman; dialog Simpan sebagai bawaan Windows
       muncul dan file CSV terbuka rapi di Excel.
-- [ ] Kalender: panah bulan tidak menutup popup, bulan dan tahun terlihat di
-      tengah, hari bertitik menandai tanggal berisi riwayat, Sabtu/Minggu
-      memakai aksen, hari ini ber-outline, dan tanggal terpilih terisi.
+- [ ] Kalender: panah bulan tidak menutup popup, judul bulan dan tahun tepat di
+      tengah antara kedua panah, hari bertitik menandai tanggal berisi riwayat,
+      Sabtu/Minggu memakai aksen, hari ini ber-outline, dan tanggal terpilih
+      terisi.
 - [ ] Salin menghasilkan satu baris per tugas dengan menit rencana dan menit
       fokus; labelnya mengikuti bahasa aktif.
 - [ ] Seret titik kiri baris memindahkan tugas; salinan baris menempel di kursor,
       baris asal meredup, garis tujuan terlihat, baris lain bergeser, dan timer
       yang aktif ikut pindah. Menyeret judul tidak memindahkan baris dan tidak
       menyeleksi teks.
+- [ ] Salinan baris tetap utuh untuk judul pendek: durasi timer dan tombol
+      prioritas menempel di tepi kanan, tidak berkumpul di dekat judul.
 - [ ] Kursor berubah jadi tangan saat menunjuk timer/prioritas/selesai, jadi
       teks di kolom judul, cakar saat menyeret, dan dilarang di tombol redup.
+- [ ] Kursor juga jadi tangan di tombol dan kotak centang Riwayat, Bantuan,
+      Filosofi, Kredit, dan Pengaturan.
 - [ ] Tab Kredit: email dan LinkedIn bisa diklik, versi aplikasi terlihat.
 
 ### Jendela
@@ -159,7 +164,8 @@ Belum dijalankan. Centang setelah aplikasi nyata bisa dibuka.
 - [ ] Kalau registry menolak perubahan, catatan singkat muncul di Pengaturan dan
       centang kembali ke pilihan sebelumnya.
 - [ ] Bagian **Data** menampilkan jumlah sesi. **Hapus riwayat** berubah jadi
-      **Yakin hapus?**; tekanan kedua mengosongkan riwayat dan penanda kalender,
+      **Yakin hapus?**; saat disorot, tombol konfirmasi itu berubah warna
+      dengan jelas. Tekanan kedua mengosongkan riwayat dan penanda kalender,
       tetapi papan dan timer yang sedang jalan tidak berubah.
 - [ ] **Bersihkan cache** menghapus `update\`, `storage.log*`, dan `dnd.log*`,
       lalu menampilkan "Cache dibersihkan."; `settings.json`, `board.json`,
@@ -220,8 +226,8 @@ privat; pemeriksaan akan gagal dan itu benar.
 
 - [ ] Saat mulai, pemeriksaan otomatis berjalan tanpa popup; ikon Pengaturan
       diberi titik bila ada rilis baru.
-- [ ] Pengaturan selalu menampilkan "Versi saat ini 0.1.1"; saat ada rilis baru
-      tampil "0.1.1 » 0.2.0".
+- [ ] Pengaturan selalu menampilkan "Versi saat ini 0.1.2"; saat ada rilis baru
+      tampil "0.1.2 » 0.2.0".
 - [ ] Membuka Pengaturan atau menekan **Periksa pembaruan** menampilkan popup
       berisi catatan rilis, **Perbarui sekarang**, **Nanti**, dan **Abaikan
       versi ini**.
@@ -232,17 +238,21 @@ privat; pemeriksaan akan gagal dan itu benar.
       memeriksa sekarang.
 - [ ] Tanpa jaringan, bagian pembaruan menampilkan catatan gagal; papan, timer,
       riwayat, dan DND tetap jalan. Tidak ada crash atau dialog yang memblokir.
-- [ ] Rilis uji dengan tag lebih baru (misalnya `v0.1.1`) memunculkan
-      "Versi 0.1.1 tersedia." dan tombol **Unduh dan pasang**.
-- [ ] Build x64 memilih `Pungkas-0.1.1-windows-x64.zip`; build x86 memilih
+- [ ] Rilis uji dengan tag lebih baru (misalnya `v0.1.3`) memunculkan
+      "Versi 0.1.3 tersedia." dan tombol **Unduh dan pasang**.
+- [ ] Build x64 memilih `Pungkas-0.1.3-windows-x64.zip`; build x86 memilih
       `-windows-x86.zip`.
+- [ ] Unduhan aset dari `github.com/.../releases/download/...` mengikuti
+      pengalihan 302 ke `release-assets.githubusercontent.com`; tidak muncul
+      "redirect without a Location header".
 - [ ] Unduhan selesai, checksum cocok, lalu muncul "Siap dipasang. Mulai ulang
       untuk memperbarui." dan tombol **Mulai ulang**.
 - [ ] Klik **Mulai ulang**: jendela lama menutup, helper tidak menampilkan
       jendela, build baru terbuka, dan versi di Pengaturan berubah.
 - [ ] Setelah restart, `%APPDATA%\Pungkas\update\<arch>\` bersih (atau hanya
       berisi `last-error.txt` bila gagal) dan tidak ada `pungkas-old-*.exe`
-      yang tertinggal.
+      yang tertinggal. Kalau helper sempat meninggalkan salinan, salinan itu
+      terhapus saat Pungkas dibuka lagi.
 - [ ] Kalau helper gagal (misalnya exe terkunci antivirus), build lama terbuka,
       staging yang gagal dibersihkan, dan Pengaturan menampilkan **Nggak bisa
       memasang pembaruan.** beserta alasan singkatnya sekali; tombol **Mulai

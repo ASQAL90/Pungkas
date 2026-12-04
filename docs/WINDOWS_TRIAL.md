@@ -253,22 +253,28 @@ Jalankan di Windows 10 32-bit, atau di Windows 64-bit lewat WOW64.
 
 ### 4.8 Pembaruan dari GitHub
 
-Rilis uji harus publik dan memakai tag `v0.1.1` atau lebih baru. Jangan menguji
+Rilis uji harus publik dan memakai tag yang lebih baru dari build yang diuji.
+Jangan menguji
 dengan repo privat: pemeriksaan tanpa login memang akan gagal.
 
 - [ ] Buka Pengaturan saat online: bagian **Pembaruan** memeriksa sebentar,
-      lalu menampilkan "Sudah versi terbaru (0.1.0)." bila rilis uji belum ada.
+      lalu menampilkan "Sudah versi terbaru (0.1.2)." bila rilis uji belum ada.
 - [ ] Cabut jaringan, buka ulang aplikasi: bagian pembaruan menampilkan catatan
       gagal; papan, timer, riwayat, dan DND tetap berjalan.
-- [ ] Publikasikan rilis `v0.1.1` berisi ZIP x64/x86 dan `SHA256SUMS.txt`. Buka
-      ulang Pengaturan: "Versi 0.1.1 tersedia." dan tombol **Unduh dan pasang**.
+- [ ] Publikasikan rilis uji (misalnya `v0.1.3`) berisi ZIP x64/x86 dan
+      `SHA256SUMS.txt`. Buka ulang Pengaturan: "Versi 0.1.3 tersedia." dan tombol
+      **Unduh dan pasang**.
 - [ ] Di build x64, unduhan memakai ZIP x64; di build x86, ZIP x86. Ukuran dan
       nama aset bisa dicek di `%APPDATA%\Pungkas\update\` selama unduhan.
 - [ ] Setelah selesai: "Siap dipasang. Mulai ulang untuk memperbarui."
 - [ ] Klik **Mulai ulang**. Tidak ada jendela helper yang muncul; aplikasi baru
-      terbuka dengan versi 0.1.1 dan data papan/riwayat tetap ada.
+      terbuka dengan versi 0.1.3 dan data papan/riwayat tetap ada.
+- [ ] Unduhan mengikuti pengalihan GitHub ke
+      `release-assets.githubusercontent.com`; tidak ada catatan
+      "redirect without a Location header".
 - [ ] Setelah restart, folder `update` bersih dan tidak ada
-      `pungkas-old-*.exe` yang tertinggal.
+      `pungkas-old-*.exe` yang tertinggal. Salinan lama yang sempat tertinggal
+      terhapus saat Pungkas dibuka lagi.
 - [ ] Sebelum mengunduh, **Bersihkan cache** di bagian **Data** menghapus
       `update\`, `storage.log*`, dan `dnd.log*`, lalu menampilkan
       "Cache dibersihkan."; `settings.json`, `board.json`, `history.json`, dan
@@ -278,8 +284,8 @@ dengan repo privat: pemeriksaan tanpa login memang akan gagal.
       berkas staging tidak hilang sebelum restart.
 - [ ] Rusak checksum (unggah ZIP berbeda atau ubah `SHA256SUMS.txt`): unduhan
       ditolak, aplikasi lama tetap jalan, catatan gagal muncul.
-- [ ] Rilis uji yang hanya berisi ZIP bernama versi lama (misalnya tag `v0.1.1`
-      tetapi aset `Pungkas-0.1.0-windows-x64.zip`) tidak menawarkan unduhan.
+- [ ] Rilis uji yang hanya berisi ZIP bernama versi lama (misalnya tag `v0.1.3`
+      tetapi aset `Pungkas-0.1.2-windows-x64.zip`) tidak menawarkan unduhan.
 - [ ] Tutup aplikasi setelah unduhan selesai, lalu buka lagi: tombol
       **Mulai ulang** masih tersedia tanpa mengunduh ulang.
 - [ ] `pungkas.exe` dijalankan dari folder read-only: pembaruan gagal dengan

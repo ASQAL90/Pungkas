@@ -91,6 +91,10 @@ This build is not signed, so SmartScreen may warn on first launch; choose
 **More info**, then **Run anyway**. To check the download, compare it with
 `SHA256SUMS.txt` in the same release.
 
+If you are still using 0.1.0 or 0.1.1, download the latest version once by
+hand. Automatic updates from those two versions do not work yet; 0.1.2 fixes
+them.
+
 ## Privacy
 
 All data is stored on your own computer (`%APPDATA%\Pungkas\`). There is no

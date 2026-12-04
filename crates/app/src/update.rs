@@ -542,6 +542,36 @@ fn swap_and_restart() -> Result<(), String> {
     }
 }
 
+/// Remove helper copies left beside the executable by an earlier swap.
+///
+/// The helper runs from `pungkas-old-<pid>.exe`, so it cannot delete its own
+/// image. Once the new build starts, the copy is unlocked and can be removed
+/// on the next normal launch.
+fn cleanup_stale_in(dir: &Path) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if name.starts_with("pungkas-old-") && name.ends_with(".exe") {
+            let _ = fs::remove_file(entry.path());
+        }
+    }
+}
+
+/// Clean helper copies next to the running executable. Missing files, locked
+/// files, and an unreadable directory are ignored: cleanup must never stop the
+/// app from starting.
+pub fn cleanup_stale_executables() {
+    let Ok(exe) = std::env::current_exe() else {
+        return;
+    };
+    if let Some(dir) = exe.parent() {
+        cleanup_stale_in(dir);
+    }
+}
+
 fn record_apply_error(error: &str) {
     let dir = update_dir();
     let _ = fs::create_dir_all(&dir);
@@ -724,7 +754,7 @@ mod net {
     use std::ffi::c_void;
 
     use windows::core::PCWSTR;
-    use windows::Win32::Foundation::GetLastError;
+    use windows::Win32::Foundation::{GetLastError, ERROR_INSUFFICIENT_BUFFER};
     use windows::Win32::Networking::WinHttp::{
         WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest,
         WinHttpQueryDataAvailable, WinHttpQueryHeaders, WinHttpReadData, WinHttpReceiveResponse,
@@ -769,6 +799,11 @@ mod net {
 
     fn query_header(request: *mut c_void, flag: u32) -> Option<String> {
         let mut bytes = 0u32;
+        // The null-buffer probe is expected to fail with
+        // ERROR_INSUFFICIENT_BUFFER while it fills `bytes` with the size the
+        // header needs. Treating that expected failure as fatal made every
+        // GitHub release redirect look like a missing Location header. A
+        // missing header reports a different error and leaves `bytes` at zero.
         let first = unsafe {
             WinHttpQueryHeaders(
                 request,
@@ -779,7 +814,10 @@ mod net {
                 std::ptr::null_mut(),
             )
         };
-        if first.is_err() || bytes == 0 {
+        if first.is_err() && last_error() != ERROR_INSUFFICIENT_BUFFER.0 {
+            return None;
+        }
+        if bytes == 0 {
             return None;
         }
         let mut buffer = vec![0u16; (bytes as usize).div_ceil(2) + 1];
@@ -994,6 +1032,35 @@ mod net {
         }
         Err("too many redirects".to_owned())
     }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        /// Regression: GitHub answers a release asset URL with a 302 whose
+        /// `Location` is read through a null-buffer probe. WinHTTP reports
+        /// ERROR_INSUFFICIENT_BUFFER on that probe; treating it as a failure
+        /// made every update fail with "redirect without a Location header".
+        #[test]
+        fn github_release_download_reports_a_redirect_location() {
+            let url = parse(
+                "https://github.com/ASQAL90/Pungkas/releases/download/v0.1.1/Pungkas-0.1.1-windows-x64.zip",
+            )
+            .unwrap();
+            let (status, body) =
+                request(&url, &[("User-Agent", "Pungkas-updater-test")], 64 * 1024)
+                    .expect("release request");
+            assert!(
+                (300..400).contains(&status),
+                "expected a redirect, got HTTP {status}"
+            );
+            let location = String::from_utf8(body).expect("Location should be UTF-8");
+            assert!(
+                next(&url, &location).is_ok(),
+                "unexpected Location: {location}"
+            );
+        }
+    }
 }
 #[cfg(test)]
 mod tests {
@@ -1202,5 +1269,28 @@ bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb *Pungkas-0.1.0-
             env!("CARGO_PKG_REPOSITORY"),
             "https://github.com/ASQAL90/Pungkas"
         );
+    }
+
+    #[test]
+    fn stale_helper_copies_are_removed_without_touching_other_files() {
+        let dir = std::env::temp_dir().join(format!("pungkas-cleanup-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        for name in [
+            "pungkas.exe",
+            "pungkas-old-123.exe",
+            "pungkas-new-123.exe",
+            "notes.txt",
+        ] {
+            fs::write(dir.join(name), b"x").unwrap();
+        }
+
+        cleanup_stale_in(&dir);
+
+        assert!(!dir.join("pungkas-old-123.exe").exists());
+        assert!(dir.join("pungkas.exe").exists());
+        assert!(dir.join("pungkas-new-123.exe").exists());
+        assert!(dir.join("notes.txt").exists());
+        let _ = fs::remove_dir_all(&dir);
     }
 }

@@ -251,10 +251,9 @@ pub fn show(
             ui.separator();
             ui.add_space(8.0);
 
-            if ui
-                .checkbox(&mut value, RichText::new(strings.close_to_tray).size(13.0))
-                .changed()
-            {
+            let response = ui.checkbox(&mut value, RichText::new(strings.close_to_tray).size(13.0));
+            crate::cursor::pointing(&response);
+            if response.changed() {
                 action = SettingsAction::SetCloseToTray(value);
             }
             ui.add_space(2.0);
@@ -268,13 +267,12 @@ pub fn show(
             );
 
             ui.add_space(10.0);
-            if ui
-                .checkbox(
-                    &mut startup,
-                    RichText::new(strings.start_with_windows).size(13.0),
-                )
-                .changed()
-            {
+            let response = ui.checkbox(
+                &mut startup,
+                RichText::new(strings.start_with_windows).size(13.0),
+            );
+            crate::cursor::pointing(&response);
+            if response.changed() {
                 action = SettingsAction::SetStartWithWindows(startup);
             }
             ui.add_space(2.0);
@@ -434,10 +432,9 @@ fn update_section(
 
     ui.add_space(6.0);
     let mut auto = update.auto_check;
-    if ui
-        .checkbox(&mut auto, RichText::new(strings.update_auto).size(12.0))
-        .changed()
-    {
+    let response = ui.checkbox(&mut auto, RichText::new(strings.update_auto).size(12.0));
+    crate::cursor::pointing(&response);
+    if response.changed() {
         *action = SettingsAction::SetAutoCheck(auto);
     }
     ui.add_space(1.0);
@@ -521,15 +518,37 @@ fn data_section(
         } else {
             theme::ink(dark)
         };
-        let mut history = egui::Button::new(RichText::new(label).size(11.5).color(color))
-            .min_size(Vec2::new(0.0, 26.0));
-        if armed {
-            history = history
-                .fill(accent)
-                .stroke(Stroke::new(1.5, accent))
-                .corner_radius(CornerRadius::same(5));
-        }
-        if ui.add(history).clicked() {
+        let clicked = if armed {
+            // A custom `fill` would suppress egui's hover veil, so the armed
+            // state paints its hover colour through the widget visuals
+            // instead. The button still answers with a visible shade change.
+            ui.scope(|ui| {
+                let widgets = &mut ui.style_mut().visuals.widgets;
+                widgets.inactive.weak_bg_fill = accent;
+                widgets.inactive.bg_fill = accent;
+                widgets.inactive.bg_stroke = Stroke::new(1.5, accent);
+                widgets.hovered.weak_bg_fill = theme::confirm_hover(dark);
+                widgets.hovered.bg_fill = theme::confirm_hover(dark);
+                widgets.hovered.bg_stroke = Stroke::new(1.5, theme::ink(dark));
+                widgets.active.weak_bg_fill = theme::confirm_hover(dark);
+                widgets.active.bg_fill = theme::confirm_hover(dark);
+                widgets.active.bg_stroke = Stroke::new(1.5, theme::ink(dark));
+                ui.add(
+                    egui::Button::new(RichText::new(label).size(11.5).color(color))
+                        .min_size(Vec2::new(0.0, 26.0))
+                        .corner_radius(CornerRadius::same(5)),
+                )
+                .clicked()
+            })
+            .inner
+        } else {
+            ui.add(
+                egui::Button::new(RichText::new(label).size(11.5).color(color))
+                    .min_size(Vec2::new(0.0, 26.0)),
+            )
+            .clicked()
+        };
+        if clicked {
             *action = if armed {
                 SettingsAction::ClearHistory
             } else {
@@ -1035,5 +1054,74 @@ mod tests {
             .bounding_box()
             .expect("bottom close button has a layout box");
         assert!(bottom.y1 < 640.0, "settings end at {}", bottom.y1);
+    }
+
+    #[test]
+    fn armed_delete_button_paints_a_different_fill_on_hover() {
+        let data = DataView {
+            history_count: 1,
+            clear_history_armed: true,
+            ..DataView::default()
+        };
+        let mut harness = Harness::new_ui(|ui| {
+            let _ = show(
+                ui,
+                Lang::Id,
+                true,
+                true,
+                false,
+                &UpdateView::default(),
+                &data,
+            );
+        });
+        harness.run();
+
+        fn has_fill(shapes: &[egui::epaint::ClippedShape], color: Color32) -> bool {
+            shapes.iter().any(
+                |clipped| matches!(&clipped.shape, egui::Shape::Rect(rect) if rect.fill == color),
+            )
+        }
+
+        let (base, hover) = if has_fill(&harness.output().shapes, theme::finished(false)) {
+            (theme::finished(false), theme::confirm_hover(false))
+        } else if has_fill(&harness.output().shapes, theme::finished(true)) {
+            (theme::finished(true), theme::confirm_hover(true))
+        } else {
+            panic!("the armed button should start with the destructive fill");
+        };
+
+        harness.get_by_label("Yakin hapus?").hover();
+        harness.run();
+
+        assert!(
+            has_fill(&harness.output().shapes, hover),
+            "hovering the armed button should replace {base:?} with the confirm hover fill"
+        );
+    }
+
+    #[test]
+    fn checkbox_hover_uses_the_pointing_hand() {
+        let mut harness = Harness::new_ui(|ui| {
+            let _ = show(
+                ui,
+                Lang::Id,
+                true,
+                true,
+                false,
+                &UpdateView::default(),
+                &DataView::default(),
+            );
+        });
+        harness.run();
+
+        harness
+            .get_by_label(Lang::Id.strings().close_to_tray)
+            .hover();
+        harness.run();
+
+        assert_eq!(
+            harness.output().platform_output.cursor_icon,
+            egui::CursorIcon::PointingHand
+        );
     }
 }

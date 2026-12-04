@@ -1003,7 +1003,7 @@ fn paint_drag_ghost(
         spread: 0,
         color: Color32::from_black_alpha(if dark { 130 } else { 60 }),
     };
-    let metrics = RowMetrics::for_width((width - 6.0).max(60.0));
+    let metrics = RowMetrics::for_width(width);
 
     egui::Area::new(egui::Id::unique("pungkas-drag-ghost"))
         .order(egui::Order::Tooltip)
@@ -1022,6 +1022,11 @@ fn paint_drag_ghost(
                         Vec2::new(metrics.total(), height),
                         Layout::left_to_right(Align::Center),
                         |ui| {
+                            // Reserve the whole row before painting. The
+                            // painted columns below do not allocate their own
+                            // width, so without this a short title would pull
+                            // the timer and the buttons towards the middle.
+                            ui.set_min_size(Vec2::new(metrics.total(), height));
                             ui.spacing_mut().item_spacing.x = RowMetrics::GAP;
 
                             // Grip dots, same position and colour as the live row.
@@ -1043,9 +1048,13 @@ fn paint_drag_ghost(
                             // Task title: flush left with an underline, exactly
                             // like the field in the live row.
                             let title_slot = ui.allocate_ui_with_layout(
-                                Vec2::new(metrics.title, 20.0),
+                                Vec2::new(metrics.title, 24.0),
                                 Layout::left_to_right(Align::Center),
                                 |ui| {
+                                    // Claim the full title column even when
+                                    // the text is short, so the timer column
+                                    // always starts at the same x position.
+                                    ui.set_min_width(metrics.title);
                                     ui.add(
                                         egui::Label::new(
                                             RichText::new(title).size(14.5).color(theme::ink(dark)),
@@ -1075,6 +1084,7 @@ fn paint_drag_ghost(
                                 Vec2::new(metrics.timer, height),
                                 Layout::top_down(Align::Min),
                                 |ui| {
+                                    ui.set_min_size(Vec2::new(metrics.timer, height));
                                     ui.spacing_mut().item_spacing.y = 1.0;
                                     // Duration chip, drawn like the combo box.
                                     let (duration_rect, _) = ui.allocate_exact_size(
@@ -1165,6 +1175,7 @@ fn paint_drag_ghost(
                                 Vec2::new(metrics.prio, 41.0),
                                 Layout::top_down(Align::Min),
                                 |ui| {
+                                    ui.set_min_width(metrics.prio);
                                     ui.spacing_mut().item_spacing.y = 2.0;
                                     for up in [true, false] {
                                         let rect = egui::Rect::from_min_size(
@@ -1204,9 +1215,10 @@ fn paint_drag_ghost(
 
                             // Finish button: round ring with a check mark.
                             ui.allocate_ui_with_layout(
-                                Vec2::new(metrics.done, 41.0),
+                                Vec2::new(metrics.done, 30.0),
                                 Layout::top_down(Align::Min),
                                 |ui| {
+                                    ui.set_min_width(metrics.done);
                                     let rect = egui::Rect::from_center_size(
                                         ui.cursor().min + Vec2::new(15.0, 15.0),
                                         Vec2::splat(metrics.done),
@@ -1846,6 +1858,48 @@ mod tests {
         assert!(
             bottom <= 620.0,
             "row 8 ends at {bottom}, below the 640 px window"
+        );
+    }
+
+    #[test]
+    fn drag_ghost_keeps_the_finish_ring_at_the_right_edge_for_a_short_title() {
+        let mut harness = Harness::new_ui(|ui| {
+            paint_drag_ghost(
+                ui.ctx(),
+                pos2(10.0, 10.0),
+                Vec2::new(360.0, 44.0),
+                "A",
+                "25:00",
+                25,
+                "mnt",
+                false,
+                false,
+                true,
+                Quadrant::Q1,
+                false,
+            );
+        });
+        harness.run();
+
+        let ring_x = harness
+            .output()
+            .shapes
+            .iter()
+            .find_map(|clipped| match &clipped.shape {
+                egui::Shape::Circle(circle) if (circle.radius - 14.0).abs() < 0.01 => {
+                    Some(circle.center.x)
+                }
+                _ => None,
+            })
+            .expect("the ghost should paint its finish ring");
+
+        // The ghost starts at x = 10 and is 360 wide. Its right margin is
+        // 3 px, and the ring is centred in a 30 px column, so the expected
+        // centre is 352. A collapsed title column used to pull this towards
+        // the middle of the row.
+        assert!(
+            ring_x > 330.0,
+            "finish ring drifted away from the right edge: x = {ring_x}"
         );
     }
 }
