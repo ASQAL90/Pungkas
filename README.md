@@ -67,25 +67,25 @@ Semua gambar diambil dari aplikasi asli di Windows 11.
 
 Tema gelap:
 
-[![Papan fokus Pungkas di desktop Windows 11, tema gelap](site/shots/papan.jpg)](site/shots/papan.jpg)
+[![Papan fokus Pungkas di desktop Windows 11, tema gelap](site/shots/papan.webp)](site/shots/papan.webp)
 
 Tema terang:
 
-[![Papan fokus Pungkas di desktop Windows 11, tema terang](site/shots/papan-terang.jpg)](site/shots/papan-terang.jpg)
+[![Papan fokus Pungkas di desktop Windows 11, tema terang](site/shots/papan-terang.webp)](site/shots/papan-terang.webp)
 
 | | |
 | --- | --- |
-| [![Timer fokus Pungkas berjalan dengan Jangan Ganggu otomatis aktif](site/shots/timer.png)](site/shots/timer.png) | [![Dialog konfirmasi pindah timer Pungkas](site/shots/pindah-tugas.png)](site/shots/pindah-tugas.png) |
+| [![Timer fokus Pungkas berjalan dengan Jangan Ganggu otomatis aktif](site/shots/timer.webp)](site/shots/timer.webp) | [![Dialog konfirmasi pindah timer Pungkas](site/shots/pindah-tugas.webp)](site/shots/pindah-tugas.webp) |
 | Timer fokus berjalan; Jangan Ganggu Windows menyala otomatis. | Pindah tugas saat timer berjalan selalu minta konfirmasi. |
-| [![Dialog selesaikan tugas Pungkas](site/shots/konfirmasi.png)](site/shots/konfirmasi.png) | [![Tombol batalkan penyelesaian tugas Pungkas dengan hitungan 5 detik](site/shots/batal-selesai.png)](site/shots/batal-selesai.png) |
+| [![Dialog selesaikan tugas Pungkas](site/shots/konfirmasi.webp)](site/shots/konfirmasi.webp) | [![Tombol batalkan penyelesaian tugas Pungkas dengan hitungan 5 detik](site/shots/batal-selesai.webp)](site/shots/batal-selesai.webp) |
 | Setelah timer habis, Pungkas bertanya apakah tugas sudah selesai. | Salah menekan selesai? Ada 5 detik untuk membatalkan. |
-| [![Menggeser tugas ke kotak prioritas lain di papan Pungkas](site/shots/drag-prioritas.png)](site/shots/drag-prioritas.png) | [![Daftar riwayat tugas selesai di Pungkas](site/shots/riwayat.png)](site/shots/riwayat.png) |
+| [![Menggeser tugas ke kotak prioritas lain di papan Pungkas](site/shots/drag-prioritas.webp)](site/shots/drag-prioritas.webp) | [![Daftar riwayat tugas selesai di Pungkas](site/shots/riwayat.webp)](site/shots/riwayat.webp) |
 | Geser tugas ke kotak prioritas lain, bukan hanya lewat tombol naik-turun. | Riwayat tugas selesai, tersimpan di komputer sendiri. |
-| [![Kalender penyaring riwayat Pungkas](site/shots/kalender.png)](site/shots/kalender.png) | [![Halaman pengaturan Pungkas](site/shots/pengaturan.png)](site/shots/pengaturan.png) |
+| [![Kalender penyaring riwayat Pungkas](site/shots/kalender.webp)](site/shots/kalender.webp) | [![Halaman pengaturan Pungkas](site/shots/pengaturan.webp)](site/shots/pengaturan.webp) |
 | Saring riwayat lewat kalender. | Pengaturan startup, pembaruan, dan data. |
-| [![Halaman bantuan Pungkas](site/shots/bantuan.png)](site/shots/bantuan.png) | [![Halaman filosofi Pungkas](site/shots/filosofi.png)](site/shots/filosofi.png) |
+| [![Halaman bantuan Pungkas](site/shots/bantuan.webp)](site/shots/bantuan.webp) | [![Halaman filosofi Pungkas](site/shots/filosofi.webp)](site/shots/filosofi.webp) |
 | Bantuan berisi cara pakai singkat. | Filosofi tujuh langkah Pungkas. |
-| [![Halaman kredit Pungkas](site/shots/kredit.png)](site/shots/kredit.png) | |
+| [![Halaman kredit Pungkas](site/shots/kredit.webp)](site/shots/kredit.webp) | |
 | Kredit, lisensi, dan kontak. | |
 
 ## Video simulasi antarmuka
@@ -93,7 +93,7 @@ Tema terang:
 Bukan rekaman aplikasi asli, melainkan simulasi yang direkam dari tiruan
 tampilan:
 
-<video width="100%" controls poster="site/shots/papan.jpg"><source src="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4" type="video/mp4"></video>
+<video width="100%" controls poster="site/shots/papan.webp"><source src="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4" type="video/mp4"></video>
 
 Alurnya persis seperti di atas: papan, timer, konfirmasi selesai, riwayat,
 pengaturan, dan bantuan.

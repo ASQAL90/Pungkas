@@ -67,25 +67,25 @@ All images are from the real app on Windows 11.
 
 Dark theme:
 
-[![Pungkas focus board on a Windows 11 desktop, dark theme](site/shots/papan.jpg)](site/shots/papan.jpg)
+[![Pungkas focus board on a Windows 11 desktop, dark theme](site/shots/papan.webp)](site/shots/papan.webp)
 
 Light theme:
 
-[![Pungkas focus board on a Windows 11 desktop, light theme](site/shots/papan-terang.jpg)](site/shots/papan-terang.jpg)
+[![Pungkas focus board on a Windows 11 desktop, light theme](site/shots/papan-terang.webp)](site/shots/papan-terang.webp)
 
 | | |
 | --- | --- |
-| [![Pungkas focus timer running with automatic Do Not Disturb active](site/shots/timer.png)](site/shots/timer.png) | [![Pungkas timer switch confirmation dialog](site/shots/pindah-tugas.png)](site/shots/pindah-tugas.png) |
+| [![Pungkas focus timer running with automatic Do Not Disturb active](site/shots/timer.webp)](site/shots/timer.webp) | [![Pungkas timer switch confirmation dialog](site/shots/pindah-tugas.webp)](site/shots/pindah-tugas.webp) |
 | A focus timer runs while Windows Do Not Disturb turns on automatically. | Switching tasks while a timer runs always asks for confirmation. |
-| [![Pungkas finish-task dialog](site/shots/konfirmasi.png)](site/shots/konfirmasi.png) | [![Pungkas undo-finish button with a five-second countdown](site/shots/batal-selesai.png)](site/shots/batal-selesai.png) |
+| [![Pungkas finish-task dialog](site/shots/konfirmasi.webp)](site/shots/konfirmasi.webp) | [![Pungkas undo-finish button with a five-second countdown](site/shots/batal-selesai.webp)](site/shots/batal-selesai.webp) |
 | When the timer ends, Pungkas asks whether the task is finished. | Pressed finish by mistake? There are five seconds to undo. |
-| [![Dragging a task to another priority box on the Pungkas board](site/shots/drag-prioritas.png)](site/shots/drag-prioritas.png) | [![Finished-task history list in Pungkas](site/shots/riwayat.png)](site/shots/riwayat.png) |
+| [![Dragging a task to another priority box on the Pungkas board](site/shots/drag-prioritas.webp)](site/shots/drag-prioritas.webp) | [![Finished-task history list in Pungkas](site/shots/riwayat.webp)](site/shots/riwayat.webp) |
 | Drag a task to another priority box, not only with the up and down buttons. | Finished-task history, stored on the computer. |
-| [![Pungkas history calendar filter](site/shots/kalender.png)](site/shots/kalender.png) | [![Pungkas settings page](site/shots/pengaturan.png)](site/shots/pengaturan.png) |
+| [![Pungkas history calendar filter](site/shots/kalender.webp)](site/shots/kalender.webp) | [![Pungkas settings page](site/shots/pengaturan.webp)](site/shots/pengaturan.webp) |
 | Filter history with the calendar. | Settings for startup, updates, and data. |
-| [![Pungkas help page](site/shots/bantuan.png)](site/shots/bantuan.png) | [![Pungkas philosophy page](site/shots/filosofi.png)](site/shots/filosofi.png) |
+| [![Pungkas help page](site/shots/bantuan.webp)](site/shots/bantuan.webp) | [![Pungkas philosophy page](site/shots/filosofi.webp)](site/shots/filosofi.webp) |
 | Help contains a short usage guide. | The seven-step Pungkas philosophy. |
-| [![Pungkas credits page](site/shots/kredit.png)](site/shots/kredit.png) | |
+| [![Pungkas credits page](site/shots/kredit.webp)](site/shots/kredit.webp) | |
 | Credits, licence, and contact. | |
 
 ## Interface simulation video
@@ -93,7 +93,7 @@ Light theme:
 This is not a recording of the real app. It is a simulation recorded from a
 recreation of the interface:
 
-<video width="100%" controls poster="site/shots/papan.jpg"><source src="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4" type="video/mp4"></video>
+<video width="100%" controls poster="site/shots/papan.webp"><source src="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4" type="video/mp4"></video>
 
 The flow matches the app: board, timer, finish confirmation, history, settings,
 and help.

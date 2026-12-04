@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pungkas — sticky notes for Windows</title>
+<meta name="description" content="Sticky notes on your desktop: write eight tasks, choose what to work on now, and finish them one at a time. For Windows, with no account and no telemetry.">
+<meta name="author" content="ASQAL90">
+<meta name="theme-color" content="#0e9f6e">
+<link rel="canonical" href="https://asqal90.github.io/Pungkas/en/">
+<link rel="alternate" hreflang="id" href="https://asqal90.github.io/Pungkas/">
+<link rel="alternate" hreflang="en" href="https://asqal90.github.io/Pungkas/en/">
+<link rel="alternate" hreflang="x-default" href="https://asqal90.github.io/Pungkas/">
+<link rel="icon" type="image/png" href="../icon-256.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta property="og:title" content="Pungkas — sticky notes for Windows">
+<meta property="og:description" content="Sticky notes on your desktop: eight tasks, four priority boxes, and one focus timer. For Windows, with no account and no telemetry.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://asqal90.github.io/Pungkas/en/">
+<meta property="og:site_name" content="ASQAL90">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:image" content="https://asqal90.github.io/Pungkas/og-image-en.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Pungkas — sticky notes and focus timer for Windows">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Pungkas — sticky notes for Windows">
+<meta name="twitter:description" content="Eight tasks, four priority boxes, one focus timer. For Windows, with no account and no telemetry.">
+<meta name="twitter:image" content="https://asqal90.github.io/Pungkas/og-image-en.jpg">
+<meta name="twitter:image:alt" content="Pungkas — sticky notes and focus timer for Windows">
+<style>
+  :root { color-scheme: light dark; --bg:#0b1220; --card:#121d33; --fg:#e9eefb; --muted:#a2b2cd; --accent:#0e9f6e; --link:#0e9f6e; --btn:#0a6b4a; --border:#233350; }
+  @media (prefers-color-scheme: light) { :root { --bg:#f5f8fc; --card:#ffffff; --fg:#0d1a2b; --muted:#4e6076; --border:#dbe4f0; --link:#0a6b4a; --btn:#0a6b4a; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--fg); line-height:1.65; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 48px 20px 64px; }
+  header { text-align: center; position: relative; }
+  .langswitch { position: absolute; top: 0; right: 0; display: flex; gap: 4px; padding: 3px; border: 1px solid var(--border); border-radius: 9px; background: var(--card); }
+  .langswitch button, .langswitch a { border:0; background:transparent; color:var(--muted); font:600 12px system-ui, sans-serif; padding:4px 9px; border-radius:6px; cursor:pointer; text-decoration:none; }
+  .langswitch button.active, .langswitch a.active { background:var(--btn); color:#fff; }
+  @media (max-width: 560px) { .langswitch { position: static; margin: 0 auto 14px; width: fit-content; } }
+  .logo { width: 96px; height: 96px; border-radius: 22px; margin: 0 auto 20px; display: block; }
+  h1 { font-size: 2.5rem; margin: 0 0 8px; letter-spacing: -.02em; }
+  .tagline { color: var(--muted); font-size: 1.08rem; margin: 0 auto 28px; max-width: 680px; }
+  .buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn { display: inline-block; padding: 12px 22px; border-radius: 10px; text-decoration: none; font-weight: 600; border: 1px solid var(--border); color: var(--fg); background: var(--card); }
+  .btn.primary { background: var(--btn); border-color: var(--btn); color: #fff; }
+  .meta { margin-top: 14px; color: var(--muted); font-size: .9rem; }
+  .notice { margin: 18px auto 0; max-width: 720px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--muted); font-size: .92rem; }
+  img.hero, video.hero { display: block; width: 100%; max-width: 960px; margin: 18px auto 0; border-radius: 12px; border: 1px solid var(--border); }
+  .hero-note { margin: 8px auto 0; max-width: 760px; text-align: center; color: var(--muted); font-size: .88rem; }
+  .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 22px; }
+  .shots figure.wide { grid-column: 1 / -1; }
+  @media (max-width: 700px) { .shots { grid-template-columns: 1fr; } }
+  .shots figure { margin: 0; }
+  .shots img { width: 100%; border-radius: 10px; border: 1px solid var(--border); display: block; }
+  .shots figcaption { margin-top: 6px; color: var(--muted); font-size: .88rem; }
+  .shots-meta { margin-top: 8px; color: var(--muted); font-size: .9rem; }
+  section { margin-top: 48px; }
+  h2 { font-size: 1.3rem; margin: 0 0 12px; }
+  ul { padding-left: 1.2rem; color: var(--muted); }
+  li { margin: 4px 0; }
+  a { color: var(--link); }
+  footer { margin-top: 56px; text-align: center; color: var(--muted); font-size: .9rem; }
+  footer a { color: inherit; }
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://asqal90.github.io/Pungkas/en/#page",
+      "url": "https://asqal90.github.io/Pungkas/en/",
+      "name": "Pungkas — sticky notes for Windows",
+      "description": "Sticky notes on your desktop: write eight tasks, choose what to work on now, and finish them one at a time. For Windows, with no account and no telemetry.",
+      "inLanguage": "en",
+      "isPartOf": { "@id": "https://asqal90.github.io/#website" },
+      "about": { "@id": "https://asqal90.github.io/Pungkas/#app" },
+      "primaryImageOfPage": { "@type": "ImageObject", "url": "https://asqal90.github.io/Pungkas/shots/papan.webp" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "ASQAL90", "item": "https://asqal90.github.io/" },
+        { "@type": "ListItem", "position": 2, "name": "Pungkas", "item": "https://asqal90.github.io/Pungkas/" },
+        { "@type": "ListItem", "position": 3, "name": "English", "item": "https://asqal90.github.io/Pungkas/en/" }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <nav class="langswitch" aria-label="Bahasa / Language">
+      <a href="../" hreflang="id" lang="id">ID</a>
+      <a href="./" class="active" hreflang="en" lang="en">EN</a>
+    </nav>
+    <img class="logo" src="../icon-256.png" width="256" height="256" alt="Pungkas icon">
+    <h1>Pungkas</h1>
+    <p class="tagline">Sticky notes on your desktop. Write eight tasks, pick the most important one, and work through them one at a time. For Windows, with no account, no telemetry, and all data kept on your own computer.</p>
+    <div class="buttons">
+      <a class="btn primary" href="https://github.com/asqal90/Pungkas/releases/latest">Download for Windows</a>
+      <a class="btn" href="https://github.com/asqal90/Pungkas/releases/latest">All releases</a>
+    </div>
+    <p class="meta">Windows 10/11 · x64 or x86 · extract and run</p>
+    <p class="notice">The current build is <strong>not signed</strong>, so Windows SmartScreen may show a warning. Downloads always point to the latest release.<br><strong>Already using 0.1.0 or 0.1.1?</strong> Download the latest version once by hand; automatic updates from those two versions do not work yet.</p>
+  </header>
+
+  <video class="hero" src="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4" poster="../shots/papan.webp" width="1280" height="720" controls preload="metadata" muted playsinline>
+    <a href="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4">Download the simulation video (60 seconds, MP4)</a>
+  </video>
+  <p class="hero-note">The poster is a real Pungkas screenshot from Windows 11; the video itself is still an interface simulation.</p>
+
+  <section>
+    <h2>Why I made this</h2>
+    <p>The story is not only about me. Around me, colleagues often freeze when tasks arrive at the same time. Everything feels important and urgent, and in the end nothing gets finished.</p>
+    <p>I want to share how I divide tasks. Humans cannot multitask; what we do is switch back and forth and lose focus.</p>
+    <p>I learned the Eisenhower matrix: sorting tasks by important and urgent. Some must be done now, some are scheduled, some are delegated to colleagues or someone else, and some are dropped. Those four boxes became the Pungkas board.</p>
+    <p>To focus, I use Pomodoro: one task, one timer, until it is done. That is why Pungkas has a focus timer. While the timer runs, the built-in Windows Do Not Disturb mode turns on automatically so other notifications do not break concentration.</p>
+    <p>When a task is large and will not finish in one sitting, break it into smaller pieces. Still large? Break it again. The goal is simple: finish all the work, one at a time.</p>
+  </section>
+
+  <section>
+    <h2>Screenshots</h2>
+    <p class="shots-meta"><em>Images are from the real app on Windows 11.</em></p>
+    <div class="shots">
+      <figure class="wide"><img src="../shots/papan-terang.webp" width="1280" height="720" alt="Pungkas focus board with eight tasks on a Windows 11 desktop, light theme" loading="lazy" decoding="async"><figcaption>The focus board on the desktop, light theme.</figcaption></figure>
+      <figure><img src="../shots/timer.webp" width="429" height="650" alt="Pungkas focus timer running with automatic Do Not Disturb active" loading="lazy" decoding="async"><figcaption>A focus timer runs while Windows Do Not Disturb turns on automatically.</figcaption></figure>
+      <figure><img src="../shots/pindah-tugas.webp" width="434" height="657" alt="Pungkas timer switch confirmation dialog" loading="lazy" decoding="async"><figcaption>Switching tasks while a timer runs always asks for confirmation.</figcaption></figure>
+      <figure><img src="../shots/konfirmasi.webp" width="438" height="649" alt="Pungkas finish-task dialog" loading="lazy" decoding="async"><figcaption>When the timer ends, Pungkas asks whether the task is finished.</figcaption></figure>
+      <figure><img src="../shots/batal-selesai.webp" width="435" height="649" alt="Pungkas undo-finish button with a five-second countdown" loading="lazy" decoding="async"><figcaption>Pressed finish by mistake? There are five seconds to undo.</figcaption></figure>
+      <figure><img src="../shots/drag-prioritas.webp" width="434" height="655" alt="Dragging a task to another priority box on the Pungkas board" loading="lazy" decoding="async"><figcaption>Drag a task to another priority box, not only with the up and down buttons.</figcaption></figure>
+      <figure><img src="../shots/riwayat.webp" width="434" height="648" alt="Finished-task history list in Pungkas" loading="lazy" decoding="async"><figcaption>Finished-task history, stored on the computer.</figcaption></figure>
+      <figure><img src="../shots/kalender.webp" width="434" height="660" alt="Pungkas history calendar filter" loading="lazy" decoding="async"><figcaption>Filter history with the calendar.</figcaption></figure>
+      <figure><img src="../shots/pengaturan.webp" width="431" height="654" alt="Pungkas settings page" loading="lazy" decoding="async"><figcaption>Settings for startup, updates, and data.</figcaption></figure>
+      <figure><img src="../shots/bantuan.webp" width="431" height="652" alt="Pungkas help page" loading="lazy" decoding="async"><figcaption>Help contains a short usage guide.</figcaption></figure>
+      <figure><img src="../shots/filosofi.webp" width="432" height="652" alt="Pungkas philosophy page" loading="lazy" decoding="async"><figcaption>The seven-step Pungkas philosophy.</figcaption></figure>
+      <figure><img src="../shots/kredit.webp" width="430" height="652" alt="Pungkas credits page" loading="lazy" decoding="async"><figcaption>Credits, licence, and contact.</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Main features</h2>
+    <ul>
+      <li>Eight task slots in four priority boxes. Everything stays visible, no scrolling.</li>
+      <li>A 30–120 minute focus timer. Only one runs at a time; switching asks for confirmation first.</li>
+      <li>While the timer runs, Windows notifications are muted automatically so focus stays unbroken.</li>
+      <li>When the timer ends, Pungkas asks: is this finished? Not yet? Take a 10-minute break first.</li>
+      <li>Finished tasks are kept in local history. Filter by date, copy, or export.</li>
+      <li>Data never leaves the computer. No account, no telemetry. The network is used only to check for updates.</li>
+      <li>Indonesian and English. Switch with the ID/EN links in the top-right corner.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Interface simulation video</h2>
+    <p>The video above is not a recording of the Windows app. It is a simulation recorded from a recreation of the interface. The flow matches the app: board, timer, finish confirmation, history, settings, and help.</p>
+  </section>
+
+  <section>
+    <h2>Documentation</h2>
+    <p><a href="https://github.com/asqal90/Pungkas#readme">README</a> · <a href="https://github.com/asqal90/Pungkas">Source code</a> · <a href="https://github.com/asqal90/Pungkas/releases">Releases</a></p>
+  </section>
+
+  <footer>
+    <span>Downloads and releases are on the releases page. Other projects:</span>
+    <a href="https://asqal90.github.io/">ASQAL90</a> ·
+    <a href="https://asqal90.github.io/PrayerAutomation/">Ayo Jama'ah!</a> ·
+    <a href="https://asqal90.github.io/TileKeeper/">TileKeeper</a>
+  </footer>
+</main>
+
+</body>
+</html>

@@ -3,11 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title id="pageTitle">Pungkas — catatan tempel untuk Windows</title>
-<meta name="description" id="metaDescription" content="Catatan tempel di desktop: tulis delapan tugas, pilih yang dikerjakan sekarang, dan selesaikan satu per satu. Untuk Windows, tanpa akun dan tanpa telemetri.">
+<title>Pungkas — catatan tempel untuk Windows</title>
+<meta name="description" content="Catatan tempel di desktop: tulis delapan tugas, pilih yang dikerjakan sekarang, dan selesaikan satu per satu. Untuk Windows, tanpa akun dan tanpa telemetri.">
 <meta name="author" content="ASQAL90">
 <meta name="theme-color" content="#0e9f6e">
 <link rel="canonical" href="https://asqal90.github.io/Pungkas/">
+<link rel="alternate" hreflang="id" href="https://asqal90.github.io/Pungkas/">
+<link rel="alternate" hreflang="en" href="https://asqal90.github.io/Pungkas/en/">
+<link rel="alternate" hreflang="x-default" href="https://asqal90.github.io/Pungkas/">
+<link rel="icon" type="image/png" href="icon-256.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta property="og:title" content="Pungkas — catatan tempel untuk Windows">
 <meta property="og:description" content="Catatan tempel di desktop: delapan tugas, empat kotak prioritas, dan satu timer fokus. Untuk Windows, tanpa akun dan tanpa telemetri.">
 <meta property="og:type" content="website">
@@ -16,6 +21,7 @@
 <meta property="og:locale" content="id_ID">
 <meta property="og:locale:alternate" content="en_US">
 <meta property="og:image" content="https://asqal90.github.io/Pungkas/og-image.jpg">
+<meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Pungkas — catatan tempel dan timer fokus untuk Windows">
@@ -23,23 +29,24 @@
 <meta name="twitter:title" content="Pungkas — catatan tempel untuk Windows">
 <meta name="twitter:description" content="Delapan tugas, empat kotak prioritas, satu timer fokus. Untuk Windows, tanpa akun dan tanpa telemetri.">
 <meta name="twitter:image" content="https://asqal90.github.io/Pungkas/og-image.jpg">
+<meta name="twitter:image:alt" content="Pungkas — catatan tempel dan timer fokus untuk Windows">
 <style>
-  :root { color-scheme: light dark; --bg:#0b1220; --card:#121d33; --fg:#e9eefb; --muted:#a2b2cd; --accent:#0e9f6e; --border:#233350; }
-  @media (prefers-color-scheme: light) { :root { --bg:#f5f8fc; --card:#ffffff; --fg:#0d1a2b; --muted:#4e6076; --border:#dbe4f0; } }
+  :root { color-scheme: light dark; --bg:#0b1220; --card:#121d33; --fg:#e9eefb; --muted:#a2b2cd; --accent:#0e9f6e; --link:#0e9f6e; --btn:#0a6b4a; --border:#233350; }
+  @media (prefers-color-scheme: light) { :root { --bg:#f5f8fc; --card:#ffffff; --fg:#0d1a2b; --muted:#4e6076; --border:#dbe4f0; --link:#0a6b4a; --btn:#0a6b4a; } }
   * { box-sizing: border-box; }
   body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--fg); line-height:1.65; }
   .wrap { max-width: 980px; margin: 0 auto; padding: 48px 20px 64px; }
   header { text-align: center; position: relative; }
   .langswitch { position: absolute; top: 0; right: 0; display: flex; gap: 4px; padding: 3px; border: 1px solid var(--border); border-radius: 9px; background: var(--card); }
-  .langswitch button { border:0; background:transparent; color:var(--muted); font:600 12px system-ui, sans-serif; padding:4px 9px; border-radius:6px; cursor:pointer; }
-  .langswitch button.active { background:var(--accent); color:#fff; }
+  .langswitch button, .langswitch a { border:0; background:transparent; color:var(--muted); font:600 12px system-ui, sans-serif; padding:4px 9px; border-radius:6px; cursor:pointer; text-decoration:none; }
+  .langswitch button.active, .langswitch a.active { background:var(--btn); color:#fff; }
   @media (max-width: 560px) { .langswitch { position: static; margin: 0 auto 14px; width: fit-content; } }
   .logo { width: 96px; height: 96px; border-radius: 22px; margin: 0 auto 20px; display: block; }
   h1 { font-size: 2.5rem; margin: 0 0 8px; letter-spacing: -.02em; }
   .tagline { color: var(--muted); font-size: 1.08rem; margin: 0 auto 28px; max-width: 680px; }
   .buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
   .btn { display: inline-block; padding: 12px 22px; border-radius: 10px; text-decoration: none; font-weight: 600; border: 1px solid var(--border); color: var(--fg); background: var(--card); }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary { background: var(--btn); border-color: var(--btn); color: #fff; }
   .meta { margin-top: 14px; color: var(--muted); font-size: .9rem; }
   .notice { margin: 18px auto 0; max-width: 720px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--muted); font-size: .92rem; }
   img.hero, video.hero { display: block; width: 100%; max-width: 960px; margin: 18px auto 0; border-radius: 12px; border: 1px solid var(--border); }
@@ -55,7 +62,7 @@
   h2 { font-size: 1.3rem; margin: 0 0 12px; }
   ul { padding-left: 1.2rem; color: var(--muted); }
   li { margin: 4px 0; }
-  a { color: var(--accent); }
+  a { color: var(--link); }
   footer { margin-top: 56px; text-align: center; color: var(--muted); font-size: .9rem; }
   footer a { color: inherit; }
 </style>
@@ -74,8 +81,16 @@
       "softwareVersion": "0.1.2",
       "inLanguage": "id-ID",
       "downloadUrl": "https://github.com/asqal90/Pungkas/releases/latest",
-      "screenshot": "https://asqal90.github.io/Pungkas/shots/papan.jpg",
+      "screenshot": "https://asqal90.github.io/Pungkas/shots/papan.webp",
       "license": "https://github.com/asqal90/Pungkas/blob/main/LICENSE",
+      "sameAs": "https://github.com/ASQAL90/Pungkas",
+      "featureList": [
+        "Delapan slot tugas di empat kotak prioritas",
+        "Timer fokus 30–120 menit dengan Jangan Ganggu otomatis",
+        "Riwayat tugas selesai yang tersimpan lokal",
+        "Tanpa akun dan tanpa telemetri"
+      ],
+      "video": { "@id": "https://asqal90.github.io/Pungkas/#demo-video" },
       "offers": { "@type": "Offer", "price": 0, "priceCurrency": "IDR" },
       "author": {
         "@type": "Person",
@@ -83,6 +98,17 @@
         "url": "https://asqal90.github.io/",
         "sameAs": ["https://github.com/asqal90", "https://linkedin.com/in/madinalani"]
       }
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://asqal90.github.io/Pungkas/#demo-video",
+      "name": "Pungkas — simulasi antarmuka",
+      "description": "Simulasi alur Pungkas: papan fokus, timer, konfirmasi selesai, riwayat, pengaturan, dan bantuan.",
+      "thumbnailUrl": "https://asqal90.github.io/Pungkas/shots/papan.webp",
+      "uploadDate": "2026-12-03T06:57:24Z",
+      "duration": "PT1M",
+      "contentUrl": "https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4",
+      "inLanguage": "id"
     },
     {
       "@type": "BreadcrumbList",
@@ -98,249 +124,84 @@
 <body>
 <main class="wrap">
   <header>
-    <div class="langswitch" role="group" aria-label="Bahasa / Language">
-      <button type="button" data-lang="id" class="active">ID</button>
-      <button type="button" data-lang="en">EN</button>
-    </div>
-    <img class="logo" src="icon-256.png" width="256" height="256" alt="Ikon Pungkas" id="logoImg">
+    <nav class="langswitch" aria-label="Bahasa / Language">
+      <a href="./" class="active" hreflang="id" lang="id">ID</a>
+      <a href="en/" hreflang="en" lang="en">EN</a>
+    </nav>
+    <img class="logo" src="icon-256.png" width="256" height="256" alt="Ikon Pungkas">
     <h1>Pungkas</h1>
-    <p class="tagline" data-t="tagline">Catatan tempel di desktop. Tulis delapan tugas, pilih yang paling penting, lalu kerjakan satu per satu sampai selesai. Untuk Windows, tanpa akun, tanpa telemetri, dan semua data tetap di komputer sendiri.</p>
+    <p class="tagline">Catatan tempel di desktop. Tulis delapan tugas, pilih yang paling penting, lalu kerjakan satu per satu sampai selesai. Untuk Windows, tanpa akun, tanpa telemetri, dan semua data tetap di komputer sendiri.</p>
     <div class="buttons">
-      <a class="btn primary" href="https://github.com/asqal90/Pungkas/releases/latest" data-t="download">Unduh untuk Windows</a>
-      <a class="btn" href="https://github.com/asqal90/Pungkas/releases/latest" data-t="allReleases">Semua rilis</a>
+      <a class="btn primary" href="https://github.com/asqal90/Pungkas/releases/latest">Unduh untuk Windows</a>
+      <a class="btn" href="https://github.com/asqal90/Pungkas/releases/latest">Semua rilis</a>
     </div>
-    <p class="meta" data-t="meta">Windows 10/11 · x64 atau x86 · cukup ekstrak dan jalankan</p>
-    <p class="notice" data-th="notice">Build saat ini <strong>belum ditandatangani</strong>, jadi Windows SmartScreen bisa menampilkan peringatan. Unduhan selalu mengarah ke rilis terbaru.<br><strong>Sudah memakai 0.1.0 atau 0.1.1?</strong> Unduh versi terbaru sekali secara manual; pembaruan otomatis dari kedua versi itu belum berfungsi.</p>
+    <p class="meta">Windows 10/11 · x64 atau x86 · cukup ekstrak dan jalankan</p>
+    <p class="notice">Build saat ini <strong>belum ditandatangani</strong>, jadi Windows SmartScreen bisa menampilkan peringatan. Unduhan selalu mengarah ke rilis terbaru.<br><strong>Sudah memakai 0.1.0 atau 0.1.1?</strong> Unduh versi terbaru sekali secara manual; pembaruan otomatis dari kedua versi itu belum berfungsi.</p>
   </header>
 
-  <video class="hero" src="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4" poster="shots/papan.jpg" width="1280" height="720" controls preload="metadata" muted playsinline>
-    <a href="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4" data-t="videoFallback">Unduh video simulasi (60 detik, MP4)</a>
+  <video class="hero" src="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4" poster="shots/papan.webp" width="1280" height="720" controls preload="metadata" muted playsinline>
+    <a href="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4">Unduh video simulasi (60 detik, MP4)</a>
   </video>
-  <p class="hero-note" data-t="heroNote">Poster memakai tangkapan layar asli Pungkas di Windows 11; videonya sendiri masih simulasi antarmuka.</p>
+  <p class="hero-note">Poster memakai tangkapan layar asli Pungkas di Windows 11; videonya sendiri masih simulasi antarmuka.</p>
 
   <section>
-    <h2 data-t="whyTitle">Kenapa saya bikin ini</h2>
-    <p data-t="story1">Ceritanya bukan cuma soal saya. Di sekitar saya, rekan-rekan sering bingung saat tugas datang berbarengan. Semua terasa penting dan mendesak, ujung-ujungnya nggak ada yang selesai.</p>
-    <p data-t="story2">Saya ingin berbagi cara saya membagi tugas. Manusia itu nggak bisa multitasking; yang ada cuma pindah-pindah dan kehilangan fokus.</p>
-    <p data-t="story3">Dulu saya belajar matriks Eisenhower: memilah tugas berdasarkan penting dan mendesak. Ada yang dikerjakan sekarang, ada yang dijadwalkan, ada yang didelegasikan ke rekan atau pihak lain, dan ada yang dibuang. Empat kotak itu yang jadi papan Pungkas.</p>
-    <p data-t="story4">Untuk fokus, saya biasa memakai Pomodoro: satu tugas, satu timer, sampai selesai. Karena itu Pungkas punya timer fokus, dan selama timer jalan mode Jangan Ganggu bawaan Windows menyala otomatis supaya notifikasi lain nggak memecah perhatian.</p>
-    <p data-t="story5">Kalau tugasnya besar dan nggak akan selesai sekali duduk, pecah jadi bagian kecil. Masih besar? Pecah lagi. Tujuannya satu: semua pekerjaan selesai, satu per satu.</p>
+    <h2>Kenapa saya bikin ini</h2>
+    <p>Ceritanya bukan cuma soal saya. Di sekitar saya, rekan-rekan sering bingung saat tugas datang berbarengan. Semua terasa penting dan mendesak, ujung-ujungnya nggak ada yang selesai.</p>
+    <p>Saya ingin berbagi cara saya membagi tugas. Manusia itu nggak bisa multitasking; yang ada cuma pindah-pindah dan kehilangan fokus.</p>
+    <p>Dulu saya belajar matriks Eisenhower: memilah tugas berdasarkan penting dan mendesak. Ada yang dikerjakan sekarang, ada yang dijadwalkan, ada yang didelegasikan ke rekan atau pihak lain, dan ada yang dibuang. Empat kotak itu yang jadi papan Pungkas.</p>
+    <p>Untuk fokus, saya biasa memakai Pomodoro: satu tugas, satu timer, sampai selesai. Karena itu Pungkas punya timer fokus, dan selama timer jalan mode Jangan Ganggu bawaan Windows menyala otomatis supaya notifikasi lain nggak memecah perhatian.</p>
+    <p>Kalau tugasnya besar dan nggak akan selesai sekali duduk, pecah jadi bagian kecil. Masih besar? Pecah lagi. Tujuannya satu: semua pekerjaan selesai, satu per satu.</p>
   </section>
 
   <section>
-    <h2 data-t="shotsTitle">Tangkapan layar</h2>
-    <p class="shots-meta"><em data-t="shotsMeta">Gambar diambil dari aplikasi asli di Windows 11.</em></p>
+    <h2>Tangkapan layar</h2>
+    <p class="shots-meta"><em>Gambar diambil dari aplikasi asli di Windows 11.</em></p>
     <div class="shots">
-      <figure class="wide"><img src="shots/papan-terang.jpg" width="1280" height="720" alt="Papan Pungkas dengan delapan tugas di desktop Windows 11, tema terang" data-alt="shotBoardLightAlt" loading="lazy" decoding="async"><figcaption data-t="shotBoardLight">Papan fokus di desktop, tema terang.</figcaption></figure>
-      <figure><img src="shots/timer.png" width="429" height="650" alt="Timer fokus Pungkas berjalan dengan Jangan Ganggu otomatis aktif" data-alt="shotTimerAlt" loading="lazy" decoding="async"><figcaption data-t="shotTimer">Timer fokus berjalan; Jangan Ganggu Windows menyala otomatis.</figcaption></figure>
-      <figure><img src="shots/pindah-tugas.png" width="434" height="657" alt="Dialog konfirmasi pindah timer Pungkas" data-alt="shotSwitchAlt" loading="lazy" decoding="async"><figcaption data-t="shotSwitch">Pindah tugas saat timer berjalan selalu minta konfirmasi.</figcaption></figure>
-      <figure><img src="shots/konfirmasi.png" width="438" height="649" alt="Dialog selesaikan tugas Pungkas" data-alt="shotConfirmAlt" loading="lazy" decoding="async"><figcaption data-t="shotConfirm">Setelah timer habis, Pungkas bertanya apakah tugas sudah selesai.</figcaption></figure>
-      <figure><img src="shots/batal-selesai.png" width="435" height="649" alt="Tombol batalkan penyelesaian tugas Pungkas dengan hitungan 5 detik" data-alt="shotUndoAlt" loading="lazy" decoding="async"><figcaption data-t="shotUndo">Salah menekan selesai? Ada 5 detik untuk membatalkan.</figcaption></figure>
-      <figure><img src="shots/drag-prioritas.png" width="434" height="655" alt="Menggeser tugas ke kotak prioritas lain di papan Pungkas" data-alt="shotDragAlt" loading="lazy" decoding="async"><figcaption data-t="shotDrag">Geser tugas ke kotak prioritas lain, bukan hanya lewat tombol naik-turun.</figcaption></figure>
-      <figure><img src="shots/riwayat.png" width="434" height="648" alt="Daftar riwayat tugas selesai di Pungkas" data-alt="shotHistoryAlt" loading="lazy" decoding="async"><figcaption data-t="shotHistory">Riwayat tugas selesai, tersimpan di komputer sendiri.</figcaption></figure>
-      <figure><img src="shots/kalender.png" width="434" height="660" alt="Kalender penyaring riwayat Pungkas" data-alt="shotCalendarAlt" loading="lazy" decoding="async"><figcaption data-t="shotCalendar">Saring riwayat lewat kalender.</figcaption></figure>
-      <figure><img src="shots/pengaturan.png" width="431" height="654" alt="Halaman pengaturan Pungkas" data-alt="shotSettingsAlt" loading="lazy" decoding="async"><figcaption data-t="shotSettings">Pengaturan startup, pembaruan, dan data.</figcaption></figure>
-      <figure><img src="shots/bantuan.png" width="431" height="652" alt="Halaman bantuan Pungkas" data-alt="shotHelpAlt" loading="lazy" decoding="async"><figcaption data-t="shotHelp">Bantuan berisi cara pakai singkat.</figcaption></figure>
-      <figure><img src="shots/filosofi.png" width="432" height="652" alt="Halaman filosofi Pungkas" data-alt="shotPhilosophyAlt" loading="lazy" decoding="async"><figcaption data-t="shotPhilosophy">Filosofi tujuh langkah Pungkas.</figcaption></figure>
-      <figure><img src="shots/kredit.png" width="430" height="652" alt="Halaman kredit Pungkas" data-alt="shotCreditsAlt" loading="lazy" decoding="async"><figcaption data-t="shotCredits">Kredit, lisensi, dan kontak.</figcaption></figure>
+      <figure class="wide"><img src="shots/papan-terang.webp" width="1280" height="720" alt="Papan Pungkas dengan delapan tugas di desktop Windows 11, tema terang" loading="lazy" decoding="async"><figcaption>Papan fokus di desktop, tema terang.</figcaption></figure>
+      <figure><img src="shots/timer.webp" width="429" height="650" alt="Timer fokus Pungkas berjalan dengan Jangan Ganggu otomatis aktif" loading="lazy" decoding="async"><figcaption>Timer fokus berjalan; Jangan Ganggu Windows menyala otomatis.</figcaption></figure>
+      <figure><img src="shots/pindah-tugas.webp" width="434" height="657" alt="Dialog konfirmasi pindah timer Pungkas" loading="lazy" decoding="async"><figcaption>Pindah tugas saat timer berjalan selalu minta konfirmasi.</figcaption></figure>
+      <figure><img src="shots/konfirmasi.webp" width="438" height="649" alt="Dialog selesaikan tugas Pungkas" loading="lazy" decoding="async"><figcaption>Setelah timer habis, Pungkas bertanya apakah tugas sudah selesai.</figcaption></figure>
+      <figure><img src="shots/batal-selesai.webp" width="435" height="649" alt="Tombol batalkan penyelesaian tugas Pungkas dengan hitungan 5 detik" loading="lazy" decoding="async"><figcaption>Salah menekan selesai? Ada 5 detik untuk membatalkan.</figcaption></figure>
+      <figure><img src="shots/drag-prioritas.webp" width="434" height="655" alt="Menggeser tugas ke kotak prioritas lain di papan Pungkas" loading="lazy" decoding="async"><figcaption>Geser tugas ke kotak prioritas lain, bukan hanya lewat tombol naik-turun.</figcaption></figure>
+      <figure><img src="shots/riwayat.webp" width="434" height="648" alt="Daftar riwayat tugas selesai di Pungkas" loading="lazy" decoding="async"><figcaption>Riwayat tugas selesai, tersimpan di komputer sendiri.</figcaption></figure>
+      <figure><img src="shots/kalender.webp" width="434" height="660" alt="Kalender penyaring riwayat Pungkas" loading="lazy" decoding="async"><figcaption>Saring riwayat lewat kalender.</figcaption></figure>
+      <figure><img src="shots/pengaturan.webp" width="431" height="654" alt="Halaman pengaturan Pungkas" loading="lazy" decoding="async"><figcaption>Pengaturan startup, pembaruan, dan data.</figcaption></figure>
+      <figure><img src="shots/bantuan.webp" width="431" height="652" alt="Halaman bantuan Pungkas" loading="lazy" decoding="async"><figcaption>Bantuan berisi cara pakai singkat.</figcaption></figure>
+      <figure><img src="shots/filosofi.webp" width="432" height="652" alt="Halaman filosofi Pungkas" loading="lazy" decoding="async"><figcaption>Filosofi tujuh langkah Pungkas.</figcaption></figure>
+      <figure><img src="shots/kredit.webp" width="430" height="652" alt="Halaman kredit Pungkas" loading="lazy" decoding="async"><figcaption>Kredit, lisensi, dan kontak.</figcaption></figure>
     </div>
   </section>
 
   <section>
-    <h2 data-t="featuresTitle">Fitur utama</h2>
+    <h2>Fitur utama</h2>
     <ul>
-      <li data-t="feature1">Delapan slot tugas di empat kotak prioritas. Semua kelihatan, tanpa perlu scroll.</li>
-      <li data-t="feature2">Timer fokus 30–120 menit. Hanya satu yang jalan; mau pindah, Pungkas tanya dulu.</li>
-      <li data-t="feature3">Saat timer berjalan, notifikasi Windows diredam otomatis supaya fokus tidak putus.</li>
-      <li data-t="feature4">Kalau timer habis, Pungkas bertanya: sudah selesai? Belum? Ambil istirahat 10 menit dulu.</li>
-      <li data-t="feature5">Riwayat tugas selesai disimpan di komputer sendiri. Bisa dicari per tanggal, disalin, atau diekspor.</li>
-      <li data-t="feature6">Data tidak pernah keluar dari komputer. Tanpa akun, tanpa telemetri. Internet hanya dipakai untuk memeriksa pembaruan.</li>
-      <li data-t="feature7">Bahasa Indonesia dan Inggris. Tinggal klik tombol di pojok kanan atas.</li>
+      <li>Delapan slot tugas di empat kotak prioritas. Semua kelihatan, tanpa perlu scroll.</li>
+      <li>Timer fokus 30–120 menit. Hanya satu yang jalan; mau pindah, Pungkas tanya dulu.</li>
+      <li>Saat timer berjalan, notifikasi Windows diredam otomatis supaya fokus tidak putus.</li>
+      <li>Kalau timer habis, Pungkas bertanya: sudah selesai? Belum? Ambil istirahat 10 menit dulu.</li>
+      <li>Riwayat tugas selesai disimpan di komputer sendiri. Bisa dicari per tanggal, disalin, atau diekspor.</li>
+      <li>Data tidak pernah keluar dari komputer. Tanpa akun, tanpa telemetri. Internet hanya dipakai untuk memeriksa pembaruan.</li>
+      <li>Bahasa Indonesia dan Inggris. Tinggal klik tautan ID/EN di pojok kanan atas.</li>
     </ul>
   </section>
 
   <section>
-    <h2 data-t="videoTitle">Video simulasi antarmuka</h2>
-    <p data-t="videoNote">Video di atas bukan rekaman aplikasi di Windows, melainkan simulasi yang direkam dari tiruan tampilan. Alurnya sama: papan, timer, konfirmasi selesai, riwayat, pengaturan, dan bantuan.</p>
+    <h2>Video simulasi antarmuka</h2>
+    <p>Video di atas bukan rekaman aplikasi di Windows, melainkan simulasi yang direkam dari tiruan tampilan. Alurnya sama: papan, timer, konfirmasi selesai, riwayat, pengaturan, dan bantuan.</p>
   </section>
 
   <section>
-    <h2 data-t="docsTitle">Dokumentasi</h2>
-    <p><a href="https://github.com/asqal90/Pungkas#readme">README</a> · <a href="https://github.com/asqal90/Pungkas" data-t="source">Kode sumber</a> · <a href="https://github.com/asqal90/Pungkas/releases" data-t="releases">Rilis</a></p>
+    <h2>Dokumentasi</h2>
+    <p><a href="https://github.com/asqal90/Pungkas#readme">README</a> · <a href="https://github.com/asqal90/Pungkas">Kode sumber</a> · <a href="https://github.com/asqal90/Pungkas/releases">Rilis</a></p>
   </section>
 
   <footer>
-    <span data-t="footer">Unduh dan rilis ada di halaman rilis. Proyek lain:</span>
+    <span>Unduh dan rilis ada di halaman rilis. Proyek lain:</span>
     <a href="https://asqal90.github.io/">ASQAL90</a> ·
     <a href="https://asqal90.github.io/PrayerAutomation/">Ayo Jama'ah!</a> ·
     <a href="https://asqal90.github.io/TileKeeper/">TileKeeper</a>
   </footer>
 </main>
 
-<script>
-(function () {
-  "use strict";
-
-  var TEXT = {
-    id: {
-      title: "Pungkas — catatan tempel untuk Windows",
-      description: "Catatan tempel di desktop: tulis delapan tugas, pilih yang dikerjakan sekarang, dan selesaikan satu per satu. Untuk Windows, tanpa akun dan tanpa telemetri.",
-      tagline: "Catatan tempel di desktop. Tulis delapan tugas, pilih yang paling penting, lalu kerjakan satu per satu sampai selesai. Untuk Windows, tanpa akun, tanpa telemetri, dan semua data tetap di komputer sendiri.",
-      download: "Unduh untuk Windows",
-      allReleases: "Semua rilis",
-      meta: "Windows 10/11 · x64 atau x86 · cukup ekstrak dan jalankan",
-      notice: "Build saat ini <strong>belum ditandatangani</strong>, jadi Windows SmartScreen bisa menampilkan peringatan. Unduhan selalu mengarah ke rilis terbaru.<br><strong>Sudah memakai 0.1.0 atau 0.1.1?</strong> Unduh versi terbaru sekali secara manual; pembaruan otomatis dari kedua versi itu belum berfungsi.",
-      videoFallback: "Unduh video simulasi (60 detik, MP4)",
-      heroNote: "Poster memakai tangkapan layar asli Pungkas di Windows 11; videonya sendiri masih simulasi antarmuka.",
-      whyTitle: "Kenapa saya bikin ini",
-      story1: "Ceritanya bukan cuma soal saya. Di sekitar saya, rekan-rekan sering bingung saat tugas datang berbarengan. Semua terasa penting dan mendesak, ujung-ujungnya nggak ada yang selesai.",
-      story2: "Saya ingin berbagi cara saya membagi tugas. Manusia itu nggak bisa multitasking; yang ada cuma pindah-pindah dan kehilangan fokus.",
-      story3: "Dulu saya belajar matriks Eisenhower: memilah tugas berdasarkan penting dan mendesak. Ada yang dikerjakan sekarang, ada yang dijadwalkan, ada yang didelegasikan ke rekan atau pihak lain, dan ada yang dibuang. Empat kotak itu yang jadi papan Pungkas.",
-      story4: "Untuk fokus, saya biasa memakai Pomodoro: satu tugas, satu timer, sampai selesai. Karena itu Pungkas punya timer fokus, dan selama timer jalan mode Jangan Ganggu bawaan Windows menyala otomatis supaya notifikasi lain nggak memecah perhatian.",
-      story5: "Kalau tugasnya besar dan nggak akan selesai sekali duduk, pecah jadi bagian kecil. Masih besar? Pecah lagi. Tujuannya satu: semua pekerjaan selesai, satu per satu.",
-      shotsTitle: "Tangkapan layar",
-      shotsMeta: "Gambar diambil dari aplikasi asli di Windows 11.",
-      shotBoardLight: "Papan fokus di desktop, tema terang.",
-      shotTimer: "Timer fokus berjalan; Jangan Ganggu Windows menyala otomatis.",
-      shotSwitch: "Pindah tugas saat timer berjalan selalu minta konfirmasi.",
-      shotConfirm: "Setelah timer habis, Pungkas bertanya apakah tugas sudah selesai.",
-      shotUndo: "Salah menekan selesai? Ada 5 detik untuk membatalkan.",
-      shotDrag: "Geser tugas ke kotak prioritas lain, bukan hanya lewat tombol naik-turun.",
-      shotHistory: "Riwayat tugas selesai, tersimpan di komputer sendiri.",
-      shotCalendar: "Saring riwayat lewat kalender.",
-      shotSettings: "Pengaturan startup, pembaruan, dan data.",
-      shotHelp: "Bantuan berisi cara pakai singkat.",
-      shotPhilosophy: "Filosofi tujuh langkah Pungkas.",
-      shotCredits: "Kredit, lisensi, dan kontak.",
-      shotBoardLightAlt: "Papan Pungkas dengan delapan tugas di desktop Windows 11, tema terang",
-      shotTimerAlt: "Timer fokus Pungkas berjalan dengan Jangan Ganggu otomatis aktif",
-      shotSwitchAlt: "Dialog konfirmasi pindah timer Pungkas",
-      shotConfirmAlt: "Dialog selesaikan tugas Pungkas",
-      shotUndoAlt: "Tombol batalkan penyelesaian tugas Pungkas dengan hitungan 5 detik",
-      shotDragAlt: "Menggeser tugas ke kotak prioritas lain di papan Pungkas",
-      shotHistoryAlt: "Daftar riwayat tugas selesai di Pungkas",
-      shotCalendarAlt: "Kalender penyaring riwayat Pungkas",
-      shotSettingsAlt: "Halaman pengaturan Pungkas",
-      shotHelpAlt: "Halaman bantuan Pungkas",
-      shotPhilosophyAlt: "Halaman filosofi Pungkas",
-      shotCreditsAlt: "Halaman kredit Pungkas",
-      featuresTitle: "Fitur utama",
-      feature1: "Delapan slot tugas di empat kotak prioritas. Semua kelihatan, tanpa perlu scroll.",
-      feature2: "Timer fokus 30–120 menit. Hanya satu yang jalan; mau pindah, Pungkas tanya dulu.",
-      feature3: "Saat timer berjalan, notifikasi Windows diredam otomatis supaya fokus tidak putus.",
-      feature4: "Kalau timer habis, Pungkas bertanya: sudah selesai? Belum? Ambil istirahat 10 menit dulu.",
-      feature5: "Riwayat tugas selesai disimpan di komputer sendiri. Bisa dicari per tanggal, disalin, atau diekspor.",
-      feature6: "Data tidak pernah keluar dari komputer. Tanpa akun, tanpa telemetri. Internet hanya dipakai untuk memeriksa pembaruan.",
-      feature7: "Bahasa Indonesia dan Inggris. Tinggal klik tombol di pojok kanan atas.",
-      videoTitle: "Video simulasi antarmuka",
-      videoNote: "Video di atas bukan rekaman aplikasi di Windows, melainkan simulasi yang direkam dari tiruan tampilan. Alurnya sama: papan, timer, konfirmasi selesai, riwayat, pengaturan, dan bantuan.",
-      docsTitle: "Dokumentasi",
-      source: "Kode sumber",
-      releases: "Rilis",
-      footer: "Unduh dan rilis ada di halaman rilis. Proyek lain:"
-    },
-    en: {
-      title: "Pungkas — sticky notes for Windows",
-      description: "Sticky notes on your desktop: write eight tasks, choose what to work on now, and finish them one at a time. For Windows, with no account and no telemetry.",
-      tagline: "Sticky notes on your desktop. Write eight tasks, pick the most important one, and work through them one at a time. For Windows, with no account, no telemetry, and all data kept on your own computer.",
-      download: "Download for Windows",
-      allReleases: "All releases",
-      meta: "Windows 10/11 · x64 or x86 · extract and run",
-      notice: "The current build is <strong>not signed</strong>, so Windows SmartScreen may show a warning. Downloads always point to the latest release.<br><strong>Already using 0.1.0 or 0.1.1?</strong> Download the latest version once by hand; automatic updates from those two versions do not work yet.",
-      videoFallback: "Download the simulation video (60 seconds, MP4)",
-      heroNote: "The poster is a real Pungkas screenshot from Windows 11; the video itself is still an interface simulation.",
-      whyTitle: "Why I made this",
-      story1: "The story is not only about me. Around me, colleagues often freeze when tasks arrive at the same time. Everything feels important and urgent, and in the end nothing gets finished.",
-      story2: "I want to share how I divide tasks. Humans cannot multitask; what we do is switch back and forth and lose focus.",
-      story3: "I learned the Eisenhower matrix: sorting tasks by important and urgent. Some must be done now, some are scheduled, some are delegated to colleagues or someone else, and some are dropped. Those four boxes became the Pungkas board.",
-      story4: "To focus, I use Pomodoro: one task, one timer, until it is done. That is why Pungkas has a focus timer. While the timer runs, the built-in Windows Do Not Disturb mode turns on automatically so other notifications do not break concentration.",
-      story5: "When a task is large and will not finish in one sitting, break it into smaller pieces. Still large? Break it again. The goal is simple: finish all the work, one at a time.",
-      shotsTitle: "Screenshots",
-      shotsMeta: "Images are from the real app on Windows 11.",
-      shotBoardLight: "The focus board on the desktop, light theme.",
-      shotTimer: "A focus timer runs while Windows Do Not Disturb turns on automatically.",
-      shotSwitch: "Switching tasks while a timer runs always asks for confirmation.",
-      shotConfirm: "When the timer ends, Pungkas asks whether the task is finished.",
-      shotUndo: "Pressed finish by mistake? There are five seconds to undo.",
-      shotDrag: "Drag a task to another priority box, not only with the up and down buttons.",
-      shotHistory: "Finished-task history, stored on the computer.",
-      shotCalendar: "Filter history with the calendar.",
-      shotSettings: "Settings for startup, updates, and data.",
-      shotHelp: "Help contains a short usage guide.",
-      shotPhilosophy: "The seven-step Pungkas philosophy.",
-      shotCredits: "Credits, licence, and contact.",
-      shotBoardLightAlt: "Pungkas focus board with eight tasks on a Windows 11 desktop, light theme",
-      shotTimerAlt: "Pungkas focus timer running with automatic Do Not Disturb active",
-      shotSwitchAlt: "Pungkas timer switch confirmation dialog",
-      shotConfirmAlt: "Pungkas finish-task dialog",
-      shotUndoAlt: "Pungkas undo-finish button with a five-second countdown",
-      shotDragAlt: "Dragging a task to another priority box on the Pungkas board",
-      shotHistoryAlt: "Finished-task history list in Pungkas",
-      shotCalendarAlt: "Pungkas history calendar filter",
-      shotSettingsAlt: "Pungkas settings page",
-      shotHelpAlt: "Pungkas help page",
-      shotPhilosophyAlt: "Pungkas philosophy page",
-      shotCreditsAlt: "Pungkas credits page",
-      featuresTitle: "Main features",
-      feature1: "Eight task slots in four priority boxes. Everything stays visible, no scrolling.",
-      feature2: "A 30–120 minute focus timer. Only one runs at a time; switching asks for confirmation first.",
-      feature3: "While the timer runs, Windows notifications are muted automatically so focus stays unbroken.",
-      feature4: "When the timer ends, Pungkas asks: is this finished? Not yet? Take a 10-minute break first.",
-      feature5: "Finished tasks are kept in local history. Filter by date, copy, or export.",
-      feature6: "Data never leaves the computer. No account, no telemetry. The network is used only to check for updates.",
-      feature7: "Indonesian and English. Switch with the button in the top-right corner.",
-      videoTitle: "Interface simulation video",
-      videoNote: "The video above is not a recording of the Windows app. It is a simulation recorded from a recreation of the interface. The flow matches the app: board, timer, finish confirmation, history, settings, and help.",
-      docsTitle: "Documentation",
-      source: "Source code",
-      releases: "Releases",
-      footer: "Downloads and releases are on the releases page. Other projects:"
-    }
-  };
-
-  var KEY = "pungkas-site-lang";
-
-  function apply(lang) {
-    var dict = TEXT[lang] || TEXT.id;
-    document.documentElement.lang = lang;
-    document.getElementById("pageTitle").textContent = dict.title;
-    document.getElementById("metaDescription").setAttribute("content", dict.description);
-    document.getElementById("logoImg").alt = lang === "en" ? "Pungkas icon" : "Ikon Pungkas";
-
-    document.querySelectorAll("[data-t]").forEach(function (node) {
-      var value = dict[node.getAttribute("data-t")];
-      if (typeof value === "string") node.textContent = value;
-    });
-    document.querySelectorAll("[data-th]").forEach(function (node) {
-      var value = dict[node.getAttribute("data-th")];
-      if (typeof value === "string") node.innerHTML = value;
-    });
-    document.querySelectorAll("[data-alt]").forEach(function (node) {
-      var value = dict[node.getAttribute("data-alt")];
-      if (typeof value === "string") node.alt = value;
-    });
-    document.querySelectorAll(".langswitch button").forEach(function (button) {
-      button.classList.toggle("active", button.getAttribute("data-lang") === lang);
-    });
-  }
-
-  document.querySelectorAll(".langswitch button").forEach(function (button) {
-    button.addEventListener("click", function () {
-      var lang = button.getAttribute("data-lang");
-      try { localStorage.setItem(KEY, lang); } catch (e) { /* private mode */ }
-      apply(lang);
-    });
-  });
-
-  var initial = "id";
-  try {
-    var saved = localStorage.getItem(KEY);
-    if (saved === "en" || saved === "id") initial = saved;
-  } catch (e) { /* private mode */ }
-  var params = new URLSearchParams(location.search);
-  if (params.get("lang") === "en") initial = "en";
-  apply(initial);
-})();
-</script>
 </body>
 </html>
