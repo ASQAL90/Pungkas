@@ -91,6 +91,9 @@ Build ini belum ditandatangani, jadi SmartScreen mungkin memberi peringatan
 saat pertama dibuka; pilih **More info**, lalu **Run anyway**. Untuk memastikan
 unduhan tidak rusak, cocokkan dengan `SHA256SUMS.txt` di rilis yang sama.
 
+Kalau masih memakai 0.1.0 atau 0.1.1, unduh versi terbaru sekali secara manual.
+Pembaruan otomatis dari kedua versi itu belum berfungsi; 0.1.2 memperbaikinya.
+
 ## Privasi
 
 Semua data disimpan di komputer sendiri (`%APPDATA%\Pungkas\`). Tidak ada

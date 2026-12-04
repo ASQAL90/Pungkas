@@ -1,4 +1,4 @@
-use egui::{pos2, Color32, CornerRadius, Painter, Rect, Stroke, Style};
+use egui::{pos2, Color32, CornerRadius, CursorIcon, Painter, Rect, Stroke, Style};
 use pungkas_core::{BackgroundStyle, Quadrant};
 
 pub const LIGHT_BG: Color32 = Color32::from_rgb(0xf8, 0xf1, 0xe4);
@@ -115,6 +115,10 @@ fn mix(left: Color32, right: Color32, amount: f32) -> Color32 {
 /// help, settings, and dialog overlays all use standard egui widgets.
 pub fn style_widgets(style: &mut Style, dark: bool) {
     style.spacing.button_padding = egui::vec2(9.0, 4.0);
+    // Every clickable widget gets the pointing hand. Custom-painted widgets
+    // still call `cursor::pointing` themselves; this covers the standard
+    // buttons in Settings, History, Help, and the dialogs.
+    style.visuals.interact_cursor = Some(CursorIcon::PointingHand);
 
     let text_stroke = Stroke::new(1.0, ink(dark));
     let widgets = &mut style.visuals.widgets;
@@ -147,6 +151,17 @@ pub fn finished(dark: bool) -> Color32 {
         Color32::from_rgb(0xff, 0x8a, 0x80)
     } else {
         Color32::from_rgb(0xb3, 0x26, 0x1e)
+    }
+}
+
+/// Hover shade for an armed destructive button. A custom `fill` on an egui
+/// button hides the normal hover veil, so the armed "Yakin hapus?" state gets
+/// its own hover colour and stays visibly different under the pointer.
+pub fn confirm_hover(dark: bool) -> Color32 {
+    if dark {
+        Color32::from_rgb(0xff, 0xb4, 0xab)
+    } else {
+        Color32::from_rgb(0x8c, 0x1d, 0x18)
     }
 }
 
@@ -457,6 +472,29 @@ mod tests {
             assert_ne!(widgets.hovered.weak_bg_fill, widgets.inactive.weak_bg_fill);
             assert_eq!(widgets.hovered.fg_stroke.color, ink(dark));
             assert_eq!(widgets.hovered.bg_stroke.color, ink(dark));
+            assert_eq!(
+                style.visuals.interact_cursor,
+                Some(CursorIcon::PointingHand),
+                "standard buttons and checkboxes should use the pointing hand"
+            );
+        }
+    }
+
+    #[test]
+    fn armed_delete_hover_is_visibly_different_from_the_base_fill() {
+        for dark in [false, true] {
+            let base = finished(dark);
+            let hover = confirm_hover(dark);
+            assert_ne!(hover, base);
+            // A shade change alone can be too subtle on a small button, so
+            // require a real difference in luminance as well.
+            let luminance = |color: Color32| {
+                0.2126 * color.r() as f32 + 0.7152 * color.g() as f32 + 0.0722 * color.b() as f32
+            };
+            assert!(
+                (luminance(hover) - luminance(base)).abs() >= 12.0,
+                "hover shade should read as a different button in the {dark:?} theme"
+            );
         }
     }
 }

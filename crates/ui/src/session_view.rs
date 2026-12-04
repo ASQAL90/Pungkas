@@ -141,11 +141,11 @@ pub fn dnd_banner(ui: &mut egui::Ui, strings: &Strings, dark: bool, view: DndVie
                             action = DndAction::OpenSettings;
                         }
                         let mut automatic = view.automatic;
-                        if ui
+                        let response = ui
                             .checkbox(&mut automatic, strings.dnd_auto)
-                            .on_hover_text(strings.dnd_auto_hint)
-                            .changed()
-                        {
+                            .on_hover_text(strings.dnd_auto_hint);
+                        crate::cursor::pointing(&response);
+                        if response.changed() {
                             action = DndAction::ToggleAutomatic;
                         }
                     });
@@ -246,6 +246,7 @@ fn banner_button(ui: &mut egui::Ui, dark: bool, label: &str, solid: bool) -> Res
     }
     painter.galley(rect.center() - galley.size() / 2.0, galley, fg);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+    crate::cursor::pointing(&response);
     response
 }
 

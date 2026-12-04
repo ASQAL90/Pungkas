@@ -1128,6 +1128,9 @@ mod windows_app {
         if !claim_single_instance() {
             return Ok(());
         }
+        // A previous swap cannot delete the helper it is running from. Once
+        // the new build owns the single-instance event, the old copy is free.
+        update::cleanup_stale_executables();
         install_tray_handlers();
 
         let icon = IconData {

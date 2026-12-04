@@ -50,3 +50,26 @@ pub fn drop_target(response: &Response, valid: bool) {
         });
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use egui_kittest::kittest::Queryable;
+    use egui_kittest::Harness;
+
+    #[test]
+    fn checkbox_hover_sets_the_hand() {
+        let mut harness = Harness::new_ui(|ui| {
+            let mut checked = false;
+            let response = ui.checkbox(&mut checked, "Test");
+            pointing(&response);
+        });
+        harness.run();
+        harness.get_by_label("Test").hover();
+        harness.run();
+        assert_eq!(
+            harness.output().platform_output.cursor_icon,
+            CursorIcon::PointingHand
+        );
+    }
+}

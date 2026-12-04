@@ -406,25 +406,36 @@ fn calendar(
             month = shift_month(month, -1);
             state.month = month.format("%Y-%m").to_string();
         }
-        // Reserve the middle column before the right arrow so the month and
-        // year stay centred instead of being pushed by a right-to-left layout.
+        // Reserve the middle column before the right arrow. Painting the
+        // label at the centre of that column is deliberate: a justified
+        // label stretches to the full column but still paints its text from
+        // the left edge, which left the month sitting against the arrow.
         let label_width = (ui.available_width() - nav.x - 4.0).max(80.0);
-        ui.allocate_ui_with_layout(
-            Vec2::new(label_width, nav.y),
-            Layout::centered_and_justified(egui::Direction::TopDown),
-            |ui| {
-                ui.label(
-                    RichText::new(format!(
-                        "{} {}",
-                        strings.months[month.month0() as usize],
-                        month.year()
-                    ))
-                    .size(12.5)
-                    .strong()
-                    .color(theme::ink(dark)),
-                );
-            },
+        let (label_rect, label_response) =
+            ui.allocate_exact_size(Vec2::new(label_width, nav.y), Sense::hover());
+        let label = format!(
+            "{} {}",
+            strings.months[month.month0() as usize],
+            month.year()
         );
+        let galley = egui::WidgetText::from(
+            RichText::new(&label)
+                .size(12.5)
+                .strong()
+                .color(theme::ink(dark)),
+        )
+        .into_galley(
+            ui,
+            Some(egui::TextWrapMode::Extend),
+            f32::INFINITY,
+            egui::TextStyle::Body,
+        );
+        ui.painter().galley(
+            label_rect.center() - galley.size() * 0.5,
+            galley,
+            theme::ink(dark),
+        );
+        label_response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, &label));
         if calendar_nav(ui, dark, ">", strings.history_next_month, nav).clicked() {
             month = shift_month(month, 1);
             state.month = month.format("%Y-%m").to_string();
@@ -902,6 +913,45 @@ mod tests {
         let _ = harness.get_by_label("Riwayat");
         drop(harness);
         assert_eq!(state.day.as_deref(), Some(day.as_str()));
+    }
+
+    #[test]
+    fn calendar_month_label_is_centred_between_the_month_arrows() {
+        let strings = Lang::Id.strings();
+        let history = History::default();
+        let mut state = HistoryState {
+            month: "2026-12".to_owned(),
+            ..HistoryState::default()
+        };
+        let mut harness = Harness::new_ui(|ui| {
+            let _ = show(ui, Lang::Id, &history, &mut state);
+        });
+        harness.run();
+
+        harness.get_by_label("Kalender: Semua tanggal").click();
+        harness.run();
+
+        let prev = harness.get_by_label(strings.history_prev_month).rect();
+        let next = harness.get_by_label(strings.history_next_month).rect();
+        let label = "Desember 2026";
+        let painted_center = harness
+            .output()
+            .shapes
+            .iter()
+            .find_map(|clipped| match &clipped.shape {
+                egui::Shape::Text(text) if text.galley.text() == label => {
+                    Some(text.pos + text.galley.size() * 0.5)
+                }
+                _ => None,
+            })
+            .expect("the month label should be painted");
+
+        let midpoint = (prev.right() + next.left()) * 0.5;
+        assert!(
+            (painted_center.x - midpoint).abs() <= 1.5,
+            "month text centre {} should sit between the arrows at {midpoint}",
+            painted_center.x
+        );
     }
 
     #[test]
