@@ -7,20 +7,20 @@
 [![Situs](https://img.shields.io/badge/situs-asqal90.github.io%2FPungkas-0e9f6e)](https://asqal90.github.io/Pungkas/)
 [![Lisensi](https://img.shields.io/badge/lisensi-MIT-blue.svg)](LICENSE)
 
-Papan tulis kecil di desktop Windows. Tulis delapan tugas, pilih yang paling
+Catatan tempel di desktop Windows. Tulis delapan tugas, pilih yang paling
 penting, lalu kerjakan satu per satu sampai selesai. Semua data tetap di
 komputer sendiri.
 
 ## Ceritanya kenapa saya bikin ini
 
 Daftar tugas saya biasanya panjang banget. Semakin panjang, semakin bingung
-mau mulai dari mana — ujung-ujungnya malah buka-buka media sosial. Papan
-tulis fisik pernah membantu, tapi saya tidak selalu duduk di meja yang sama.
+mau mulai dari mana — ujung-ujungnya malah buka-buka media sosial. Catatan
+tempel di meja pernah membantu, tapi saya tidak selalu duduk di meja yang sama.
 
 Jadi saya buat Pungkas: delapan slot saja. Isi yang penting dulu, sisanya
 masuk antrian. Ketika satu timer fokus berjalan, notifikasi Windows diredam
 dulu supaya tidak mengalihkan. Kalau sudah selesai, tugas itu beres dan
-keluar dari papan. Selesai satu, lanjut satu. Pungkas berarti *selesai*.
+hilang dari catatan. Selesai satu, lanjut satu. Pungkas berarti *selesai*.
 
 ## Cara pakai
 
