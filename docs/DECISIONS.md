@@ -177,8 +177,8 @@ Permintaan pengguna menambah alur setelah timer habis. PRD belum mengaturnya.
   sekarang**, **Nanti**, atau **Abaikan versi ini**. Versi yang diabaikan hanya
   dilewati sampai versi lebih baru muncul; pemeriksaan manual tetap
   menampilkannya agar pilihan bisa diubah.
-- **Versi selalu terlihat** di bagian Pembaruan: `Versi saat ini 0.1.0`, atau
-  `0.1.0 » 0.2.0` saat ada rilis baru. Panah `→` tidak dipakai karena font
+- **Versi selalu terlihat** di bagian Pembaruan: `Versi saat ini 0.1.1`, atau
+  `0.1.1 » 0.2.0` saat ada rilis baru. Panah `→` tidak dipakai karena font
   bawaan egui tidak memilikinya; `»` dirender dengan benar di kedua tema.
 - **Aset dipilih dari versi dan arsitektur proses.** Nama ZIP harus persis
   `Pungkas-<versi-rilis>-windows-x64.zip` atau `-windows-x86.zip`. ZIP dengan

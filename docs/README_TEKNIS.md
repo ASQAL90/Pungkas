@@ -115,8 +115,8 @@ filter tanggal dan mencakup semua halaman.
 - Dialog rilis: ringkasan catatan rilis + **Perbarui sekarang**, **Nanti**,
   **Abaikan versi ini**. Versi yang diabaikan dilewati sampai versi lebih baru
   muncul; pemeriksaan manual tetap menampilkannya.
-- Bagian Pembaruan menampilkan **Versi saat ini 0.1.0**; kalau ada rilis baru,
-  tampil `0.1.0 » 0.2.0`.
+- Bagian Pembaruan menampilkan **Versi saat ini 0.1.1**; kalau ada rilis baru,
+  tampil `0.1.1 » 0.2.0`.
 - Unduhan diverifikasi SHA-256 dari GitHub, disimpan terpisah per arsitektur,
   lalu **Mulai ulang** memasang lewat helper yang menunggu proses lama keluar.
   Gagal pasang: build lama dipulihkan, alasan muncul di Pengaturan saat dibuka

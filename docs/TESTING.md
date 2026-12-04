@@ -220,8 +220,8 @@ privat; pemeriksaan akan gagal dan itu benar.
 
 - [ ] Saat mulai, pemeriksaan otomatis berjalan tanpa popup; ikon Pengaturan
       diberi titik bila ada rilis baru.
-- [ ] Pengaturan selalu menampilkan "Versi saat ini 0.1.0"; saat ada rilis baru
-      tampil "0.1.0 » 0.1.1".
+- [ ] Pengaturan selalu menampilkan "Versi saat ini 0.1.1"; saat ada rilis baru
+      tampil "0.1.1 » 0.2.0".
 - [ ] Membuka Pengaturan atau menekan **Periksa pembaruan** menampilkan popup
       berisi catatan rilis, **Perbarui sekarang**, **Nanti**, dan **Abaikan
       versi ini**.
