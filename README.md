@@ -2,6 +2,8 @@
 
 # Pungkas
 
+**Bahasa Indonesia** · [English](README.en.md)
+
 [![Rilis terbaru](https://img.shields.io/github/v/release/asqal90/Pungkas?label=rilis%20terbaru)](https://github.com/ASQAL90/Pungkas/releases/latest)
 [![Unduh](https://img.shields.io/badge/unduh-Windows%2010%2F11-0078D6?logo=windows&logoColor=white)](https://github.com/ASQAL90/Pungkas/releases/latest)
 [![Situs](https://img.shields.io/badge/situs-asqal90.github.io%2FPungkas-0e9f6e)](https://asqal90.github.io/Pungkas/)
@@ -13,14 +15,26 @@ komputer sendiri.
 
 ## Ceritanya kenapa saya bikin ini
 
-Daftar tugas saya biasanya panjang banget. Semakin panjang, semakin bingung
-mau mulai dari mana — ujung-ujungnya malah buka-buka media sosial. Catatan
-tempel di meja pernah membantu, tapi saya tidak selalu duduk di meja yang sama.
+Ceritanya bukan cuma soal saya. Di sekitar saya, rekan-rekan sering bingung
+saat tugas datang berbarengan. Semua terasa penting dan mendesak, ujung-ujungnya
+nggak ada yang selesai.
 
-Jadi saya buat Pungkas: delapan slot saja. Isi yang penting dulu, sisanya
-masuk antrian. Ketika satu timer fokus berjalan, notifikasi Windows diredam
-dulu supaya tidak mengalihkan. Kalau sudah selesai, tugas itu beres dan
-hilang dari catatan. Selesai satu, lanjut satu. Pungkas berarti *selesai*.
+Saya ingin berbagi cara saya membagi tugas. Manusia itu nggak bisa
+multitasking; yang ada cuma pindah-pindah dan kehilangan fokus.
+
+Dulu saya belajar matriks Eisenhower: memilah tugas berdasarkan penting dan
+mendesak. Ada yang dikerjakan sekarang, ada yang dijadwalkan, ada yang
+didelegasikan ke rekan atau pihak lain, dan ada yang dibuang. Empat kotak itu
+yang jadi papan Pungkas.
+
+Untuk fokus, saya biasa memakai Pomodoro: satu tugas, satu timer, sampai
+selesai. Karena itu Pungkas punya timer fokus, dan selama timer jalan mode
+Jangan Ganggu bawaan Windows menyala otomatis supaya notifikasi lain nggak
+memecah perhatian.
+
+Kalau tugasnya besar dan nggak akan selesai sekali duduk, pecah jadi bagian
+kecil. Masih besar? Pecah lagi. Tujuannya satu: semua pekerjaan selesai, satu
+per satu.
 
 ## Cara pakai
 

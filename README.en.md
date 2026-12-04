@@ -1,0 +1,114 @@
+<p align="center"><img src="assets/icon/icon-256.png" alt="Pungkas icon" width="128"></p>
+
+# Pungkas
+
+[Bahasa Indonesia](README.md) · **English**
+
+[![Latest release](https://img.shields.io/github/v/release/asqal90/Pungkas?label=latest%20release)](https://github.com/ASQAL90/Pungkas/releases/latest)
+[![Download](https://img.shields.io/badge/download-Windows%2010%2F11-0078D6?logo=windows&logoColor=white)](https://github.com/ASQAL90/Pungkas/releases/latest)
+[![Site](https://img.shields.io/badge/site-asqal90.github.io%2FPungkas-0e9f6e)](https://asqal90.github.io/Pungkas/?lang=en)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+Sticky notes on your Windows desktop. Write eight tasks, pick the most
+important one, and work through them one at a time. All data stays on your
+own computer.
+
+## The story behind it
+
+The story is not only about me. Around me, colleagues often freeze when tasks
+arrive at the same time. Everything feels important and urgent, and in the end
+nothing gets finished.
+
+I want to share how I divide tasks. Humans cannot multitask; what we do is
+switch back and forth and lose focus.
+
+I learned the Eisenhower matrix: sorting tasks by important and urgent. Some
+must be done now, some are scheduled, some are delegated to colleagues or
+someone else, and some are dropped. Those four boxes became the Pungkas board.
+
+To focus, I use Pomodoro: one task, one timer, until it is done. That is why
+Pungkas has a focus timer. While the timer runs, the built-in Windows Do Not
+Disturb mode turns on automatically so other notifications do not break
+concentration.
+
+When a task is large and will not finish in one sitting, break it into smaller
+pieces. Still large? Break it again. The goal is simple: finish all the work,
+one at a time.
+
+## How to use
+
+1. Download the ZIP from the [releases page](https://github.com/ASQAL90/Pungkas/releases/latest), then extract it to its own folder.
+2. Run `pungkas.exe`. There is nothing to install and no account to create.
+3. Write a task in an empty row, choose a duration, and press ▶.
+4. Work until the timer ends. Pungkas asks: is this finished? If not, take a 10-minute break first.
+
+## What it does
+
+- **Eight slots, four priority boxes.** Important and urgent work is done now;
+  the rest is scheduled, delegated, or dropped. Every row stays visible
+  without scrolling.
+- **One focus timer.** 30–120 minutes. Switching to another task asks for
+  confirmation first, so focus is never cut by accident.
+- **Notifications muted automatically.** While the timer runs, Windows Do Not
+  Disturb turns on. When the timer ends, it returns to how it was.
+- **Finishing takes two steps.** When the timer ends, press "Yes, finished"
+  once to prepare, then once more to close it. There are 5 seconds to undo an
+  accidental press.
+- **History on your own computer.** Finished tasks are recorded. Filter by
+  date, copy, or export as a CSV file. Nothing is sent anywhere.
+- **Two languages.** Indonesian and English, with a button in the top-right
+  corner.
+- **A calm screen.** Light or dark, with a paper desk or focus arc background.
+  Every icon is one colour; nothing shouts for attention.
+
+## Screenshots
+
+The images below come from the interface simulation; real Windows screenshots
+will follow once a Windows PC is at hand.
+
+| | |
+| --- | --- |
+| [![Board](site/shots/papan.png)](site/shots/papan.png) | [![Timer](site/shots/timer.png)](site/shots/timer.png) |
+| Eight-slot board | A focus timer running |
+
+## Interface simulation video
+
+This is not a recording of the real app. It is a simulation recorded from a
+recreation of the interface:
+
+<video width="100%" controls poster="site/poster.jpg"><source src="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4" type="video/mp4"></video>
+
+The flow matches the app: board, timer, finish confirmation, history, settings,
+and help.
+
+## Download
+
+Get the ZIP from the [releases page](https://github.com/ASQAL90/Pungkas/releases/latest).
+Choose `windows-x64` for 64-bit Windows, or `windows-x86` for 32-bit. Extract
+it to its own folder, then run `pungkas.exe`.
+
+This build is not signed, so SmartScreen may warn on first launch; choose
+**More info**, then **Run anyway**. To check the download, compare it with
+`SHA256SUMS.txt` in the same release.
+
+## Privacy
+
+All data is stored on your own computer (`%APPDATA%\Pungkas\`). There is no
+account and no telemetry. The only network connection is the update check
+against GitHub. See [PRIVACY.md](PRIVACY.md).
+
+## For developers
+
+Pungkas is built with Rust and egui for Windows 10/11. If you want to look at
+the code, start with the [technical notes](docs/README_TEKNIS.md) — building,
+project layout, and development notes.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
+
+---
+
+Pungkas is a small focus board for Windows. Write eight tasks, pick the most
+important one, and finish them one by one. All data stays on your computer.
+Built with Rust and egui.
