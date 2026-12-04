@@ -1048,9 +1048,7 @@ fn paint_drag_ghost(
                                 |ui| {
                                     ui.add(
                                         egui::Label::new(
-                                            RichText::new(title)
-                                                .size(14.5)
-                                                .color(theme::ink(dark)),
+                                            RichText::new(title).size(14.5).color(theme::ink(dark)),
                                         )
                                         .truncate(),
                                     );
@@ -1058,8 +1056,14 @@ fn paint_drag_ghost(
                             );
                             ui.painter().line_segment(
                                 [
-                                    pos2(title_slot.response.rect.left(), title_slot.response.rect.bottom()),
-                                    pos2(title_slot.response.rect.right(), title_slot.response.rect.bottom()),
+                                    pos2(
+                                        title_slot.response.rect.left(),
+                                        title_slot.response.rect.bottom(),
+                                    ),
+                                    pos2(
+                                        title_slot.response.rect.right(),
+                                        title_slot.response.rect.bottom(),
+                                    ),
                                 ],
                                 Stroke::new(1.5, theme::edge(dark)),
                             );
@@ -1142,17 +1146,15 @@ fn paint_drag_ghost(
                                                 );
                                             }
                                         } else {
-                                            ui.painter().add(
-                                                egui::Shape::convex_polygon(
-                                                    vec![
-                                                        pos2(centre.x - 3.0, centre.y - 4.5),
-                                                        pos2(centre.x - 3.0, centre.y + 4.5),
-                                                        pos2(centre.x + 4.5, centre.y),
-                                                    ],
-                                                    fg,
-                                                    Stroke::NONE,
-                                                ),
-                                            );
+                                            ui.painter().add(egui::Shape::convex_polygon(
+                                                vec![
+                                                    pos2(centre.x - 3.0, centre.y - 4.5),
+                                                    pos2(centre.x - 3.0, centre.y + 4.5),
+                                                    pos2(centre.x + 4.5, centre.y),
+                                                ],
+                                                fg,
+                                                Stroke::NONE,
+                                            ));
                                         }
                                     });
                                 },
@@ -1191,7 +1193,9 @@ fn paint_drag_ghost(
                                             ]
                                         };
                                         ui.painter().add(egui::Shape::convex_polygon(
-                                            points, fg, Stroke::NONE,
+                                            points,
+                                            fg,
+                                            Stroke::NONE,
                                         ));
                                         ui.allocate_space(Vec2::new(0.0, 15.0));
                                     }
@@ -1208,7 +1212,8 @@ fn paint_drag_ghost(
                                         Vec2::splat(metrics.done),
                                     );
                                     let centre = rect.center();
-                                    ui.painter().circle_filled(centre, 14.0, Color32::TRANSPARENT);
+                                    ui.painter()
+                                        .circle_filled(centre, 14.0, Color32::TRANSPARENT);
                                     ui.painter().circle_stroke(
                                         centre,
                                         14.0,
