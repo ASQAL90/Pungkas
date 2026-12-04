@@ -20,7 +20,7 @@
   .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   .meta { margin-top: 14px; color: var(--muted); font-size: .9rem; }
   .notice { margin: 18px auto 0; max-width: 720px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--muted); font-size: .92rem; }
-  img.hero { display: block; width: 100%; max-width: 960px; margin: 18px auto 0; border-radius: 12px; border: 1px solid var(--border); }
+  img.hero, video.hero { display: block; width: 100%; max-width: 960px; margin: 18px auto 0; border-radius: 12px; border: 1px solid var(--border); }
   .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 22px; }
   @media (max-width: 700px) { .shots { grid-template-columns: 1fr; } }
   .shots figure { margin: 0; }
@@ -50,7 +50,9 @@
     <p class="notice">Build saat ini <strong>belum ditandatangani</strong>, jadi Windows SmartScreen bisa menampilkan peringatan. Unduhan selalu mengarah ke rilis terbaru.</p>
   </header>
 
-  <img class="hero" src="shots/papan.png" alt="Papan fokus Pungkas dengan delapan slot tugas">
+  <video class="hero" src="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4" poster="shots/papan.png" controls preload="metadata" muted playsinline>
+    <a href="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4">Unduh video simulasi (60 detik, MP4)</a>
+  </video>
 
   <section>
     <h2>Kenapa saya bikin ini</h2>
@@ -86,7 +88,7 @@
 
   <section>
     <h2>Video simulasi antarmuka</h2>
-    <p>Ini bukan rekaman aplikasi di Windows, melainkan simulasi yang direkam dari tiruan tampilan: <a href="https://github.com/asqal90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4">tonton videonya (60 detik, MP4)</a>. Alurnya persis yang di atas: papan, timer, konfirmasi selesai, riwayat, pengaturan, dan bantuan. Tangkapan layar asli akan saya tambahkan begitu saya punya PC Windows di tangan.</p>
+    <p>Video di atas bukan rekaman aplikasi di Windows, melainkan simulasi yang direkam dari tiruan tampilan. Alurnya persis seperti di atas: papan, timer, konfirmasi selesai, riwayat, pengaturan, dan bantuan. Tangkapan layar asli akan saya tambahkan begitu saya punya PC Windows di tangan.</p>
   </section>
 
   <section>
