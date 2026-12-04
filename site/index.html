@@ -5,12 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title id="pageTitle">Pungkas — catatan tempel untuk Windows</title>
 <meta name="description" id="metaDescription" content="Catatan tempel di desktop: tulis delapan tugas, pilih yang dikerjakan sekarang, dan selesaikan satu per satu. Untuk Windows, tanpa akun dan tanpa telemetri.">
+<meta name="author" content="ASQAL90">
+<meta name="theme-color" content="#0e9f6e">
+<link rel="canonical" href="https://asqal90.github.io/Pungkas/">
 <meta property="og:title" content="Pungkas — catatan tempel untuk Windows">
 <meta property="og:description" content="Catatan tempel di desktop: delapan tugas, empat kotak prioritas, dan satu timer fokus. Untuk Windows, tanpa akun dan tanpa telemetri.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://asqal90.github.io/Pungkas/">
-<meta property="og:image" content="https://asqal90.github.io/Pungkas/shots/papan.jpg">
+<meta property="og:site_name" content="ASQAL90">
+<meta property="og:locale" content="id_ID">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:image" content="https://asqal90.github.io/Pungkas/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Pungkas — catatan tempel dan timer fokus untuk Windows">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Pungkas — catatan tempel untuk Windows">
+<meta name="twitter:description" content="Delapan tugas, empat kotak prioritas, satu timer fokus. Untuk Windows, tanpa akun dan tanpa telemetri.">
+<meta name="twitter:image" content="https://asqal90.github.io/Pungkas/og-image.jpg">
 <style>
   :root { color-scheme: light dark; --bg:#0b1220; --card:#121d33; --fg:#e9eefb; --muted:#a2b2cd; --accent:#0e9f6e; --border:#233350; }
   @media (prefers-color-scheme: light) { :root { --bg:#f5f8fc; --card:#ffffff; --fg:#0d1a2b; --muted:#4e6076; --border:#dbe4f0; } }
@@ -47,6 +59,41 @@
   footer { margin-top: 56px; text-align: center; color: var(--muted); font-size: .9rem; }
   footer a { color: inherit; }
 </style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://asqal90.github.io/Pungkas/#app",
+      "name": "Pungkas",
+      "url": "https://asqal90.github.io/Pungkas/",
+      "description": "Papan fokus dengan delapan catatan tempel, empat kotak prioritas, dan timer Pomodoro untuk Windows. Tanpa akun dan tanpa telemetri.",
+      "applicationCategory": "DesktopEnhancementApplication",
+      "operatingSystem": "Windows 10, Windows 11",
+      "softwareVersion": "0.1.2",
+      "inLanguage": "id-ID",
+      "downloadUrl": "https://github.com/asqal90/Pungkas/releases/latest",
+      "screenshot": "https://asqal90.github.io/Pungkas/shots/papan.jpg",
+      "license": "https://github.com/asqal90/Pungkas/blob/main/LICENSE",
+      "offers": { "@type": "Offer", "price": 0, "priceCurrency": "IDR" },
+      "author": {
+        "@type": "Person",
+        "name": "ASQAL90",
+        "url": "https://asqal90.github.io/",
+        "sameAs": ["https://github.com/asqal90", "https://linkedin.com/in/madinalani"]
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "ASQAL90", "item": "https://asqal90.github.io/" },
+        { "@type": "ListItem", "position": 2, "name": "Pungkas", "item": "https://asqal90.github.io/Pungkas/" }
+      ]
+    }
+  ]
+}
+</script>
 </head>
 <body>
 <main class="wrap">
@@ -55,7 +102,7 @@
       <button type="button" data-lang="id" class="active">ID</button>
       <button type="button" data-lang="en">EN</button>
     </div>
-    <img class="logo" src="icon-256.png" alt="Ikon Pungkas" id="logoImg">
+    <img class="logo" src="icon-256.png" width="256" height="256" alt="Ikon Pungkas" id="logoImg">
     <h1>Pungkas</h1>
     <p class="tagline" data-t="tagline">Catatan tempel di desktop. Tulis delapan tugas, pilih yang paling penting, lalu kerjakan satu per satu sampai selesai. Untuk Windows, tanpa akun, tanpa telemetri, dan semua data tetap di komputer sendiri.</p>
     <div class="buttons">
@@ -66,7 +113,7 @@
     <p class="notice" data-th="notice">Build saat ini <strong>belum ditandatangani</strong>, jadi Windows SmartScreen bisa menampilkan peringatan. Unduhan selalu mengarah ke rilis terbaru.<br><strong>Sudah memakai 0.1.0 atau 0.1.1?</strong> Unduh versi terbaru sekali secara manual; pembaruan otomatis dari kedua versi itu belum berfungsi.</p>
   </header>
 
-  <video class="hero" src="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4" poster="shots/papan.jpg" controls preload="metadata" muted playsinline>
+  <video class="hero" src="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4" poster="shots/papan.jpg" width="1280" height="720" controls preload="metadata" muted playsinline>
     <a href="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4" data-t="videoFallback">Unduh video simulasi (60 detik, MP4)</a>
   </video>
   <p class="hero-note" data-t="heroNote">Poster memakai tangkapan layar asli Pungkas di Windows 11; videonya sendiri masih simulasi antarmuka.</p>
@@ -122,7 +169,12 @@
     <p><a href="https://github.com/asqal90/Pungkas#readme">README</a> · <a href="https://github.com/asqal90/Pungkas" data-t="source">Kode sumber</a> · <a href="https://github.com/asqal90/Pungkas/releases" data-t="releases">Rilis</a></p>
   </section>
 
-  <footer><span data-t="footer">Unduh dan rilis ada di halaman rilis. Proyek lain: ASQAL90.</span></footer>
+  <footer>
+    <span data-t="footer">Unduh dan rilis ada di halaman rilis. Proyek lain:</span>
+    <a href="https://asqal90.github.io/">ASQAL90</a> ·
+    <a href="https://asqal90.github.io/PrayerAutomation/">Ayo Jama'ah!</a> ·
+    <a href="https://asqal90.github.io/TileKeeper/">TileKeeper</a>
+  </footer>
 </main>
 
 <script>
@@ -185,7 +237,7 @@
       docsTitle: "Dokumentasi",
       source: "Kode sumber",
       releases: "Rilis",
-      footer: "Unduh dan rilis ada di halaman rilis. Proyek lain: ASQAL90."
+      footer: "Unduh dan rilis ada di halaman rilis. Proyek lain:"
     },
     en: {
       title: "Pungkas — sticky notes for Windows",
@@ -242,7 +294,7 @@
       docsTitle: "Documentation",
       source: "Source code",
       releases: "Releases",
-      footer: "Downloads and releases are on the releases page. Other projects: ASQAL90."
+      footer: "Downloads and releases are on the releases page. Other projects:"
     }
   };
 
