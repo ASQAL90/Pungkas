@@ -6,6 +6,7 @@
 
 [![Rilis terbaru](https://img.shields.io/github/v/release/asqal90/Pungkas?label=rilis%20terbaru)](https://github.com/ASQAL90/Pungkas/releases/latest)
 [![Unduh](https://img.shields.io/badge/unduh-Windows%2010%2F11-0078D6?logo=windows&logoColor=white)](https://github.com/ASQAL90/Pungkas/releases/latest)
+[![Unduhan rilis](https://img.shields.io/github/downloads/asqal90/Pungkas/latest/total?label=unduhan%20rilis%20terbaru&logo=github)](https://github.com/asqal90/Pungkas/releases)
 [![Situs](https://img.shields.io/badge/situs-asqal90.github.io%2FPungkas-0e9f6e)](https://asqal90.github.io/Pungkas/)
 [![Lisensi](https://img.shields.io/badge/lisensi-MIT-blue.svg)](LICENSE)
 
