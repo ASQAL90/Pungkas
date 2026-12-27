@@ -13,6 +13,9 @@ mod update;
 mod windows_dnd;
 
 #[cfg(windows)]
+mod windows_teams;
+
+#[cfg(windows)]
 mod windows_app {
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::mpsc::{Receiver, TryRecvError};
@@ -23,8 +26,8 @@ mod windows_app {
     use pungkas_app::session::Session;
     use pungkas_app::storage::Store;
     use pungkas_core::{
-        AutomaticDnd, BackgroundStyle, Clock, DndBegin, DndError, DndMode, DndRecovery, DndSession,
-        Language, ManualDnd, Settings, SystemClock, Theme,
+        AppNotifications, AutomaticDnd, BackgroundStyle, Clock, DndBegin, DndError, DndMode,
+        DndRecovery, DndSession, FocusToggles, Language, ManualDnd, Settings, SystemClock, Theme,
     };
     use pungkas_ui::help_view::{self, HelpAction, HelpTab};
     use pungkas_ui::history_view::{self, HistoryAction, HistoryState};
@@ -33,6 +36,7 @@ mod windows_app {
         SwitchAction,
     };
     use pungkas_ui::settings_view::{self, SettingsAction, UpdateDialogAction, UpdateDialogView};
+    use pungkas_ui::teams_tutorial_view::{self, TeamsTutorialAction};
     use pungkas_ui::{board_view, Lang};
     use tray_icon::menu::{Menu, MenuEvent, MenuItem};
     use tray_icon::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
@@ -46,7 +50,11 @@ mod windows_app {
     };
 
     use crate::update::{self, Phase, UpdateEvent};
-    use crate::windows_dnd::QuietHoursCom;
+    use crate::windows_dnd::{
+        installed_popular_aumids, teams_respects_windows_dnd, AppNotificationCom, QuietHoursCom,
+        RegistryFocusToggles,
+    };
+    use crate::windows_teams::{self, TeamsAutoError, TeamsAutoOutcome};
 
     const ICON_SIZE: u32 = 256;
     const ICON_RGBA: &[u8] = include_bytes!("../assets/icon-256.rgba");
@@ -107,6 +115,28 @@ mod windows_app {
         }
     }
 
+    /// Undo the focus-session changes in a fixed order.
+    ///
+    /// DND must be restored before the notification toggles: restoring
+    /// `ToastEnabled` restarts `WpnUserService`, and if that happens while DND
+    /// is still on Windows leaves the taskbar zZ bell stuck after DND is turned
+    /// back off. The helper keeps the order testable without COM.
+    fn restore_focus_changes<D, T, A, E>(
+        end_dnd: D,
+        end_toggles: T,
+        end_apps: A,
+    ) -> (Result<(), E>, Result<(), E>, Result<(), E>)
+    where
+        D: FnOnce() -> Result<(), E>,
+        T: FnOnce() -> Result<(), E>,
+        A: FnOnce() -> Result<(), E>,
+    {
+        let dnd = end_dnd();
+        let toggles = end_toggles();
+        let apps = end_apps();
+        (dnd, toggles, apps)
+    }
+
     pub struct PungkasApp {
         session: Session,
         lang: Lang,
@@ -116,6 +146,12 @@ mod windows_app {
         dnd_running: bool,
         dnd_failed: bool,
         dnd_checked_at_ms: i64,
+        /// Notifications, taskbar badges, and taskbar flashing while focusing.
+        focus_toggles: FocusToggles<RegistryFocusToggles>,
+        focus_toggle_failed: bool,
+        /// Per-app Teams notification switches while focusing.
+        app_notifications: AppNotifications<AppNotificationCom>,
+        apps_failed: bool,
         auto_unavailable: bool,
         theme_applied: Option<bool>,
         help_tab: Option<HelpTab>,
@@ -148,6 +184,14 @@ mod windows_app {
         tray: Option<TrayIcon>,
         /// True while the window is hidden behind the tray icon.
         hidden: bool,
+        /// Teams is installed and can receive the one-time DND guide.
+        teams_detected: bool,
+        /// Open Teams tutorial step, when Teams is installed and needed.
+        teams_tutorial_step: Option<usize>,
+        /// In-flight explicit "Enable automatically" Teams worker.
+        teams_auto_rx: Option<Receiver<Result<TeamsAutoOutcome, TeamsAutoError>>>,
+        /// Last automatic Teams enabling error, shown inside the guide.
+        teams_auto_error: Option<TeamsAutoError>,
         /// Set when the tray asks to quit, so the native close is not cancelled.
         quitting: bool,
     }
@@ -231,6 +275,50 @@ mod windows_app {
                 (DndMode::Manual, _) => DndBackend::Manual(DndSession::new(ManualDnd)),
             };
 
+            // Restore any notifications/badge/flashing values left changed by
+            // an earlier run, even when automatic mode has since been turned
+            // off. The next focus timer starts from a clean slate.
+            let pending_focus = store.load_focus_recovery();
+            let mut focus_toggles = FocusToggles::with_recovery(
+                RegistryFocusToggles,
+                pending_focus.clone().unwrap_or_default(),
+            );
+            let mut focus_toggle_failed = false;
+            if pending_focus.is_some() {
+                match focus_toggles.recover() {
+                    Ok(()) => {
+                        let _ = store.clear_focus_recovery();
+                    }
+                    Err(_) => {
+                        focus_toggle_failed = true;
+                        let _ = store.save_focus_recovery(focus_toggles.recovery());
+                    }
+                }
+            }
+
+            let pending_teams = store.load_apps_recovery();
+            let popular_apps = installed_popular_aumids();
+            let teams_detected = popular_apps
+                .iter()
+                .any(|aumid| aumid.starts_with("MSTeams_8wekyb3d8bbwe!"));
+            let mut app_notifications = AppNotifications::with_recovery(
+                AppNotificationCom::connect(),
+                popular_apps,
+                pending_teams.clone().unwrap_or_default(),
+            );
+            let mut apps_failed = false;
+            if pending_teams.is_some() {
+                match app_notifications.recover() {
+                    Ok(()) => {
+                        let _ = store.clear_apps_recovery();
+                    }
+                    Err(_) => {
+                        apps_failed = true;
+                        let _ = store.save_apps_recovery(app_notifications.recovery());
+                    }
+                }
+            }
+
             let lang = match settings.language {
                 Language::En => Lang::En,
                 Language::Id => Lang::Id,
@@ -264,6 +352,10 @@ mod windows_app {
             if let Ok(mut wake) = WAKE.lock() {
                 *wake = Some(cc.egui_ctx.clone());
             }
+            let teams_toggle_off = teams_detected && teams_respects_windows_dnd() == Some(false);
+            let teams_tutorial_step = (teams_detected
+                && (!settings.teams_tutorial_done || teams_toggle_off))
+                .then_some(0);
 
             Self {
                 session,
@@ -274,6 +366,10 @@ mod windows_app {
                 dnd_running: false,
                 dnd_failed: false,
                 dnd_checked_at_ms: 0,
+                focus_toggles,
+                focus_toggle_failed,
+                app_notifications,
+                apps_failed,
                 auto_unavailable,
                 theme_applied: None,
                 help_tab: None,
@@ -295,7 +391,52 @@ mod windows_app {
                 header_icon,
                 tray: build_tray(),
                 hidden: false,
+                teams_detected,
+                teams_tutorial_step,
+                teams_auto_rx: None,
+                teams_auto_error: None,
                 quitting: false,
+            }
+        }
+
+        /// Start the explicit Teams DND automation, at most one at a time.
+        fn start_teams_auto(&mut self) {
+            if self.teams_auto_rx.is_some() {
+                return;
+            }
+            self.teams_auto_error = None;
+            let (sender, receiver) = std::sync::mpsc::channel();
+            std::thread::spawn(move || {
+                let _ = sender.send(windows_teams::auto_enable());
+            });
+            self.teams_auto_rx = Some(receiver);
+        }
+
+        /// Finish the explicit Teams automation job when it reports back.
+        fn poll_teams_auto(&mut self) {
+            let Some(receiver) = self.teams_auto_rx.as_ref() else {
+                return;
+            };
+            let received = match receiver.try_recv() {
+                Ok(result) => result,
+                Err(std::sync::mpsc::TryRecvError::Empty) => return,
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => Err(TeamsAutoError::ComFailed),
+            };
+            self.teams_auto_rx = None;
+            match received {
+                Ok(_) => {
+                    self.teams_auto_error = None;
+                    self.teams_tutorial_step = None;
+                    if !self.settings.teams_tutorial_done {
+                        self.settings.teams_tutorial_done = true;
+                        self.persist_settings();
+                    }
+                }
+                Err(error) => {
+                    if self.teams_tutorial_step.is_some() {
+                        self.teams_auto_error = Some(error);
+                    }
+                }
             }
         }
 
@@ -528,12 +669,48 @@ mod windows_app {
             }
         }
 
-        fn set_dnd_mode(&mut self, mode: DndMode) {
-            // Restore anything the old controller changed before swapping.
-            let restored = self.dnd.end().is_ok();
-            if restored {
-                let _ = self.store.clear_recovery();
+        /// Restore every change a focus session made, in the order Windows
+        /// needs. Returns true when DND was restored.
+        fn end_focus_changes(&mut self) -> bool {
+            let (dnd, toggles, apps) = restore_focus_changes(
+                || self.dnd.end(),
+                || self.focus_toggles.end(),
+                || self.app_notifications.end(),
+            );
+
+            self.focus_toggle_failed = toggles.is_err();
+            if toggles.is_ok() {
+                let _ = self.store.clear_focus_recovery();
+            } else {
+                let _ = self
+                    .store
+                    .save_focus_recovery(self.focus_toggles.recovery());
             }
+
+            self.apps_failed = apps.is_err();
+            if self.app_notifications.recovery().is_empty() {
+                let _ = self.store.clear_apps_recovery();
+            } else {
+                let _ = self
+                    .store
+                    .save_apps_recovery(self.app_notifications.recovery());
+            }
+
+            if dnd.is_ok() {
+                let _ = self.store.clear_recovery();
+                self.dnd_failed = false;
+                true
+            } else {
+                self.dnd_failed = true;
+                false
+            }
+        }
+
+        fn set_dnd_mode(&mut self, mode: DndMode) {
+            // Restore DND before refreshing the notification service: a
+            // service restart while DND is still on leaves the taskbar zZ bell
+            // stuck even after DND is turned back off.
+            let _ = self.end_focus_changes();
 
             self.settings.dnd_mode = mode;
             self.persist_settings();
@@ -541,6 +718,8 @@ mod windows_app {
             self.dnd = self.build_backend();
             self.dnd_running = false;
             self.dnd_failed = false;
+            self.focus_toggle_failed = false;
+            self.apps_failed = false;
             self.auto_unavailable =
                 mode == DndMode::Automatic && matches!(self.dnd, DndBackend::Manual(_));
         }
@@ -548,6 +727,34 @@ mod windows_app {
         fn sync_dnd(&mut self, focus_running: bool, now: i64) {
             if focus_running != self.dnd_running {
                 if focus_running {
+                    // Refresh the notification service and Teams first. Those
+                    // steps can invalidate the quiet-hours COM proxy, so DND is
+                    // applied last on a fresh proxy.
+                    if self.settings.dnd_mode == DndMode::Automatic {
+                        let toggles = self.focus_toggles.begin();
+                        self.focus_toggle_failed = toggles.is_err();
+                        if self.focus_toggles.recovery().is_empty() {
+                            let _ = self.store.clear_focus_recovery();
+                        } else {
+                            let _ = self
+                                .store
+                                .save_focus_recovery(self.focus_toggles.recovery());
+                        }
+
+                        let teams = self.app_notifications.begin();
+                        self.apps_failed = teams.is_err();
+                        if self.app_notifications.recovery().is_empty() {
+                            let _ = self.store.clear_apps_recovery();
+                        } else {
+                            let _ = self
+                                .store
+                                .save_apps_recovery(self.app_notifications.recovery());
+                        }
+                    } else {
+                        self.focus_toggle_failed = false;
+                        self.apps_failed = false;
+                    }
+
                     match self.dnd.begin() {
                         Ok(_) => {
                             self.dnd_failed = false;
@@ -566,13 +773,7 @@ mod windows_app {
                         }
                     }
                 } else {
-                    match self.dnd.end() {
-                        Ok(()) => {
-                            let _ = self.store.clear_recovery();
-                            self.dnd_failed = false;
-                        }
-                        Err(_) => self.dnd_failed = true,
-                    }
+                    self.end_focus_changes();
                 }
 
                 self.dnd_running = focus_running;
@@ -597,7 +798,11 @@ mod windows_app {
             }
             Some(DndView {
                 automatic: self.settings.dnd_mode == DndMode::Automatic,
-                banner: if self.dnd_failed || self.auto_unavailable {
+                banner: if self.dnd_failed
+                    || self.focus_toggle_failed
+                    || self.apps_failed
+                    || self.auto_unavailable
+                {
                     DndBanner::Failed
                 } else if self.settings.dnd_mode == DndMode::Automatic {
                     DndBanner::Active
@@ -633,7 +838,16 @@ mod windows_app {
             self.session.poll(now, &day);
             let focus_running =
                 self.session.board.active_slot.is_some() || self.session.finish_holds_focus();
+            let starting_focus = focus_running && !self.dnd_running;
             self.sync_dnd(focus_running, now);
+            if starting_focus
+                && self.settings.dnd_mode == DndMode::Automatic
+                && self.teams_detected
+                && self.teams_tutorial_step.is_none()
+                && teams_respects_windows_dnd() == Some(false)
+            {
+                self.teams_tutorial_step = Some(0);
+            }
 
             // Persist even while the window is hidden, so a timer that finishes
             // in the tray is already written when the window comes back.
@@ -643,6 +857,10 @@ mod windows_app {
 
             self.poll_tray(ctx);
             self.poll_update(ctx);
+            self.poll_teams_auto();
+            if self.teams_auto_rx.is_some() {
+                ctx.request_repaint_after(Duration::from_millis(100));
+            }
 
             // Automatic checks run once a day while the app stays open. Turning
             // the option off clears the schedule; turning it back on checks now.
@@ -1023,6 +1241,44 @@ mod windows_app {
                 }
             }
 
+            if let Some(mut step) = self.teams_tutorial_step {
+                let auto_busy = self.teams_auto_rx.is_some();
+                let auto_message = if auto_busy {
+                    None
+                } else {
+                    self.teams_auto_error.map(|error| {
+                        let strings = self.lang.strings();
+                        if error.is_layout_failure() {
+                            strings.teams_tutorial_auto_failed
+                        } else {
+                            strings.teams_tutorial_auto_error
+                        }
+                    })
+                };
+                match teams_tutorial_view::show(ui, self.lang, &mut step, auto_busy, auto_message) {
+                    TeamsTutorialAction::None => self.teams_tutorial_step = Some(step),
+                    TeamsTutorialAction::Close => {
+                        self.teams_tutorial_step = None;
+                        self.teams_auto_error = None;
+                    }
+                    TeamsTutorialAction::OpenTeams => {
+                        open_teams();
+                        self.teams_tutorial_step = Some(step);
+                    }
+                    TeamsTutorialAction::AutoEnable => {
+                        self.teams_tutorial_step = Some(step);
+                        self.start_teams_auto();
+                        ui.ctx().request_repaint();
+                    }
+                    TeamsTutorialAction::Finish => {
+                        self.teams_tutorial_step = None;
+                        self.teams_auto_error = None;
+                        self.settings.teams_tutorial_done = true;
+                        self.persist_settings();
+                    }
+                }
+            }
+
             self.save_history_if_dirty(now, false);
             self.save_board_if_changed(now, false);
             self.schedule_save_retry(ui.ctx(), now);
@@ -1042,9 +1298,7 @@ mod windows_app {
 
     impl Drop for PungkasApp {
         fn drop(&mut self) {
-            if self.dnd.end().is_ok() {
-                let _ = self.store.clear_recovery();
-            }
+            let _ = self.end_focus_changes();
             let now = SystemClock.now_unix_ms();
             self.save_history_if_dirty(now, true);
             self.save_board_if_changed(now, true);
@@ -1059,6 +1313,17 @@ mod windows_app {
             .single()
             .map(|time| time.format("%Y-%m-%d").to_string())
             .unwrap_or_default()
+    }
+
+    /// Open Microsoft Teams (new) from the interactive DND setup guide.
+    fn open_teams() {
+        use std::os::windows::process::CommandExt;
+
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let _ = std::process::Command::new("explorer.exe")
+            .arg("shell:AppsFolder\\MSTeams_8wekyb3d8bbwe!MSTeams")
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn();
     }
 
     /// Open the DND/Focus Assist page in Windows Settings.
@@ -1362,6 +1627,57 @@ mod windows_app {
 
         tray_icon::Icon::from_rgba(rgba, SIDE as u32, SIDE as u32).ok()
     }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        use std::cell::RefCell;
+
+        #[test]
+        fn focus_cleanup_restores_dnd_before_refreshing_notifications() {
+            let order = RefCell::new(Vec::new());
+            let (dnd, toggles, apps) = restore_focus_changes(
+                || {
+                    order.borrow_mut().push("dnd");
+                    Ok::<(), &'static str>(())
+                },
+                || {
+                    order.borrow_mut().push("toggles");
+                    Ok::<(), &'static str>(())
+                },
+                || {
+                    order.borrow_mut().push("apps");
+                    Ok::<(), &'static str>(())
+                },
+            );
+
+            assert!(dnd.is_ok() && toggles.is_ok() && apps.is_ok());
+            assert_eq!(*order.borrow(), ["dnd", "toggles", "apps"]);
+        }
+
+        #[test]
+        fn focus_cleanup_still_restores_the_rest_when_dnd_fails() {
+            let order = RefCell::new(Vec::new());
+            let (dnd, toggles, apps) = restore_focus_changes(
+                || {
+                    order.borrow_mut().push("dnd");
+                    Err::<(), &'static str>("dnd failed")
+                },
+                || {
+                    order.borrow_mut().push("toggles");
+                    Ok(())
+                },
+                || {
+                    order.borrow_mut().push("apps");
+                    Ok(())
+                },
+            );
+
+            assert!(dnd.is_err());
+            assert!(toggles.is_ok() && apps.is_ok());
+            assert_eq!(*order.borrow(), ["dnd", "toggles", "apps"]);
+        }
+    }
 }
 
 /// Reconnect stdout and stderr to a console for the headless DND flags.
@@ -1464,6 +1780,67 @@ fn dnd_selftest(cycle: bool) -> i32 {
 }
 
 #[cfg(windows)]
+fn focus_selftest(cycle: bool) -> i32 {
+    use crate::windows_dnd::RegistryFocusToggles;
+    use pungkas_core::{FocusToggle, FocusToggleApi, FocusToggles};
+
+    attach_console();
+    let read_all = |toggles: &mut RegistryFocusToggles| {
+        [
+            toggles.read(FocusToggle::Notifications),
+            toggles.read(FocusToggle::TaskbarBadges),
+            toggles.read(FocusToggle::TaskbarFlashing),
+        ]
+    };
+    let as_json = |values: &[Result<Option<u32>, pungkas_core::DndError>; 3]| {
+        values
+            .iter()
+            .map(|value| match value {
+                Ok(Some(number)) => serde_json::json!(number),
+                Ok(None) => serde_json::json!(null),
+                Err(_) => serde_json::json!("error"),
+            })
+            .collect::<Vec<_>>()
+    };
+
+    let mut raw = RegistryFocusToggles;
+    let before = read_all(&mut raw);
+    println!("focus toggles: {:?}", before);
+    if !cycle {
+        return 0;
+    }
+
+    let mut toggles = FocusToggles::new(RegistryFocusToggles);
+    let enabled = toggles.begin().is_ok();
+    let during = read_all(&mut raw);
+    let restored = toggles.end().is_ok();
+    let after = read_all(&mut raw);
+
+    let ok = enabled && restored && before == after;
+    let report = serde_json::json!({
+        "before": as_json(&before),
+        "during": as_json(&during),
+        "after": as_json(&after),
+        "enabled": enabled,
+        "restored": restored,
+        "ok": ok,
+    });
+    println!("{report}");
+
+    if let Some(base) = std::env::var_os("APPDATA") {
+        let dir = std::path::PathBuf::from(base).join("Pungkas");
+        let _ = std::fs::create_dir_all(&dir);
+        let _ = std::fs::write(dir.join("focus-check.json"), report.to_string());
+    }
+
+    if ok {
+        0
+    } else {
+        1
+    }
+}
+
+#[cfg(windows)]
 fn main() -> eframe::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
 
@@ -1484,6 +1861,12 @@ fn main() -> eframe::Result<()> {
     }
     if args.iter().any(|arg| arg == "--dnd-cycle") {
         std::process::exit(dnd_selftest(true));
+    }
+    if args.iter().any(|arg| arg == "--focus-check") {
+        std::process::exit(focus_selftest(false));
+    }
+    if args.iter().any(|arg| arg == "--focus-cycle") {
+        std::process::exit(focus_selftest(true));
     }
 
     windows_app::run()

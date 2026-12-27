@@ -616,7 +616,7 @@ mod tests {
         });
         harness.run();
 
-        let _ = harness.get_by_label("DND belum aktif.");
+        let _ = harness.get_by_label("DND atau pengaturan notifikasi belum aktif.");
         let _ = harness.get_by_label("Buka pengaturan");
     }
 
@@ -631,7 +631,7 @@ mod tests {
         });
         harness.run();
 
-        let _ = harness.get_by_label("DND aktif selama fokus.");
+        let _ = harness.get_by_label("DND dan notifikasi sudah diatur selama fokus.");
         let _ = harness.get_by_label("Otomatis");
     }
 

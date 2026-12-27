@@ -51,7 +51,14 @@ one at a time.
 - **One focus timer.** 30–120 minutes. Switching to another task asks for
   confirmation first, so focus is never cut by accident.
 - **Notifications muted automatically.** While the timer runs, Windows Do Not
-  Disturb turns on. When the timer ends, it returns to how it was.
+  Disturb turns on, the Notifications master switch is turned off, notifications
+  from installed popular apps (Teams, WhatsApp, Telegram, Slack, Discord,
+  Signal, Skype, new Outlook) are disabled, and taskbar badges and flashing are
+  hidden. When the timer ends, everything returns to how it was.
+- **One-time Teams guide.** If Microsoft Teams is installed, a four-step picture
+  guide explains how to turn on Teams' own Do Not Disturb toggle. The **Enable
+  automatically** button can try through Teams' own UI and falls back to the
+  manual steps if Teams changes its layout.
 - **Finishing takes two steps.** When the timer ends, press "Yes, finished"
   once to prepare, then once more to close it. There are 5 seconds to undo an
   accidental press.

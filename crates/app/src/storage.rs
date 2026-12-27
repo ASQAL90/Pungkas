@@ -11,10 +11,14 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use pungkas_core::{Board, DndRecovery, History, Settings};
+use pungkas_core::{
+    AppProtectionRecovery, Board, DndRecovery, FocusToggleRecovery, History, Settings,
+};
 
 const SETTINGS_FILE: &str = "settings.json";
 const RECOVERY_FILE: &str = "dnd-recovery.json";
+const FOCUS_RECOVERY_FILE: &str = "focus-recovery.json";
+const APPS_RECOVERY_FILE: &str = "apps-recovery.json";
 const HISTORY_FILE: &str = "history.json";
 const BOARD_FILE: &str = "board.json";
 /// Large enough for 5000 history entries, small enough to stop a runaway file.
@@ -90,6 +94,33 @@ impl Store {
 
     pub fn clear_recovery(&self) -> io::Result<()> {
         remove_file_if_exists(&self.dir.join(RECOVERY_FILE))
+    }
+
+    /// Notification, badge, and flashing tweaks from a run that did not
+    /// finish restoring them.
+    pub fn load_focus_recovery(&self) -> Option<FocusToggleRecovery> {
+        read_json(&self.dir.join(FOCUS_RECOVERY_FILE), MAX_SMALL_STATE_BYTES)
+    }
+
+    pub fn save_focus_recovery(&self, recovery: &FocusToggleRecovery) -> io::Result<()> {
+        write_json(&self.dir.join(FOCUS_RECOVERY_FILE), recovery)
+    }
+
+    pub fn clear_focus_recovery(&self) -> io::Result<()> {
+        remove_file_if_exists(&self.dir.join(FOCUS_RECOVERY_FILE))
+    }
+
+    /// Per-app notification settings that still need restoring.
+    pub fn load_apps_recovery(&self) -> Option<AppProtectionRecovery> {
+        read_json(&self.dir.join(APPS_RECOVERY_FILE), MAX_SMALL_STATE_BYTES)
+    }
+
+    pub fn save_apps_recovery(&self, recovery: &AppProtectionRecovery) -> io::Result<()> {
+        write_json(&self.dir.join(APPS_RECOVERY_FILE), recovery)
+    }
+
+    pub fn clear_apps_recovery(&self) -> io::Result<()> {
+        remove_file_if_exists(&self.dir.join(APPS_RECOVERY_FILE))
     }
 
     /// Remove temporary downloads and diagnostic logs. Settings, board,
@@ -418,6 +449,50 @@ mod tests {
     }
 
     #[test]
+    fn focus_recovery_round_trip_and_clear() {
+        use pungkas_core::{FocusToggleRecovery, ToggleRecovery};
+
+        let store = Store::at(temp_dir("focus-recovery"));
+        let recovery = FocusToggleRecovery {
+            notifications: Some(ToggleRecovery { previous: Some(1) }),
+            taskbar_badges: None,
+            taskbar_flashing: Some(ToggleRecovery { previous: None }),
+        };
+
+        store.save_focus_recovery(&recovery).unwrap();
+        assert_eq!(store.load_focus_recovery(), Some(recovery));
+
+        store.clear_focus_recovery().unwrap();
+        assert!(store.load_focus_recovery().is_none());
+        // Clearing twice is fine.
+        store.clear_focus_recovery().unwrap();
+    }
+
+    #[test]
+    fn apps_recovery_round_trip_and_clear() {
+        use pungkas_core::{AppNotificationState, AppRecoveryEntry};
+
+        let store = Store::at(temp_dir("apps-recovery"));
+        let recovery = AppProtectionRecovery {
+            apps: vec![AppRecoveryEntry {
+                aumid: "MSTeams_8wekyb3d8bbwe!MSTeams".to_owned(),
+                previous: AppNotificationState {
+                    enabled: 1,
+                    show_banner: 1,
+                    allow_urgent: 0,
+                },
+            }],
+        };
+
+        store.save_apps_recovery(&recovery).unwrap();
+        assert_eq!(store.load_apps_recovery(), Some(recovery));
+
+        store.clear_apps_recovery().unwrap();
+        assert!(store.load_apps_recovery().is_none());
+        store.clear_apps_recovery().unwrap();
+    }
+
+    #[test]
     fn clear_cache_removes_logs_and_staging_but_keeps_state() {
         let store = Store::at(temp_dir("clear-cache"));
         let update = store.dir().join("update").join("x64");
@@ -432,6 +507,8 @@ mod tests {
             BOARD_FILE,
             HISTORY_FILE,
             RECOVERY_FILE,
+            FOCUS_RECOVERY_FILE,
+            APPS_RECOVERY_FILE,
             "board.json.corrupt-123-45",
         ] {
             fs::write(store.dir().join(name), "{}").unwrap();
@@ -449,6 +526,8 @@ mod tests {
             BOARD_FILE,
             HISTORY_FILE,
             RECOVERY_FILE,
+            FOCUS_RECOVERY_FILE,
+            APPS_RECOVERY_FILE,
             "board.json.corrupt-123-45",
         ] {
             assert!(store.dir().join(name).exists(), "{name} should be kept");

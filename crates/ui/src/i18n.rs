@@ -197,6 +197,20 @@ pub struct Strings {
     pub licenses: &'static str,
     pub licenses_intro: &'static str,
     pub license_items: &'static [(&'static str, &'static str)],
+    pub teams_tutorial_title: &'static str,
+    /// Contains two `{}` placeholders: current step, then total steps.
+    pub teams_tutorial_progress: &'static str,
+    pub teams_tutorial_titles: [&'static str; 4],
+    pub teams_tutorial_bodies: [&'static str; 4],
+    pub teams_tutorial_open: &'static str,
+    pub teams_tutorial_auto: &'static str,
+    pub teams_tutorial_auto_busy: &'static str,
+    pub teams_tutorial_auto_failed: &'static str,
+    pub teams_tutorial_auto_error: &'static str,
+    pub teams_tutorial_back: &'static str,
+    pub teams_tutorial_next: &'static str,
+    pub teams_tutorial_finish: &'static str,
+    pub teams_tutorial_note: &'static str,
 }
 
 pub static ID: Strings = Strings {
@@ -253,8 +267,8 @@ pub static ID: Strings = Strings {
     resume_task: "Lanjut tugas",
     dnd_reminder: "Fokus jalan. Nyalakan DND.",
     dnd_auto: "Otomatis",
-    dnd_auto_on: "DND aktif selama fokus.",
-    dnd_auto_failed: "DND belum aktif.",
+    dnd_auto_on: "DND dan notifikasi sudah diatur selama fokus.",
+    dnd_auto_failed: "DND atau pengaturan notifikasi belum aktif.",
     dnd_auto_hint: "Eksperimental. Pakai API quiet hours yang nggak resmi.",
     open_settings: "Buka pengaturan",
     dnd_shortcut_hint: "Windows 11: Win + N. Windows 10: Win + A.",
@@ -414,6 +428,29 @@ pub static ID: Strings = Strings {
         ("tray-icon / muda", "MIT OR Apache-2.0"),
         ("Rust standard library", "MIT OR Apache-2.0"),
     ],
+    teams_tutorial_title: "Atur Teams sekali saja",
+    teams_tutorial_progress: "Langkah {} dari {}",
+    teams_tutorial_titles: [
+        "Kenapa perlu diatur di Teams?",
+        "Buka Settings di Teams",
+        "Pilih Notifications and activity",
+        "Aktifkan toggle DND Teams",
+    ],
+    teams_tutorial_bodies: [
+        "New Teams memakai notifikasi sendiri. Pungkas sudah menyalakan DND dan mematikan notifikasi Windows, tapi Teams tetap bisa bunyi kalau toggle DND di dalam Teams mati. Nyalakan sekali di sini; setelah itu Pungkas bisa menahan notifikasinya tiap timer jalan.",
+        "Buka Microsoft Teams. Klik tombol tiga titik (Settings and more) di kanan atas, lalu pilih Settings.",
+        "Di panel kiri Settings, pilih Notifications and activity (ikon lonceng).",
+        "Di bagian General, nyalakan \"When Windows Do not disturb is on, don't show Teams notifications\". Biarkan On; efeknya hanya aktif saat DND Windows menyala.",
+    ],
+    teams_tutorial_open: "Buka Teams",
+    teams_tutorial_auto: "Aktifkan otomatis",
+    teams_tutorial_auto_busy: "Mengaktifkan…",
+    teams_tutorial_auto_failed: "Pungkas tidak menemukan pilihan DND di Teams. Tampilan Teams mungkin berubah; ikuti langkah manual di bawah.",
+    teams_tutorial_auto_error: "Pungkas gagal mengubah pilihan DND di Teams. Coba lagi atau ikuti langkah manual di bawah.",
+    teams_tutorial_back: "Kembali",
+    teams_tutorial_next: "Lanjut",
+    teams_tutorial_finish: "Selesai",
+    teams_tutorial_note: "Tanpa tombol otomatis, Pungkas hanya memandu. Toggle di Teams tetap kamu yang menekan.",
 };
 
 pub static EN: Strings = Strings {
@@ -465,8 +502,8 @@ pub static EN: Strings = Strings {
     resume_task: "Resume task",
     dnd_reminder: "Focus is running. Turn on DND.",
     dnd_auto: "Automatic",
-    dnd_auto_on: "DND is on for this focus session.",
-    dnd_auto_failed: "DND is off.",
+    dnd_auto_on: "DND and notifications are set for this focus session.",
+    dnd_auto_failed: "DND or notification settings are not active.",
     dnd_auto_hint: "Experimental. Uses the undocumented quiet hours API.",
     open_settings: "Open settings",
     dnd_shortcut_hint: "Windows 11: Win + N. Windows 10: Win + A.",
@@ -627,6 +664,29 @@ pub static EN: Strings = Strings {
         ("tray-icon / muda", "MIT OR Apache-2.0"),
         ("Rust standard library", "MIT OR Apache-2.0"),
     ],
+    teams_tutorial_title: "Set up Teams once",
+    teams_tutorial_progress: "Step {} of {}",
+    teams_tutorial_titles: [
+        "Why change a setting in Teams?",
+        "Open Settings in Teams",
+        "Choose Notifications and activity",
+        "Turn on the Teams DND toggle",
+    ],
+    teams_tutorial_bodies: [
+        "New Teams uses its own notifications. Pungkas already turns on DND and disables Windows notifications, but Teams can still make noise while its own DND toggle is off. Enable it once here; after that Pungkas can keep Teams quiet during every timer.",
+        "Open Microsoft Teams. Click the three-dot menu (Settings and more) at the top right, then choose Settings.",
+        "In the left Settings panel, choose Notifications and activity (the bell icon).",
+        "Under General, turn on \"When Windows Do not disturb is on, don't show Teams notifications\". Leave it On; it only takes effect while Windows DND is on.",
+    ],
+    teams_tutorial_open: "Open Teams",
+    teams_tutorial_auto: "Enable automatically",
+    teams_tutorial_auto_busy: "Enabling…",
+    teams_tutorial_auto_failed: "Pungkas couldn't find the DND option in Teams. Teams may have changed its layout; follow the manual steps below.",
+    teams_tutorial_auto_error: "Pungkas couldn't change the DND option in Teams. Try again or follow the manual steps below.",
+    teams_tutorial_back: "Back",
+    teams_tutorial_next: "Next",
+    teams_tutorial_finish: "Finish",
+    teams_tutorial_note: "Without the automatic button, Pungkas only guides you. You still press the toggle inside Teams.",
 };
 
 #[cfg(test)]
@@ -714,6 +774,15 @@ mod tests {
             assert!(strings.credit_linkedin.contains("linkedin.com"));
             assert!(!strings.switch_title.is_empty());
             assert_eq!(strings.switch_body.matches("{}").count(), 2);
+            assert_eq!(strings.teams_tutorial_progress.matches("{}").count(), 2);
+            assert_eq!(strings.teams_tutorial_titles.len(), 4);
+            assert_eq!(strings.teams_tutorial_bodies.len(), 4);
+            assert!(!strings.teams_tutorial_title.is_empty());
+            assert!(!strings.teams_tutorial_open.is_empty());
+            assert!(!strings.teams_tutorial_auto.is_empty());
+            assert!(!strings.teams_tutorial_auto_busy.is_empty());
+            assert!(!strings.teams_tutorial_auto_failed.is_empty());
+            assert!(!strings.teams_tutorial_auto_error.is_empty());
             assert!(!strings.switch_confirm.is_empty());
             assert!(!strings.switch_cancel.is_empty());
             assert!(!strings.help_intro.is_empty());

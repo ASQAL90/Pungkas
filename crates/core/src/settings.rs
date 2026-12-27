@@ -55,6 +55,8 @@ pub struct Settings {
     pub auto_check_updates: bool,
     /// A release the user asked to skip. A newer version notifies again.
     pub ignored_update: Option<String>,
+    /// One-time Teams DND setup guide has been completed.
+    pub teams_tutorial_done: bool,
 }
 
 impl Default for Settings {
@@ -68,6 +70,7 @@ impl Default for Settings {
             start_with_windows: true,
             auto_check_updates: true,
             ignored_update: None,
+            teams_tutorial_done: false,
         }
     }
 }
@@ -87,6 +90,7 @@ mod tests {
         assert!(settings.start_with_windows);
         assert!(settings.auto_check_updates);
         assert!(settings.ignored_update.is_none());
+        assert!(!settings.teams_tutorial_done);
     }
 
     #[test]
@@ -98,6 +102,7 @@ mod tests {
         assert!(settings.start_with_windows);
         assert!(settings.auto_check_updates);
         assert!(settings.ignored_update.is_none());
+        assert!(!settings.teams_tutorial_done);
     }
 
     #[test]

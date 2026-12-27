@@ -188,6 +188,11 @@ impl Board {
         if a >= SLOT_COUNT || b >= SLOT_COUNT || a == b {
             return false;
         }
+        // The first slot is the one being moved; the destination may be an
+        // empty slot. A blank source has no task to move.
+        if !self.has_title(a) {
+            return false;
+        }
 
         self.slots.swap(a, b);
         self.active_slot = match self.active_slot {
@@ -202,6 +207,9 @@ impl Board {
     /// active timer follows its task, so dragging a row never loses focus.
     pub fn move_to(&mut self, from: usize, to: usize) -> bool {
         if from >= SLOT_COUNT || to >= SLOT_COUNT || from == to {
+            return false;
+        }
+        if !self.has_title(from) {
             return false;
         }
 
@@ -458,6 +466,49 @@ mod tests {
         board.swap(1, 2);
         assert_eq!(Board::quadrant(2), Quadrant::Q2);
         assert_eq!(board.slots[2].title, "Tugas batas");
+    }
+
+    #[test]
+    fn an_empty_slot_cannot_be_swapped_by_the_priority_arrows() {
+        let mut board = Board::default();
+        board.set_title(0, "Tulis proposal");
+        board.set_minutes(1, 75);
+        let before = board.clone();
+
+        assert!(!board.swap(1, 0));
+
+        assert_eq!(board, before);
+        assert_eq!(board.slots[0].title, "Tulis proposal");
+        assert_eq!(board.slots[1].focus_minutes, 75);
+    }
+
+    #[test]
+    fn an_empty_slot_cannot_be_dragged_over_a_task() {
+        let mut board = Board::default();
+        board.set_title(0, "Tulis proposal");
+        board.set_minutes(1, 75);
+        let before = board.clone();
+
+        assert!(!board.move_to(1, 0));
+
+        assert_eq!(board, before);
+        assert_eq!(board.slots[0].title, "Tulis proposal");
+        assert_eq!(board.slots[1].focus_minutes, 75);
+    }
+
+    #[test]
+    fn a_titled_task_can_still_move_onto_an_empty_slot() {
+        let mut board = Board::default();
+        board.set_title(0, "Tulis proposal");
+        board.set_minutes(0, 45);
+        board.set_minutes(1, 75);
+
+        assert!(board.move_to(0, 1));
+
+        assert_eq!(board.slots[0].title, "");
+        assert_eq!(board.slots[0].focus_minutes, 75);
+        assert_eq!(board.slots[1].title, "Tulis proposal");
+        assert_eq!(board.slots[1].focus_minutes, 45);
     }
 
     #[test]

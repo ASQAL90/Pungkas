@@ -51,8 +51,15 @@ per satu.
   kelihatan tanpa scroll.
 - **Satu timer fokus.** 30–120 menit. Mau pindah ke tugas lain? Pungkas tanya
   dulu, biar tidak asal memotong fokus.
-- **Notifikasi diredam otomatis.** Selama timer jalan, DND Windows ikut
-  menyala. Selesai timer, kembali seperti semula.
+- **Notifikasi diredam otomatis.** Selama timer jalan, DND Windows menyala,
+  pengiriman notifikasi dimatikan, notifikasi aplikasi populer yang terpasang
+  (Teams, WhatsApp, Telegram, Slack, Discord, Signal, Skype, new Outlook) ikut
+  dinonaktifkan, dan badge serta kedipan taskbar disembunyikan sementara.
+  Selesai timer, semuanya kembali seperti semula.
+- **Panduan Teams sekali saja.** Kalau Microsoft Teams terpasang, wizard 4
+  langkah bergambar membantu menyalakan toggle Jangan Ganggu internal Teams.
+  Tombol **Aktifkan otomatis** bisa mencobanya lewat UI resmi Teams dan kembali
+  ke langkah manual kalau tampilan Teams berubah.
 - **Selesai itu dua langkah.** Timer habis, tekan "Sudah selesai" sekali untuk
   bersiap, sekali lagi untuk mengakhiri. Ada 5 detik untuk membatalkan kalau
   salah tekan.

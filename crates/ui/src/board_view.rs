@@ -690,10 +690,15 @@ fn slot_row(
 
                     // Priority grip: the only place a row can be dragged from, so
                     // selecting text or pressing a button never moves the task.
-                    let (grip_rect, grip) = ui.allocate_exact_size(
-                        Vec2::new(metrics.grip, inner_height),
-                        egui::Sense::drag(),
-                    );
+                    // An empty row has no task to move, so its grip is inert.
+                    let can_drag = board.has_title(index);
+                    let grip_sense = if can_drag {
+                        egui::Sense::drag()
+                    } else {
+                        egui::Sense::hover()
+                    };
+                    let (grip_rect, grip) =
+                        ui.allocate_exact_size(Vec2::new(metrics.grip, inner_height), grip_sense);
                     let centre = grip_rect.center();
                     for row in [-2.4_f32, 2.4] {
                         for column in [-2.4_f32, 2.4] {
@@ -704,13 +709,17 @@ fn slot_row(
                             );
                         }
                     }
-                    cursor::drag(&grip);
-                    dragging_this = grip.dragged();
-                    grip.dnd_set_drag_payload(DragRow(index));
+                    if can_drag {
+                        cursor::drag(&grip);
+                        dragging_this = grip.dragged();
+                        grip.dnd_set_drag_payload(DragRow(index));
+                    }
                     grip.widget_info(|| {
-                        egui::WidgetInfo::labeled(egui::Role::Button, true, strings.drag_hint)
+                        egui::WidgetInfo::labeled(egui::Role::Button, can_drag, strings.drag_hint)
                     });
-                    let _ = grip.on_hover_text(strings.drag_hint);
+                    if can_drag {
+                        let _ = grip.on_hover_text(strings.drag_hint);
+                    }
 
                     // Task field: transparent with a single underline, like the mock.
                     let task = ui.add_sized(
@@ -859,14 +868,15 @@ fn slot_row(
                         Layout::top_down(Align::Min),
                         |ui| {
                             ui.spacing_mut().item_spacing.y = 2.0;
-                            if prio_button(ui, dark, true, index > 0, strings.up).clicked()
-                                && index > 0
-                            {
+                            // An empty slot has no task to promote or demote.
+                            let can_move = board.has_title(index);
+                            let can_up = can_move && index > 0;
+                            if prio_button(ui, dark, true, can_up, strings.up).clicked() && can_up {
                                 board.swap(index, index - 1);
                             }
-                            if prio_button(ui, dark, false, index + 1 < SLOT_COUNT, strings.down)
-                                .clicked()
-                                && index + 1 < SLOT_COUNT
+                            let can_down = can_move && index + 1 < SLOT_COUNT;
+                            if prio_button(ui, dark, false, can_down, strings.down).clicked()
+                                && can_down
                             {
                                 board.swap(index, index + 1);
                             }
@@ -1859,6 +1869,79 @@ mod tests {
             bottom <= 620.0,
             "row 8 ends at {bottom}, below the 640 px window"
         );
+    }
+
+    #[test]
+    fn dragging_a_blank_slot_does_not_move_tasks_or_carry_minutes() {
+        use egui_kittest::kittest::NodeT;
+
+        let board = RefCell::new(Board::default());
+        board.borrow_mut().set_title(0, "Tulis proposal");
+        board.borrow_mut().set_minutes(1, 75);
+        let mut lang = Lang::Id;
+        let mut harness = Harness::builder()
+            .with_size(Vec2::new(420.0, 640.0))
+            .build_ui(|ui| {
+                let _ = show(
+                    ui,
+                    &mut board.borrow_mut(),
+                    &mut lang,
+                    0,
+                    BackgroundStyle::Desk,
+                    None,
+                    None,
+                    None,
+                    false,
+                );
+            });
+        harness.run();
+
+        let mut grips: Vec<_> = harness
+            .get_all_by_label("Seret untuk memindah prioritas")
+            .collect();
+        grips.sort_by(|a, b| {
+            let ay = a.accesskit_node().bounding_box().map_or(0.0, |r| r.y0);
+            let by = b.accesskit_node().bounding_box().map_or(0.0, |r| r.y0);
+            ay.total_cmp(&by)
+        });
+        assert_eq!(grips.len(), 8);
+        assert!(
+            !grips[0].accesskit_node().is_disabled(),
+            "a titled row keeps its drag handle"
+        );
+        assert!(
+            grips[1].accesskit_node().is_disabled(),
+            "an empty row must not offer a drag handle"
+        );
+        let centre = |rect: &egui::accesskit::Rect| {
+            pos2(
+                ((rect.x0 + rect.x1) / 2.0) as f32,
+                ((rect.y0 + rect.y1) / 2.0) as f32,
+            )
+        };
+        let empty_row_grip = centre(
+            &grips[1]
+                .accesskit_node()
+                .bounding_box()
+                .expect("empty grip bounds"),
+        );
+        let task_row_grip = centre(
+            &grips[0]
+                .accesskit_node()
+                .bounding_box()
+                .expect("task grip bounds"),
+        );
+
+        harness.drag_at(empty_row_grip);
+        harness.hover_at(empty_row_grip + Vec2::new(0.0, -10.0));
+        harness.hover_at(task_row_grip);
+        harness.drop_at(task_row_grip);
+        harness.run();
+
+        let board = board.borrow();
+        assert_eq!(board.slots[0].title, "Tulis proposal");
+        assert_eq!(board.slots[1].title, "");
+        assert_eq!(board.slots[1].focus_minutes, 75);
     }
 
     #[test]

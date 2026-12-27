@@ -9,6 +9,7 @@ pub mod history_view;
 pub mod i18n;
 pub mod session_view;
 pub mod settings_view;
+pub mod teams_tutorial_view;
 pub mod theme;
 pub mod widgets;
 
