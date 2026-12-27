@@ -36,7 +36,7 @@ mod windows_app {
         SwitchAction,
     };
     use pungkas_ui::settings_view::{self, SettingsAction, UpdateDialogAction, UpdateDialogView};
-    use pungkas_ui::teams_tutorial_view::{self, TeamsTutorialAction};
+    use pungkas_ui::teams_tutorial_view::{self, TeamsTutorialAction, TeamsWarningAction};
     use pungkas_ui::{board_view, Lang};
     use tray_icon::menu::{Menu, MenuEvent, MenuItem};
     use tray_icon::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
@@ -137,6 +137,22 @@ mod windows_app {
         (dnd, toggles, apps)
     }
 
+    /// Warning shown after the Teams guide closes while a timer is running and
+    /// Teams' own DND toggle is not confirmed on.
+    #[derive(Debug, Clone, Copy)]
+    struct TeamsStartWarning {
+        slot: usize,
+        started_at_ms: i64,
+    }
+
+    fn teams_warning_slot(active_slot: Option<usize>, teams_confirmed: bool) -> Option<usize> {
+        if teams_confirmed {
+            None
+        } else {
+            active_slot
+        }
+    }
+
     pub struct PungkasApp {
         session: Session,
         lang: Lang,
@@ -188,6 +204,11 @@ mod windows_app {
         teams_detected: bool,
         /// Open Teams tutorial step, when Teams is installed and needed.
         teams_tutorial_step: Option<usize>,
+        /// When the guide opened right after a timer started, so postponing
+        /// does not count time spent reading.
+        teams_guide_started_at: Option<i64>,
+        /// Warning popup shown after closing the guide while a timer runs.
+        teams_start_warning: Option<TeamsStartWarning>,
         /// In-flight explicit "Enable automatically" Teams worker.
         teams_auto_rx: Option<Receiver<Result<TeamsAutoOutcome, TeamsAutoError>>>,
         /// Last automatic Teams enabling error, shown inside the guide.
@@ -393,6 +414,8 @@ mod windows_app {
                 hidden: false,
                 teams_detected,
                 teams_tutorial_step,
+                teams_guide_started_at: None,
+                teams_start_warning: None,
                 teams_auto_rx: None,
                 teams_auto_error: None,
                 quitting: false,
@@ -427,6 +450,8 @@ mod windows_app {
                 Ok(_) => {
                     self.teams_auto_error = None;
                     self.teams_tutorial_step = None;
+                    self.teams_guide_started_at = None;
+                    self.teams_start_warning = None;
                     if !self.settings.teams_tutorial_done {
                         self.settings.teams_tutorial_done = true;
                         self.persist_settings();
@@ -438,6 +463,26 @@ mod windows_app {
                     }
                 }
             }
+        }
+
+        /// Close the Teams guide. If a focus timer is still running and Teams'
+        /// DND toggle is not confirmed on, ask before letting it continue.
+        fn dismiss_teams_tutorial(&mut self, now: i64, finished: bool) {
+            self.teams_tutorial_step = None;
+            self.teams_auto_error = None;
+            if finished {
+                self.settings.teams_tutorial_done = true;
+                self.persist_settings();
+            }
+            let teams_confirmed = teams_respects_windows_dnd() == Some(true);
+            if let Some(slot) = teams_warning_slot(self.session.board.active_slot, teams_confirmed)
+            {
+                self.teams_start_warning = Some(TeamsStartWarning {
+                    slot,
+                    started_at_ms: self.teams_guide_started_at.unwrap_or(now),
+                });
+            }
+            self.teams_guide_started_at = None;
         }
 
         /// Advance the background update job without blocking the UI.
@@ -847,6 +892,7 @@ mod windows_app {
                 && teams_respects_windows_dnd() == Some(false)
             {
                 self.teams_tutorial_step = Some(0);
+                self.teams_guide_started_at = Some(now);
             }
 
             // Persist even while the window is hidden, so a timer that finishes
@@ -1257,10 +1303,7 @@ mod windows_app {
                 };
                 match teams_tutorial_view::show(ui, self.lang, &mut step, auto_busy, auto_message) {
                     TeamsTutorialAction::None => self.teams_tutorial_step = Some(step),
-                    TeamsTutorialAction::Close => {
-                        self.teams_tutorial_step = None;
-                        self.teams_auto_error = None;
-                    }
+                    TeamsTutorialAction::Close => self.dismiss_teams_tutorial(now, false),
                     TeamsTutorialAction::OpenTeams => {
                         open_teams();
                         self.teams_tutorial_step = Some(step);
@@ -1270,11 +1313,18 @@ mod windows_app {
                         self.start_teams_auto();
                         ui.ctx().request_repaint();
                     }
-                    TeamsTutorialAction::Finish => {
-                        self.teams_tutorial_step = None;
-                        self.teams_auto_error = None;
-                        self.settings.teams_tutorial_done = true;
-                        self.persist_settings();
+                    TeamsTutorialAction::Finish => self.dismiss_teams_tutorial(now, true),
+                }
+            }
+
+            if let Some(warning) = self.teams_start_warning {
+                match teams_tutorial_view::warning(ui, self.lang) {
+                    TeamsWarningAction::None => {}
+                    TeamsWarningAction::Continue => self.teams_start_warning = None,
+                    TeamsWarningAction::Delay => {
+                        self.session
+                            .postpone_start(warning.slot, warning.started_at_ms, now);
+                        self.teams_start_warning = None;
                     }
                 }
             }
@@ -1676,6 +1726,13 @@ mod windows_app {
             assert!(dnd.is_err());
             assert!(toggles.is_ok() && apps.is_ok());
             assert_eq!(*order.borrow(), ["dnd", "toggles", "apps"]);
+        }
+
+        #[test]
+        fn teams_warning_only_applies_to_a_running_timer_that_is_not_confirmed() {
+            assert_eq!(teams_warning_slot(Some(2), false), Some(2));
+            assert_eq!(teams_warning_slot(Some(2), true), None);
+            assert_eq!(teams_warning_slot(None, false), None);
         }
     }
 }

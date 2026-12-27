@@ -27,6 +27,14 @@ pub enum TeamsTutorialAction {
     AutoEnable,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum TeamsWarningAction {
+    #[default]
+    None,
+    Continue,
+    Delay,
+}
+
 fn guide_texture(ui: &egui::Ui, index: usize) -> TextureHandle {
     let id = egui::Id::unique(("pungkas-teams-guide-image", index));
     if let Some(texture) = ui.ctx().data(|data| data.get_temp::<TextureHandle>(id)) {
@@ -234,6 +242,68 @@ pub fn show(
     action
 }
 
+fn wide_button(
+    ui: &mut egui::Ui,
+    text: &str,
+    fill: Option<Color32>,
+    fg: Color32,
+) -> egui::Response {
+    let button = egui::Button::new(RichText::new(text).size(13.0).color(fg))
+        .min_size(Vec2::new(ui.available_width(), 30.0));
+    let button = match fill {
+        Some(fill) => button.fill(fill),
+        None => button,
+    };
+    ui.add(button)
+}
+
+/// Warning shown when the Teams guide closes while a timer is already running
+/// and Teams' own DND toggle is not confirmed on.
+pub fn warning(ui: &mut egui::Ui, lang: Lang) -> TeamsWarningAction {
+    let strings: &Strings = lang.strings();
+    let dark = ui.visuals().dark_mode;
+    let mut action = TeamsWarningAction::None;
+    let frame = egui::Frame::new()
+        .fill(theme::background(dark))
+        .stroke(Stroke::new(1.5, theme::edge(dark)))
+        .corner_radius(CornerRadius::same(8))
+        .inner_margin(Margin::same(12));
+
+    egui::Modal::new(egui::Id::unique("pungkas-teams-warning"))
+        .frame(frame)
+        .backdrop_color(Color32::from_black_alpha(160))
+        .show(ui.ctx(), |ui| {
+            ui.set_width(320.0);
+            ui.label(
+                RichText::new(strings.teams_warn_title)
+                    .size(17.0)
+                    .strong()
+                    .color(theme::ink(dark)),
+            );
+            ui.add_space(6.0);
+            ui.add(
+                egui::Label::new(
+                    RichText::new(strings.teams_warn_body)
+                        .size(13.0)
+                        .color(theme::ink(dark)),
+                )
+                .wrap(),
+            );
+            ui.add_space(10.0);
+            let ink = theme::ink(dark);
+            let bg = theme::background(dark);
+            if wide_button(ui, strings.teams_warn_delay, None, ink).clicked() {
+                action = TeamsWarningAction::Delay;
+            }
+            ui.add_space(5.0);
+            if wide_button(ui, strings.teams_warn_continue, Some(ink), bg).clicked() {
+                action = TeamsWarningAction::Continue;
+            }
+        });
+
+    action
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -338,5 +408,31 @@ mod tests {
         harness.get_by_label("Mengaktifkan…").click();
         harness.run();
         assert_eq!(action.get(), TeamsTutorialAction::None);
+    }
+
+    #[test]
+    fn warning_dialog_offers_continue_or_postpone() {
+        use std::cell::Cell;
+
+        let action = Cell::new(TeamsWarningAction::None);
+        let mut harness = Harness::new_ui(|ui| {
+            let next = warning(ui, Lang::Id);
+            if next != TeamsWarningAction::None {
+                action.set(next);
+            }
+        });
+        harness.run();
+
+        let _ = harness.get_by_label("Teams mungkin masih berbunyi");
+        let _ = harness.get_by_label_contains("Pengaturan Jangan Ganggu di Teams");
+
+        harness.get_by_label("Tunda dulu").click();
+        harness.run();
+        assert_eq!(action.get(), TeamsWarningAction::Delay);
+
+        action.set(TeamsWarningAction::None);
+        harness.get_by_label("Lanjut mulai timer").click();
+        harness.run();
+        assert_eq!(action.get(), TeamsWarningAction::Continue);
     }
 }

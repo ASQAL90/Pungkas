@@ -182,13 +182,18 @@ fn help_tab(ui: &mut egui::Ui, strings: &Strings, dark: bool, accent: Color32) {
     }
 }
 
+/// Soft quadrant fill keeps the mnemonic badge readable in both themes.
+fn philosophy_letter_colors(quadrant: Quadrant, dark: bool) -> (Color32, Color32) {
+    (theme::quadrant(quadrant, dark), theme::ink(dark))
+}
+
 fn philosophy_tab(ui: &mut egui::Ui, strings: &Strings, dark: bool) {
     muted(ui, strings.philosophy_intro, dark);
     ui.add_space(6.0);
 
     for (index, (letter, title)) in strings.philosophy_rows.iter().enumerate() {
         let quadrant = Quadrant::from_slot((index % 4) * 2);
-        let accent = theme::quadrant_accent(quadrant, dark);
+        let (fill, ink) = philosophy_letter_colors(quadrant, dark);
         egui::Frame::new()
             .fill(theme::row_veil(dark))
             .corner_radius(CornerRadius::same(5))
@@ -196,16 +201,11 @@ fn philosophy_tab(ui: &mut egui::Ui, strings: &Strings, dark: bool) {
             .show(ui, |ui| {
                 ui.horizontal_top(|ui| {
                     egui::Frame::new()
-                        .fill(accent)
+                        .fill(fill)
                         .corner_radius(CornerRadius::same(4))
                         .inner_margin(Margin::symmetric(6, 2))
                         .show(ui, |ui| {
-                            ui.label(
-                                RichText::new(*letter)
-                                    .size(14.0)
-                                    .strong()
-                                    .color(Color32::from_rgb(0x1b, 0x18, 0x15)),
-                            );
+                            ui.label(RichText::new(*letter).size(14.0).strong().color(ink));
                         });
                     ui.add_space(2.0);
                     ui.vertical(|ui| {
@@ -342,6 +342,34 @@ fn muted(ui: &mut egui::Ui, text: &str, dark: bool) {
 mod tests {
     use super::*;
     use egui_kittest::{kittest::Queryable, Harness};
+
+    #[test]
+    fn philosophy_mnemonic_cells_have_readable_contrast() {
+        let luminance = |color: Color32| {
+            let convert = |channel: u8| {
+                let value = f32::from(channel) / 255.0;
+                if value <= 0.03928 {
+                    value / 12.92
+                } else {
+                    ((value + 0.055) / 1.055).powf(2.4)
+                }
+            };
+            0.2126 * convert(color.r()) + 0.7152 * convert(color.g()) + 0.0722 * convert(color.b())
+        };
+        let contrast = |a: Color32, b: Color32| {
+            let first = luminance(a);
+            let second = luminance(b);
+            (first.max(second) + 0.05) / (first.min(second) + 0.05)
+        };
+
+        for dark in [false, true] {
+            for quadrant in [Quadrant::Q1, Quadrant::Q2, Quadrant::Q3, Quadrant::Q4] {
+                let (fill, ink) = philosophy_letter_colors(quadrant, dark);
+                let ratio = contrast(fill, ink);
+                assert!(ratio >= 4.5, "dark={dark} {quadrant:?} contrast {ratio:.2}");
+            }
+        }
+    }
 
     #[test]
     fn opens_on_help_and_switches_to_philosophy() {

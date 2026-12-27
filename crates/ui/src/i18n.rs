@@ -211,6 +211,10 @@ pub struct Strings {
     pub teams_tutorial_next: &'static str,
     pub teams_tutorial_finish: &'static str,
     pub teams_tutorial_note: &'static str,
+    pub teams_warn_title: &'static str,
+    pub teams_warn_body: &'static str,
+    pub teams_warn_continue: &'static str,
+    pub teams_warn_delay: &'static str,
 }
 
 pub static ID: Strings = Strings {
@@ -451,6 +455,10 @@ pub static ID: Strings = Strings {
     teams_tutorial_next: "Lanjut",
     teams_tutorial_finish: "Selesai",
     teams_tutorial_note: "Tanpa tombol otomatis, Pungkas hanya memandu. Toggle di Teams tetap kamu yang menekan.",
+    teams_warn_title: "Teams mungkin masih berbunyi",
+    teams_warn_body: "Pengaturan Jangan Ganggu di Teams belum terkonfirmasi aktif. Teams mungkin masih menampilkan notifikasi selama timer berjalan. Tetap mulai timer?",
+    teams_warn_continue: "Lanjut mulai timer",
+    teams_warn_delay: "Tunda dulu",
 };
 
 pub static EN: Strings = Strings {
@@ -687,6 +695,10 @@ pub static EN: Strings = Strings {
     teams_tutorial_next: "Next",
     teams_tutorial_finish: "Finish",
     teams_tutorial_note: "Without the automatic button, Pungkas only guides you. You still press the toggle inside Teams.",
+    teams_warn_title: "Teams may still notify you",
+    teams_warn_body: "Teams' Do Not Disturb setting is not confirmed active yet. Teams may still show notifications while the timer runs. Start the timer anyway?",
+    teams_warn_continue: "Continue timer",
+    teams_warn_delay: "Postpone",
 };
 
 #[cfg(test)]
@@ -783,6 +795,10 @@ mod tests {
             assert!(!strings.teams_tutorial_auto_busy.is_empty());
             assert!(!strings.teams_tutorial_auto_failed.is_empty());
             assert!(!strings.teams_tutorial_auto_error.is_empty());
+            assert!(!strings.teams_warn_title.is_empty());
+            assert!(!strings.teams_warn_body.is_empty());
+            assert!(!strings.teams_warn_continue.is_empty());
+            assert!(!strings.teams_warn_delay.is_empty());
             assert!(!strings.switch_confirm.is_empty());
             assert!(!strings.switch_cancel.is_empty());
             assert!(!strings.help_intro.is_empty());

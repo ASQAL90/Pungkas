@@ -58,7 +58,9 @@ one at a time.
 - **One-time Teams guide.** If Microsoft Teams is installed, a four-step picture
   guide explains how to turn on Teams' own Do Not Disturb toggle. The **Enable
   automatically** button can try through Teams' own UI and falls back to the
-  manual steps if Teams changes its layout.
+  manual steps if Teams changes its layout. If the guide is closed while a
+  timer runs and the Teams toggle is not active yet, Pungkas asks whether to
+  continue or postpone.
 - **Finishing takes two steps.** When the timer ends, press "Yes, finished"
   once to prepare, then once more to close it. There are 5 seconds to undo an
   accidental press.

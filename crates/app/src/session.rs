@@ -214,6 +214,15 @@ impl Session {
         self.cancel_break_when_working();
     }
 
+    /// Postpone a just-started slot after the Teams guide warning. Pausing at
+    /// the instant the guide opened avoids charging time spent reading it.
+    pub fn postpone_start(&mut self, slot: usize, started_at_ms: i64, now_unix_ms: i64) -> bool {
+        if self.board.active_slot != Some(slot) {
+            return false;
+        }
+        self.board.pause(slot, started_at_ms.min(now_unix_ms))
+    }
+
     pub fn needs_repaint(&self) -> bool {
         self.board.active_slot.is_some()
             || self
@@ -789,5 +798,21 @@ mod tests {
         session.poll(T0 + THIRTY_MIN, DAY);
         session.dismiss_review();
         assert!(!session.request_finish(0, T0 + THIRTY_MIN));
+    }
+
+    #[test]
+    fn postponing_teams_start_pauses_without_charging_guide_time() {
+        let mut session = Session::default();
+        session.board.set_title(0, "Tulis proposal");
+        session.board.start(0, T0);
+        let guide_opened_at = T0 + 100;
+
+        // The user reads the guide for ten minutes before choosing Postpone.
+        assert!(session.postpone_start(0, guide_opened_at, T0 + 600_000));
+        assert_eq!(session.board.active_slot, None);
+        assert_eq!(
+            session.board.slots[0].timer.remaining_secs(T0 + 600_000),
+            1800
+        );
     }
 }
