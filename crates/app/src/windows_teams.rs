@@ -8,11 +8,14 @@
 use std::os::windows::process::CommandExt;
 use std::time::{Duration, Instant};
 
-use pungkas_app::teams::TeamsNotificationState;
+use pungkas_app::teams::{is_teams_process_name, TeamsNotificationState};
 use windows::core::BOOL;
-use windows::Win32::Foundation::{HWND, LPARAM, RECT};
+use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, RECT};
 use windows::Win32::System::Com::{
     CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED,
+};
+use windows::Win32::System::Diagnostics::ToolHelp::{
+    CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
 };
 use windows::Win32::UI::Accessibility::{
     CUIAutomation, IUIAutomation, IUIAutomationCacheRequest, IUIAutomationElement,
@@ -240,11 +243,48 @@ impl Drop for RestoreForeground {
     }
 }
 
-fn launch_teams() {
+/// Ask an already-running Teams instance to show its main window.
+///
+/// Callers must check [`teams_running`] first so this never starts Teams from
+/// a cold state. A process that only lives in the system tray still counts.
+fn show_teams_window() {
     let _ = std::process::Command::new("explorer.exe")
         .arg(TEAMS_APPS_FOLDER)
         .creation_flags(CREATE_NO_WINDOW)
         .spawn();
+}
+
+/// True when new or classic Teams is running, including tray-only mode.
+pub fn teams_running() -> bool {
+    unsafe {
+        let Ok(snapshot) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else {
+            return false;
+        };
+        let mut entry = PROCESSENTRY32W {
+            dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
+            ..Default::default()
+        };
+        let mut found = false;
+        if Process32FirstW(snapshot, &mut entry).is_ok() {
+            loop {
+                let length = entry
+                    .szExeFile
+                    .iter()
+                    .position(|&unit| unit == 0)
+                    .unwrap_or(entry.szExeFile.len());
+                let name = String::from_utf16_lossy(&entry.szExeFile[..length]);
+                if is_teams_process_name(&name) {
+                    found = true;
+                    break;
+                }
+                if Process32NextW(snapshot, &mut entry).is_err() {
+                    break;
+                }
+            }
+        }
+        let _ = CloseHandle(snapshot);
+        found
+    }
 }
 
 struct BestTeamsWindow {
@@ -293,7 +333,12 @@ fn ensure_teams_window(automation: &IUIAutomation) -> Result<IUIAutomationElemen
     if let Some(window) = find_teams_window(automation) {
         return Ok(window);
     }
-    launch_teams();
+    // Opening a tray-only Teams is allowed, but a cold launch is not: the
+    // guide only runs when Teams is already running.
+    if !teams_running() {
+        return Err(TeamsAutoError::TeamsNotRunning);
+    }
+    show_teams_window();
     let deadline = Instant::now() + Duration::from_secs(25);
     loop {
         if let Some(window) = find_teams_window(automation) {
@@ -700,6 +745,10 @@ pub fn auto_enable() -> Result<TeamsAutoOutcome, TeamsAutoError> {
         TeamsNotificationState::DndOn => return Ok(TeamsAutoOutcome::AlreadyOn),
         TeamsNotificationState::MutedAll => return Ok(TeamsAutoOutcome::AlreadyMuted),
         TeamsNotificationState::DndOff | TeamsNotificationState::Unknown => {}
+    }
+    // Never cold-start Teams from the automatic button.
+    if !teams_running() {
+        return Err(TeamsAutoError::TeamsNotRunning);
     }
     let _apartment = ComApartment::join();
     let automation: IUIAutomation =

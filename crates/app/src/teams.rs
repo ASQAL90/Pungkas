@@ -65,17 +65,25 @@ fn parse_toggle_after_last(bytes: &[u8], needle: &[u8]) -> Option<bool> {
     }
 }
 
-/// Whether the Teams guide should open at startup or when a timer starts.
+/// True when a process name belongs to new or classic Microsoft Teams.
 ///
-/// A confirmed safe state (DND On or Mute all On) never opens the guide. When
-/// the cache is readable as Off it always opens; when it is unreadable, the
-/// existing one-time `tutorial_done` rule still decides.
+/// The updater and the shared WebView2 runtime are not Teams itself.
+pub fn is_teams_process_name(name: &str) -> bool {
+    name.eq_ignore_ascii_case("ms-teams.exe") || name.eq_ignore_ascii_case("Teams.exe")
+}
+
+/// Whether the Teams guide should open when a timer starts.
+///
+/// Installation alone is not enough: Teams must be running. A confirmed safe
+/// state (DND On or Mute all On) never opens the guide. When the cache is
+/// readable as Off it always opens; when it is unreadable, the existing
+/// one-time `tutorial_done` rule still decides.
 pub fn teams_guide_needed(
-    teams_detected: bool,
+    teams_running: bool,
     tutorial_done: bool,
     state: TeamsNotificationState,
 ) -> bool {
-    teams_detected && !state.is_protected() && (!tutorial_done || state.needs_action())
+    teams_running && !state.is_protected() && (!tutorial_done || state.needs_action())
 }
 
 /// Combine the two Teams preferences that can make ordinary Teams toasts quiet.
@@ -200,6 +208,16 @@ mod tests {
         assert!(!TeamsNotificationState::DndOn.needs_action());
         assert!(!TeamsNotificationState::MutedAll.needs_action());
         assert!(!TeamsNotificationState::Unknown.needs_action());
+    }
+
+    #[test]
+    fn recognises_new_and_classic_teams_process_names() {
+        assert!(is_teams_process_name("ms-teams.exe"));
+        assert!(is_teams_process_name("MS-TEAMS.EXE"));
+        assert!(is_teams_process_name("Teams.exe"));
+        assert!(!is_teams_process_name("ms-teamsupdate.exe"));
+        assert!(!is_teams_process_name("msedgewebview2.exe"));
+        assert!(!is_teams_process_name("Teams.exe.bak"));
     }
 
     #[test]

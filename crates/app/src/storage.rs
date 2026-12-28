@@ -28,7 +28,7 @@ const MAX_SMALL_STATE_BYTES: u64 = 1024 * 1024;
 const MAX_LOG_BYTES: u64 = 256 * 1024;
 
 /// Everything the app persists between runs.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct Store {
     dir: PathBuf,
 }
@@ -148,7 +148,15 @@ impl Store {
             Ok(entries) => {
                 for entry in entries.flatten() {
                     let path = entry.path();
-                    if path.extension().and_then(|ext| ext.to_str()) == Some("tmp") {
+                    // Focus recovery is written by the worker thread, so its
+                    // temporary files may be in use while settings is open.
+                    let recovery_temp = matches!(
+                        path.file_name().and_then(|name| name.to_str()),
+                        Some("dnd-recovery.tmp" | "focus-recovery.tmp" | "apps-recovery.tmp")
+                    );
+                    if !recovery_temp
+                        && path.extension().and_then(|ext| ext.to_str()) == Some("tmp")
+                    {
                         remember(remove_file_if_exists(&path));
                     }
                 }
@@ -503,6 +511,13 @@ mod tests {
         }
         fs::write(store.dir().join("settings.tmp"), "{}").unwrap();
         for name in [
+            "dnd-recovery.tmp",
+            "focus-recovery.tmp",
+            "apps-recovery.tmp",
+        ] {
+            fs::write(store.dir().join(name), "{}").unwrap();
+        }
+        for name in [
             SETTINGS_FILE,
             BOARD_FILE,
             HISTORY_FILE,
@@ -521,6 +536,14 @@ mod tests {
             assert!(!store.dir().join(name).exists(), "{name} should be gone");
         }
         assert!(!store.dir().join("settings.tmp").exists());
+        // The focus worker writes recovery files while the window is open.
+        for name in [
+            "dnd-recovery.tmp",
+            "focus-recovery.tmp",
+            "apps-recovery.tmp",
+        ] {
+            assert!(store.dir().join(name).exists(), "{name} may be in use");
+        }
         for name in [
             SETTINGS_FILE,
             BOARD_FILE,

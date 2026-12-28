@@ -207,6 +207,7 @@ pub struct Strings {
     pub teams_tutorial_auto_busy: &'static str,
     pub teams_tutorial_auto_failed: &'static str,
     pub teams_tutorial_auto_error: &'static str,
+    pub teams_tutorial_auto_not_running: &'static str,
     pub teams_tutorial_back: &'static str,
     pub teams_tutorial_next: &'static str,
     pub teams_tutorial_finish: &'static str,
@@ -451,6 +452,7 @@ pub static ID: Strings = Strings {
     teams_tutorial_auto_busy: "Mengaktifkan…",
     teams_tutorial_auto_failed: "Pungkas tidak menemukan pilihan DND di Teams. Tampilan Teams mungkin berubah; ikuti langkah manual di bawah.",
     teams_tutorial_auto_error: "Pungkas gagal mengubah pilihan DND di Teams. Coba lagi atau ikuti langkah manual di bawah.",
+    teams_tutorial_auto_not_running: "Microsoft Teams tidak sedang berjalan. Buka Teams dulu, lalu coba lagi.",
     teams_tutorial_back: "Kembali",
     teams_tutorial_next: "Lanjut",
     teams_tutorial_finish: "Selesai",
@@ -691,6 +693,7 @@ pub static EN: Strings = Strings {
     teams_tutorial_auto_busy: "Enabling…",
     teams_tutorial_auto_failed: "Pungkas couldn't find the DND option in Teams. Teams may have changed its layout; follow the manual steps below.",
     teams_tutorial_auto_error: "Pungkas couldn't change the DND option in Teams. Try again or follow the manual steps below.",
+    teams_tutorial_auto_not_running: "Microsoft Teams isn't running. Open Teams first, then try again.",
     teams_tutorial_back: "Back",
     teams_tutorial_next: "Next",
     teams_tutorial_finish: "Finish",
@@ -795,6 +798,7 @@ mod tests {
             assert!(!strings.teams_tutorial_auto_busy.is_empty());
             assert!(!strings.teams_tutorial_auto_failed.is_empty());
             assert!(!strings.teams_tutorial_auto_error.is_empty());
+            assert!(!strings.teams_tutorial_auto_not_running.is_empty());
             assert!(!strings.teams_warn_title.is_empty());
             assert!(!strings.teams_warn_body.is_empty());
             assert!(!strings.teams_warn_continue.is_empty());

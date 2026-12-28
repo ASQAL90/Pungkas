@@ -18,13 +18,15 @@ mod windows_teams;
 #[cfg(windows)]
 mod windows_app {
     use std::sync::atomic::{AtomicBool, Ordering};
-    use std::sync::mpsc::{Receiver, TryRecvError};
+    use std::sync::mpsc::{channel, Receiver, TryRecvError};
     use std::sync::{Arc, Mutex};
     use std::time::Duration;
 
     use eframe::egui::{self, IconData, TextureHandle, ViewportBuilder};
+    use pungkas_app::focus_worker::{FocusOperations, FocusStatus, FocusWorker};
     use pungkas_app::session::Session;
     use pungkas_app::storage::Store;
+    use pungkas_app::teams::{self, TeamsNotificationState};
     use pungkas_core::{
         AppNotifications, AutomaticDnd, BackgroundStyle, Clock, DndBegin, DndError, DndMode,
         DndRecovery, DndSession, FocusToggles, Language, ManualDnd, Settings, SystemClock, Theme,
@@ -115,6 +117,238 @@ mod windows_app {
         }
     }
 
+    /// Windows focus objects, owned and used only by the focus worker thread.
+    struct WindowsFocusOps {
+        store: Store,
+        mode: DndMode,
+        dnd: DndBackend,
+        focus_toggles: FocusToggles<RegistryFocusToggles>,
+        app_notifications: AppNotifications<AppNotificationCom>,
+        status: FocusStatus,
+    }
+
+    impl WindowsFocusOps {
+        fn new(store: Store, mode: DndMode) -> (Self, FocusStatus) {
+            let mut status = FocusStatus::default();
+            let pending = store.load_recovery();
+
+            // Finish a change left behind by a run that did not exit cleanly,
+            // even if automatic mode has been switched off since.
+            let mut automatic = match QuietHoursCom::connect() {
+                Ok(com) => Some(AutomaticDnd::with_recovery(com, pending)),
+                Err(_) => {
+                    status.auto_unavailable = true;
+                    None
+                }
+            };
+            if let Some(dnd) = automatic.as_mut() {
+                if dnd.recovery().is_some() {
+                    match dnd.recover() {
+                        Ok(()) => {
+                            let _ = store.clear_recovery();
+                        }
+                        Err(_) => status.auto_unavailable = true,
+                    }
+                }
+            }
+
+            let dnd = match (mode, automatic) {
+                (DndMode::Automatic, Some(controller)) => {
+                    DndBackend::Automatic(DndSession::new(controller))
+                }
+                (DndMode::Automatic, None) => {
+                    status.auto_unavailable = true;
+                    DndBackend::Manual(DndSession::new(ManualDnd))
+                }
+                (DndMode::Manual, _) => DndBackend::Manual(DndSession::new(ManualDnd)),
+            };
+
+            // Restore notifications/badges/flashing and per-app switches left
+            // changed by an earlier run before the first timer starts.
+            let pending_focus = store.load_focus_recovery();
+            let mut focus_toggles = FocusToggles::with_recovery(
+                RegistryFocusToggles,
+                pending_focus.clone().unwrap_or_default(),
+            );
+            if pending_focus.is_some() {
+                match focus_toggles.recover() {
+                    Ok(()) => {
+                        let _ = store.clear_focus_recovery();
+                    }
+                    Err(_) => {
+                        status.focus_toggle_failed = true;
+                        let _ = store.save_focus_recovery(focus_toggles.recovery());
+                    }
+                }
+            }
+
+            let pending_apps = store.load_apps_recovery();
+            let popular_apps = installed_popular_aumids();
+            let mut app_notifications = AppNotifications::with_recovery(
+                AppNotificationCom::connect(),
+                popular_apps,
+                pending_apps.clone().unwrap_or_default(),
+            );
+            if pending_apps.is_some() {
+                match app_notifications.recover() {
+                    Ok(()) => {
+                        let _ = store.clear_apps_recovery();
+                    }
+                    Err(_) => {
+                        status.apps_failed = true;
+                        let _ = store.save_apps_recovery(app_notifications.recovery());
+                    }
+                }
+            }
+
+            (
+                Self {
+                    store,
+                    mode,
+                    dnd,
+                    focus_toggles,
+                    app_notifications,
+                    status,
+                },
+                status,
+            )
+        }
+
+        fn persist_focus_recovery(&self) {
+            if self.focus_toggles.recovery().is_empty() {
+                let _ = self.store.clear_focus_recovery();
+            } else {
+                let _ = self
+                    .store
+                    .save_focus_recovery(self.focus_toggles.recovery());
+            }
+        }
+
+        fn persist_apps_recovery(&self) {
+            if self.app_notifications.recovery().is_empty() {
+                let _ = self.store.clear_apps_recovery();
+            } else {
+                let _ = self
+                    .store
+                    .save_apps_recovery(self.app_notifications.recovery());
+            }
+        }
+
+        fn rebuild_for_mode(&mut self, mode: DndMode) {
+            self.mode = mode;
+            self.dnd = match mode {
+                DndMode::Automatic => match QuietHoursCom::connect() {
+                    Ok(com) => DndBackend::Automatic(DndSession::new(AutomaticDnd::new(com))),
+                    Err(_) => DndBackend::Manual(DndSession::new(ManualDnd)),
+                },
+                DndMode::Manual => DndBackend::Manual(DndSession::new(ManualDnd)),
+            };
+        }
+
+        /// Restore every change a focus session made, in the order Windows
+        /// needs.
+        fn restore_changes(&mut self) {
+            let (dnd, toggles, apps) = restore_focus_changes(
+                || self.dnd.end(),
+                || self.focus_toggles.end(),
+                || self.app_notifications.end(),
+            );
+
+            self.status.focus_toggle_failed = toggles.is_err();
+            if toggles.is_ok() {
+                let _ = self.store.clear_focus_recovery();
+            } else {
+                let _ = self
+                    .store
+                    .save_focus_recovery(self.focus_toggles.recovery());
+            }
+
+            self.status.apps_failed = apps.is_err();
+            self.persist_apps_recovery();
+
+            if dnd.is_ok() {
+                let _ = self.store.clear_recovery();
+                self.status.dnd_failed = false;
+            } else {
+                self.status.dnd_failed = true;
+            }
+        }
+    }
+
+    impl FocusOperations for WindowsFocusOps {
+        fn status(&self) -> FocusStatus {
+            self.status
+        }
+
+        fn begin(&mut self) -> FocusStatus {
+            // Refresh the notification service and Teams first. Those steps
+            // can invalidate the quiet-hours COM proxy, so DND is applied last
+            // on a fresh proxy.
+            if self.mode == DndMode::Automatic {
+                let toggles = self.focus_toggles.begin();
+                self.status.focus_toggle_failed = toggles.is_err();
+                self.persist_focus_recovery();
+
+                let teams = self.app_notifications.begin();
+                self.status.apps_failed = teams.is_err();
+                self.persist_apps_recovery();
+            } else {
+                self.status.focus_toggle_failed = false;
+                self.status.apps_failed = false;
+            }
+
+            match self.dnd.begin() {
+                Ok(_) => {
+                    self.status.dnd_failed = false;
+                    if let Some(recovery) = self.dnd.recovery() {
+                        let _ = self.store.save_recovery(recovery);
+                    }
+                }
+                Err(_) => {
+                    self.status.dnd_failed = true;
+                    // The write may have landed even though the read-back
+                    // failed. Persist the recovery record so a crash or exit
+                    // can still restore the profile.
+                    if let Some(recovery) = self.dnd.recovery() {
+                        let _ = self.store.save_recovery(recovery);
+                    }
+                }
+            }
+            self.status
+        }
+
+        fn end(&mut self) -> FocusStatus {
+            self.restore_changes();
+            self.status
+        }
+
+        fn switch_mode(&mut self, mode: DndMode) -> FocusStatus {
+            // Restore DND before refreshing the notification service: a
+            // service restart while DND is still on leaves the taskbar zZ bell
+            // stuck even after DND is turned back off.
+            self.restore_changes();
+            self.rebuild_for_mode(mode);
+            self.status = FocusStatus {
+                auto_unavailable: mode == DndMode::Automatic
+                    && matches!(self.dnd, DndBackend::Manual(_)),
+                ..FocusStatus::default()
+            };
+            self.status
+        }
+
+        fn recheck(&mut self) -> FocusStatus {
+            if self.mode == DndMode::Automatic {
+                self.status.dnd_failed = !matches!(self.dnd.is_active(), Ok(true));
+            }
+            self.status
+        }
+
+        fn shutdown(&mut self) -> FocusStatus {
+            self.restore_changes();
+            self.status
+        }
+    }
+
     /// Undo the focus-session changes in a fixed order.
     ///
     /// DND must be restored before the notification toggles: restoring
@@ -153,22 +387,29 @@ mod windows_app {
         }
     }
 
+    /// Result of the one-time Teams check when a timer starts.
+    #[derive(Debug, Clone, Copy)]
+    struct TeamsCheck {
+        generation: u64,
+        running: bool,
+        state: TeamsNotificationState,
+    }
+
     pub struct PungkasApp {
         session: Session,
         lang: Lang,
         settings: Settings,
         store: Store,
-        dnd: DndBackend,
-        dnd_running: bool,
-        dnd_failed: bool,
+        /// DND, notification toggles, and per-app switches live on this worker.
+        focus_worker: FocusWorker,
+        focus_status: FocusStatus,
+        focus_generation: u64,
+        focus_requested_running: bool,
+        focus_requested_mode: DndMode,
+        /// The first sync may resume a timer saved by the previous launch. It
+        /// must apply DND, but Teams detection is only for timers started now.
+        first_focus_sync: bool,
         dnd_checked_at_ms: i64,
-        /// Notifications, taskbar badges, and taskbar flashing while focusing.
-        focus_toggles: FocusToggles<RegistryFocusToggles>,
-        focus_toggle_failed: bool,
-        /// Per-app Teams notification switches while focusing.
-        app_notifications: AppNotifications<AppNotificationCom>,
-        apps_failed: bool,
-        auto_unavailable: bool,
         theme_applied: Option<bool>,
         help_tab: Option<HelpTab>,
         history_open: bool,
@@ -200,9 +441,9 @@ mod windows_app {
         tray: Option<TrayIcon>,
         /// True while the window is hidden behind the tray icon.
         hidden: bool,
-        /// Teams is installed and can receive the one-time DND guide.
-        teams_detected: bool,
-        /// Open Teams tutorial step, when Teams is installed and needed.
+        /// In-flight check whether Teams is running when a timer starts.
+        teams_check_rx: Option<Receiver<TeamsCheck>>,
+        /// Open Teams tutorial step, after a timer-start check asked for it.
         teams_tutorial_step: Option<usize>,
         /// When the guide opened right after a timer started, so postponing
         /// does not count time spent reading.
@@ -233,8 +474,6 @@ mod windows_app {
 
             let store = Store::default_location();
             let settings = store.load_settings();
-            let pending = store.load_recovery();
-            let mut auto_unavailable = false;
 
             // Rewrite the Run value on every launch so a moved executable still
             // starts correctly. A disabled option removes the value that an
@@ -265,80 +504,16 @@ mod windows_app {
                 0
             };
 
-            // Finish a change left behind by a run that did not exit cleanly,
-            // even if automatic mode has been switched off since.
-            let mut automatic = match QuietHoursCom::connect() {
-                Ok(com) => Some(AutomaticDnd::with_recovery(com, pending)),
-                Err(_) => {
-                    auto_unavailable = true;
-                    None
-                }
-            };
-            if let Some(dnd) = automatic.as_mut() {
-                if dnd.recovery().is_some() {
-                    match dnd.recover() {
-                        Ok(()) => {
-                            let _ = store.clear_recovery();
-                        }
-                        Err(_) => auto_unavailable = true,
-                    }
-                }
-            }
-
-            let dnd = match (settings.dnd_mode, automatic) {
-                (DndMode::Automatic, Some(controller)) => {
-                    DndBackend::Automatic(DndSession::new(controller))
-                }
-                (DndMode::Automatic, None) => {
-                    auto_unavailable = true;
-                    DndBackend::Manual(DndSession::new(ManualDnd))
-                }
-                (DndMode::Manual, _) => DndBackend::Manual(DndSession::new(ManualDnd)),
-            };
-
-            // Restore any notifications/badge/flashing values left changed by
-            // an earlier run, even when automatic mode has since been turned
-            // off. The next focus timer starts from a clean slate.
-            let pending_focus = store.load_focus_recovery();
-            let mut focus_toggles = FocusToggles::with_recovery(
-                RegistryFocusToggles,
-                pending_focus.clone().unwrap_or_default(),
+            // DND and the notification switches can restart a Windows service.
+            // They live on one worker thread; the UI only sends transitions.
+            let initial_mode = settings.dnd_mode;
+            let worker_store = store.clone();
+            let wake_context = cc.egui_ctx.clone();
+            let (focus_worker, focus_status) = FocusWorker::spawn(
+                initial_mode,
+                move || WindowsFocusOps::new(worker_store, initial_mode),
+                move || wake_context.request_repaint(),
             );
-            let mut focus_toggle_failed = false;
-            if pending_focus.is_some() {
-                match focus_toggles.recover() {
-                    Ok(()) => {
-                        let _ = store.clear_focus_recovery();
-                    }
-                    Err(_) => {
-                        focus_toggle_failed = true;
-                        let _ = store.save_focus_recovery(focus_toggles.recovery());
-                    }
-                }
-            }
-
-            let pending_teams = store.load_apps_recovery();
-            let popular_apps = installed_popular_aumids();
-            let teams_detected = popular_apps
-                .iter()
-                .any(|aumid| aumid.starts_with("MSTeams_8wekyb3d8bbwe!"));
-            let mut app_notifications = AppNotifications::with_recovery(
-                AppNotificationCom::connect(),
-                popular_apps,
-                pending_teams.clone().unwrap_or_default(),
-            );
-            let mut apps_failed = false;
-            if pending_teams.is_some() {
-                match app_notifications.recover() {
-                    Ok(()) => {
-                        let _ = store.clear_apps_recovery();
-                    }
-                    Err(_) => {
-                        apps_failed = true;
-                        let _ = store.save_apps_recovery(app_notifications.recovery());
-                    }
-                }
-            }
 
             let lang = match settings.language {
                 Language::En => Lang::En,
@@ -373,27 +548,18 @@ mod windows_app {
             if let Ok(mut wake) = WAKE.lock() {
                 *wake = Some(cc.egui_ctx.clone());
             }
-            let teams_tutorial_step = pungkas_app::teams::teams_guide_needed(
-                teams_detected,
-                settings.teams_tutorial_done,
-                teams_notification_state(),
-            )
-            .then_some(0);
-
             Self {
                 session,
                 lang,
                 settings,
                 store,
-                dnd,
-                dnd_running: false,
-                dnd_failed: false,
+                focus_worker,
+                focus_status,
+                focus_generation: 0,
+                focus_requested_running: false,
+                focus_requested_mode: initial_mode,
+                first_focus_sync: true,
                 dnd_checked_at_ms: 0,
-                focus_toggles,
-                focus_toggle_failed,
-                app_notifications,
-                apps_failed,
-                auto_unavailable,
                 theme_applied: None,
                 help_tab: None,
                 history_open: false,
@@ -414,8 +580,8 @@ mod windows_app {
                 header_icon,
                 tray: build_tray(),
                 hidden: false,
-                teams_detected,
-                teams_tutorial_step,
+                teams_check_rx: None,
+                teams_tutorial_step: None,
                 teams_guide_started_at: None,
                 teams_start_warning: None,
                 teams_auto_rx: None,
@@ -477,7 +643,9 @@ mod windows_app {
                 self.settings.teams_tutorial_done = true;
                 self.persist_settings();
             }
-            let teams_confirmed = teams_notification_state().is_protected();
+            // A Teams process that has already exited is not a concern.
+            let teams_confirmed =
+                !windows_teams::teams_running() || teams_notification_state().is_protected();
             if let Some(slot) = teams_warning_slot(self.session.board.active_slot, teams_confirmed)
             {
                 self.teams_start_warning = Some(TeamsStartWarning {
@@ -707,136 +875,93 @@ mod windows_app {
             }
         }
 
-        fn build_backend(&self) -> DndBackend {
-            match self.settings.dnd_mode {
-                DndMode::Automatic => match QuietHoursCom::connect() {
-                    Ok(com) => DndBackend::Automatic(DndSession::new(AutomaticDnd::new(com))),
-                    Err(_) => DndBackend::Manual(DndSession::new(ManualDnd)),
-                },
-                DndMode::Manual => DndBackend::Manual(DndSession::new(ManualDnd)),
-            }
-        }
-
-        /// Restore every change a focus session made, in the order Windows
-        /// needs. Returns true when DND was restored.
-        fn end_focus_changes(&mut self) -> bool {
-            let (dnd, toggles, apps) = restore_focus_changes(
-                || self.dnd.end(),
-                || self.focus_toggles.end(),
-                || self.app_notifications.end(),
-            );
-
-            self.focus_toggle_failed = toggles.is_err();
-            if toggles.is_ok() {
-                let _ = self.store.clear_focus_recovery();
-            } else {
-                let _ = self
-                    .store
-                    .save_focus_recovery(self.focus_toggles.recovery());
-            }
-
-            self.apps_failed = apps.is_err();
-            if self.app_notifications.recovery().is_empty() {
-                let _ = self.store.clear_apps_recovery();
-            } else {
-                let _ = self
-                    .store
-                    .save_apps_recovery(self.app_notifications.recovery());
-            }
-
-            if dnd.is_ok() {
-                let _ = self.store.clear_recovery();
-                self.dnd_failed = false;
-                true
-            } else {
-                self.dnd_failed = true;
-                false
-            }
-        }
-
         fn set_dnd_mode(&mut self, mode: DndMode) {
-            // Restore DND before refreshing the notification service: a
-            // service restart while DND is still on leaves the taskbar zZ bell
-            // stuck even after DND is turned back off.
-            let _ = self.end_focus_changes();
-
             self.settings.dnd_mode = mode;
             self.persist_settings();
-
-            self.dnd = self.build_backend();
-            self.dnd_running = false;
-            self.dnd_failed = false;
-            self.focus_toggle_failed = false;
-            self.apps_failed = false;
-            self.auto_unavailable =
-                mode == DndMode::Automatic && matches!(self.dnd, DndBackend::Manual(_));
         }
 
-        fn sync_dnd(&mut self, focus_running: bool, now: i64) {
-            if focus_running != self.dnd_running {
-                if focus_running {
-                    // Refresh the notification service and Teams first. Those
-                    // steps can invalidate the quiet-hours COM proxy, so DND is
-                    // applied last on a fresh proxy.
-                    if self.settings.dnd_mode == DndMode::Automatic {
-                        let toggles = self.focus_toggles.begin();
-                        self.focus_toggle_failed = toggles.is_err();
-                        if self.focus_toggles.recovery().is_empty() {
-                            let _ = self.store.clear_focus_recovery();
-                        } else {
-                            let _ = self
-                                .store
-                                .save_focus_recovery(self.focus_toggles.recovery());
-                        }
-
-                        let teams = self.app_notifications.begin();
-                        self.apps_failed = teams.is_err();
-                        if self.app_notifications.recovery().is_empty() {
-                            let _ = self.store.clear_apps_recovery();
-                        } else {
-                            let _ = self
-                                .store
-                                .save_apps_recovery(self.app_notifications.recovery());
-                        }
-                    } else {
-                        self.focus_toggle_failed = false;
-                        self.apps_failed = false;
-                    }
-
-                    match self.dnd.begin() {
-                        Ok(_) => {
-                            self.dnd_failed = false;
-                            if let Some(recovery) = self.dnd.recovery() {
-                                let _ = self.store.save_recovery(recovery);
-                            }
-                        }
-                        Err(_) => {
-                            self.dnd_failed = true;
-                            // The write may have landed even though the
-                            // read-back failed. Persist the recovery record so
-                            // a crash or exit can still restore the profile.
-                            if let Some(recovery) = self.dnd.recovery() {
-                                let _ = self.store.save_recovery(recovery);
-                            }
-                        }
-                    }
-                } else {
-                    self.end_focus_changes();
+        fn poll_focus_worker(&mut self) {
+            while let Some(event) = self.focus_worker.poll_event() {
+                if event.generation == self.focus_generation {
+                    self.focus_status = event.status;
                 }
-
-                self.dnd_running = focus_running;
-                self.dnd_checked_at_ms = now;
             }
+        }
 
-            // The write already reads the profile back, but another app or the
-            // user can turn DND off during a long session. Re-check now and
-            // then so the banner tells the truth.
-            if focus_running
-                && self.settings.dnd_mode == DndMode::Automatic
+        fn sync_focus(&mut self, focus_running: bool, now: i64) {
+            let mode = self.settings.dnd_mode;
+            if focus_running != self.focus_requested_running || mode != self.focus_requested_mode {
+                let mode_changed = mode != self.focus_requested_mode;
+                self.focus_generation = self.focus_generation.wrapping_add(1);
+                self.focus_requested_running = focus_running;
+                self.focus_requested_mode = mode;
+                if mode_changed {
+                    self.focus_status = FocusStatus::default();
+                } else {
+                    self.focus_status.dnd_failed = false;
+                    self.focus_status.focus_toggle_failed = false;
+                    self.focus_status.apps_failed = false;
+                }
+                self.focus_worker
+                    .set_focus(focus_running, mode, self.focus_generation);
+                self.dnd_checked_at_ms = now;
+            } else if focus_running
+                && mode == DndMode::Automatic
                 && now.saturating_sub(self.dnd_checked_at_ms) >= DND_RECHECK_MS
             {
+                // Another app or the user can turn DND off during a long
+                // session. The worker reads the real state off the UI thread.
                 self.dnd_checked_at_ms = now;
-                self.dnd_failed = !matches!(self.dnd.is_active(), Ok(true));
+                self.focus_worker.recheck(self.focus_generation);
+            }
+        }
+
+        /// Check Teams once when a timer starts. Installation alone does not
+        /// matter; only a running Teams process gets the guide.
+        fn start_teams_check(&mut self, ctx: &egui::Context) {
+            let generation = self.focus_generation;
+            let (sender, receiver) = channel();
+            let wake = ctx.clone();
+            std::thread::spawn(move || {
+                let running = windows_teams::teams_running();
+                let state = if running {
+                    teams_notification_state()
+                } else {
+                    TeamsNotificationState::Unknown
+                };
+                let _ = sender.send(TeamsCheck {
+                    generation,
+                    running,
+                    state,
+                });
+                wake.request_repaint();
+            });
+            self.teams_check_rx = Some(receiver);
+        }
+
+        fn poll_teams_check(&mut self, now: i64, focus_running: bool) {
+            let received = self.teams_check_rx.as_ref().map(Receiver::try_recv);
+            match received {
+                Some(Ok(check)) => {
+                    self.teams_check_rx = None;
+                    if check.generation != self.focus_generation
+                        || !focus_running
+                        || self.settings.dnd_mode != DndMode::Automatic
+                        || self.teams_tutorial_step.is_some()
+                    {
+                        return;
+                    }
+                    if teams::teams_guide_needed(
+                        check.running,
+                        self.settings.teams_tutorial_done,
+                        check.state,
+                    ) {
+                        self.teams_tutorial_step = Some(0);
+                        self.teams_guide_started_at = Some(now);
+                    }
+                }
+                Some(Err(TryRecvError::Disconnected)) => self.teams_check_rx = None,
+                Some(Err(TryRecvError::Empty)) | None => {}
             }
         }
 
@@ -846,11 +971,7 @@ mod windows_app {
             }
             Some(DndView {
                 automatic: self.settings.dnd_mode == DndMode::Automatic,
-                banner: if self.dnd_failed
-                    || self.focus_toggle_failed
-                    || self.apps_failed
-                    || self.auto_unavailable
-                {
+                banner: if self.focus_status.any_failed() {
                     DndBanner::Failed
                 } else if self.settings.dnd_mode == DndMode::Automatic {
                     DndBanner::Active
@@ -886,16 +1007,19 @@ mod windows_app {
             self.session.poll(now, &day);
             let focus_running =
                 self.session.board.active_slot.is_some() || self.session.finish_holds_focus();
-            let starting_focus = focus_running && !self.dnd_running;
-            self.sync_dnd(focus_running, now);
-            if starting_focus
+            let focus_started =
+                focus_running && !self.focus_requested_running && !self.first_focus_sync;
+            self.first_focus_sync = false;
+            self.poll_focus_worker();
+            self.sync_focus(focus_running, now);
+            if focus_started
                 && self.settings.dnd_mode == DndMode::Automatic
-                && self.teams_detected
                 && self.teams_tutorial_step.is_none()
-                && teams_notification_state().needs_action()
             {
-                self.teams_tutorial_step = Some(0);
-                self.teams_guide_started_at = Some(now);
+                // One check per timer start, off the UI thread. If Teams is
+                // opened later during the session, Pungkas deliberately does
+                // nothing until the next timer starts.
+                self.start_teams_check(ctx);
             }
 
             // Persist even while the window is hidden, so a timer that finishes
@@ -906,6 +1030,7 @@ mod windows_app {
 
             self.poll_tray(ctx);
             self.poll_update(ctx);
+            self.poll_teams_check(now, focus_running);
             self.poll_teams_auto();
             if self.teams_auto_rx.is_some() {
                 ctx.request_repaint_after(Duration::from_millis(100));
@@ -1297,7 +1422,9 @@ mod windows_app {
                 } else {
                     self.teams_auto_error.map(|error| {
                         let strings = self.lang.strings();
-                        if error.is_layout_failure() {
+                        if error == TeamsAutoError::TeamsNotRunning {
+                            strings.teams_tutorial_auto_not_running
+                        } else if error.is_layout_failure() {
                             strings.teams_tutorial_auto_failed
                         } else {
                             strings.teams_tutorial_auto_error
@@ -1351,7 +1478,9 @@ mod windows_app {
 
     impl Drop for PungkasApp {
         fn drop(&mut self) {
-            let _ = self.end_focus_changes();
+            // Finish queued focus work and restore every Windows change before
+            // the process exits.
+            self.focus_worker.shutdown();
             let now = SystemClock.now_unix_ms();
             self.save_history_if_dirty(now, true);
             self.save_board_if_changed(now, true);
