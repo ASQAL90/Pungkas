@@ -20,12 +20,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "Muhammad Nashiruddin Al-Asqalani"
             VALUE "FileDescription", "Pungkas focus board"
-            VALUE "FileVersion", "0.1.5"
+            VALUE "FileVersion", "0.1.6"
             VALUE "InternalName", "pungkas"
             VALUE "LegalCopyright", "Copyright (c) 2026 Muhammad Nashiruddin Al-Asqalani"
             VALUE "OriginalFilename", "pungkas.exe"
             VALUE "ProductName", "Pungkas"
-            VALUE "ProductVersion", "0.1.5"
+            VALUE "ProductVersion", "0.1.6"
         END
     END
     BLOCK "VarFileInfo"
