@@ -1903,8 +1903,8 @@ fn attach_console() {
     }
 }
 
-/// Headless DND checks for Windows so the COM path can be verified
-
+/// Headless DND checks for Windows so the COM path can be verified without
+/// clicking through the UI.
 ///
 /// `--dnd-check` reads the profile. `--dnd-cycle` turns DND on, reads back,
 /// restores, and writes `%APPDATA%\Pungkas\dnd-check.json`.

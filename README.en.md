@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/icon/icon-256.png" alt="Pungkas icon" width="128"></p>
+<p align="center"><img src="https://asqal90.github.io/Pungkas/icon-256.png" alt="Pungkas icon" width="128"></p>
 
 # Pungkas
 
@@ -78,25 +78,25 @@ All images are from the real app on Windows 11.
 
 Dark theme:
 
-[![Pungkas focus board on a Windows 11 desktop, dark theme](site/shots/papan.webp)](site/shots/papan.webp)
+[![Pungkas focus board on a Windows 11 desktop, dark theme](https://asqal90.github.io/Pungkas/shots/papan.webp)](https://asqal90.github.io/Pungkas/shots/papan.webp)
 
 Light theme:
 
-[![Pungkas focus board on a Windows 11 desktop, light theme](site/shots/papan-terang.webp)](site/shots/papan-terang.webp)
+[![Pungkas focus board on a Windows 11 desktop, light theme](https://asqal90.github.io/Pungkas/shots/papan-terang.webp)](https://asqal90.github.io/Pungkas/shots/papan-terang.webp)
 
 | | |
 | --- | --- |
-| [![Pungkas focus timer running with automatic Do Not Disturb active](site/shots/timer.webp)](site/shots/timer.webp) | [![Pungkas timer switch confirmation dialog](site/shots/pindah-tugas.webp)](site/shots/pindah-tugas.webp) |
+| [![Pungkas focus timer running with automatic Do Not Disturb active](https://asqal90.github.io/Pungkas/shots/timer.webp)](https://asqal90.github.io/Pungkas/shots/timer.webp) | [![Pungkas timer switch confirmation dialog](https://asqal90.github.io/Pungkas/shots/pindah-tugas.webp)](https://asqal90.github.io/Pungkas/shots/pindah-tugas.webp) |
 | A focus timer runs while Windows Do Not Disturb turns on automatically. | Switching tasks while a timer runs always asks for confirmation. |
-| [![Pungkas finish-task dialog](site/shots/konfirmasi.webp)](site/shots/konfirmasi.webp) | [![Pungkas undo-finish button with a five-second countdown](site/shots/batal-selesai.webp)](site/shots/batal-selesai.webp) |
+| [![Pungkas finish-task dialog](https://asqal90.github.io/Pungkas/shots/konfirmasi.webp)](https://asqal90.github.io/Pungkas/shots/konfirmasi.webp) | [![Pungkas undo-finish button with a five-second countdown](https://asqal90.github.io/Pungkas/shots/batal-selesai.webp)](https://asqal90.github.io/Pungkas/shots/batal-selesai.webp) |
 | When the timer ends, Pungkas asks whether the task is finished. | Pressed finish by mistake? There are five seconds to undo. |
-| [![Dragging a task to another priority box on the Pungkas board](site/shots/drag-prioritas.webp)](site/shots/drag-prioritas.webp) | [![Finished-task history list in Pungkas](site/shots/riwayat.webp)](site/shots/riwayat.webp) |
+| [![Dragging a task to another priority box on the Pungkas board](https://asqal90.github.io/Pungkas/shots/drag-prioritas.webp)](https://asqal90.github.io/Pungkas/shots/drag-prioritas.webp) | [![Finished-task history list in Pungkas](https://asqal90.github.io/Pungkas/shots/riwayat.webp)](https://asqal90.github.io/Pungkas/shots/riwayat.webp) |
 | Drag a task to another priority box, not only with the up and down buttons. | Finished-task history, stored on the computer. |
-| [![Pungkas history calendar filter](site/shots/kalender.webp)](site/shots/kalender.webp) | [![Pungkas settings page](site/shots/pengaturan.webp)](site/shots/pengaturan.webp) |
+| [![Pungkas history calendar filter](https://asqal90.github.io/Pungkas/shots/kalender.webp)](https://asqal90.github.io/Pungkas/shots/kalender.webp) | [![Pungkas settings page](https://asqal90.github.io/Pungkas/shots/pengaturan.webp)](https://asqal90.github.io/Pungkas/shots/pengaturan.webp) |
 | Filter history with the calendar. | Settings for startup, updates, and data. |
-| [![Pungkas help page](site/shots/bantuan.webp)](site/shots/bantuan.webp) | [![Pungkas philosophy page](site/shots/filosofi.webp)](site/shots/filosofi.webp) |
+| [![Pungkas help page](https://asqal90.github.io/Pungkas/shots/bantuan.webp)](https://asqal90.github.io/Pungkas/shots/bantuan.webp) | [![Pungkas philosophy page](https://asqal90.github.io/Pungkas/shots/filosofi.webp)](https://asqal90.github.io/Pungkas/shots/filosofi.webp) |
 | Help contains a short usage guide. | The seven-step Pungkas philosophy. |
-| [![Pungkas credits page](site/shots/kredit.webp)](site/shots/kredit.webp) | |
+| [![Pungkas credits page](https://asqal90.github.io/Pungkas/shots/kredit.webp)](https://asqal90.github.io/Pungkas/shots/kredit.webp) | |
 | Credits, licence, and contact. | |
 
 ## Interface simulation video
@@ -132,8 +132,8 @@ against GitHub. See [PRIVACY.md](PRIVACY.md).
 ## For developers
 
 Pungkas is built with Rust and egui for Windows 10/11. If you want to look at
-the code, start with the [technical notes](docs/README_TEKNIS.md) — building,
-project layout, and development notes.
+the code, start with `crates/` and build with
+`cargo build -p pungkas-app --release`.
 
 ## License
 

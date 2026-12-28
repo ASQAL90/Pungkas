@@ -1,0 +1,4 @@
+# File non-source tidak ikut arsip source zip/tarball GitHub.
+/.github/ export-ignore
+/site/    export-ignore
+/docs/    export-ignore

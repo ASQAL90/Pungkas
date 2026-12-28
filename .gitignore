@@ -15,9 +15,6 @@ desktop.ini
 *.swp
 
 # Local test output
-/docs/mock/*.png
-!/docs/mock/favicon.png
-/docs/mock/icons/
 /coverage/
 /dist/
 /out/
