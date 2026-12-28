@@ -8,10 +8,14 @@
 use std::os::windows::process::CommandExt;
 use std::time::{Duration, Instant};
 
+use pungkas_app::teams::{is_teams_process_name, TeamsNotificationState};
 use windows::core::BOOL;
-use windows::Win32::Foundation::{HWND, LPARAM, RECT};
+use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, RECT};
 use windows::Win32::System::Com::{
     CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED,
+};
+use windows::Win32::System::Diagnostics::ToolHelp::{
+    CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
 };
 use windows::Win32::UI::Accessibility::{
     CUIAutomation, IUIAutomation, IUIAutomationCacheRequest, IUIAutomationElement,
@@ -40,6 +44,7 @@ const SETTINGS_SEARCH_AUTOMATION_ID: &str = "juno-search-settings-input";
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TeamsAutoOutcome {
     AlreadyOn,
+    AlreadyMuted,
     Enabled,
 }
 
@@ -115,6 +120,26 @@ fn is_target_toggle_name(name: &str) -> bool {
     .any(|needle| name.contains(needle))
 }
 
+fn is_mute_all_toggle_name(name: &str) -> bool {
+    let name = name.to_lowercase();
+    [
+        "mute all notifications",
+        "bisukan semua notifikasi",
+        "senyapkan semua notifikasi",
+        "matikan semua notifikasi",
+        "将所有通知静音",
+        "將所有通知靜音",
+        "सभी सूचनाएं म्यूट करें",
+        "सभी सूचनाओं को म्यूट करें",
+    ]
+    .iter()
+    .any(|needle| name.contains(needle))
+        || (name.contains("semua")
+            && (name.contains("notifikasi") || name.contains("pemberitahuan"))
+            && (name.contains("bisukan") || name.contains("senyapkan") || name.contains("matikan")))
+        || ((name.contains("静音") || name.contains("靜音")) && name.contains("通知"))
+}
+
 fn is_switch(node: &UiNode) -> bool {
     node.has_toggle
         && !node.offscreen
@@ -172,6 +197,19 @@ fn target_toggle_index(nodes: &[UiNode], allow_hyperlink: bool) -> Option<usize>
     }
 }
 
+fn mute_all_toggle_index(nodes: &[UiNode]) -> Option<usize> {
+    let mut matches = nodes
+        .iter()
+        .enumerate()
+        .filter(|(_, node)| is_switch(node) && is_mute_all_toggle_name(&node.name));
+    let first = matches.next()?.0;
+    if matches.next().is_some() {
+        None
+    } else {
+        Some(first)
+    }
+}
+
 struct ComApartment {
     uninitialize: bool,
 }
@@ -205,11 +243,48 @@ impl Drop for RestoreForeground {
     }
 }
 
-fn launch_teams() {
+/// Ask an already-running Teams instance to show its main window.
+///
+/// Callers must check [`teams_running`] first so this never starts Teams from
+/// a cold state. A process that only lives in the system tray still counts.
+fn show_teams_window() {
     let _ = std::process::Command::new("explorer.exe")
         .arg(TEAMS_APPS_FOLDER)
         .creation_flags(CREATE_NO_WINDOW)
         .spawn();
+}
+
+/// True when new or classic Teams is running, including tray-only mode.
+pub fn teams_running() -> bool {
+    unsafe {
+        let Ok(snapshot) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else {
+            return false;
+        };
+        let mut entry = PROCESSENTRY32W {
+            dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
+            ..Default::default()
+        };
+        let mut found = false;
+        if Process32FirstW(snapshot, &mut entry).is_ok() {
+            loop {
+                let length = entry
+                    .szExeFile
+                    .iter()
+                    .position(|&unit| unit == 0)
+                    .unwrap_or(entry.szExeFile.len());
+                let name = String::from_utf16_lossy(&entry.szExeFile[..length]);
+                if is_teams_process_name(&name) {
+                    found = true;
+                    break;
+                }
+                if Process32NextW(snapshot, &mut entry).is_err() {
+                    break;
+                }
+            }
+        }
+        let _ = CloseHandle(snapshot);
+        found
+    }
 }
 
 struct BestTeamsWindow {
@@ -258,7 +333,12 @@ fn ensure_teams_window(automation: &IUIAutomation) -> Result<IUIAutomationElemen
     if let Some(window) = find_teams_window(automation) {
         return Ok(window);
     }
-    launch_teams();
+    // Opening a tray-only Teams is allowed, but a cold launch is not: the
+    // guide only runs when Teams is already running.
+    if !teams_running() {
+        return Err(TeamsAutoError::TeamsNotRunning);
+    }
+    show_teams_window();
     let deadline = Instant::now() + Duration::from_secs(25);
     loop {
         if let Some(window) = find_teams_window(automation) {
@@ -407,6 +487,19 @@ fn tabs_from_scan(scan: &WindowScan) -> Vec<IUIAutomationElement> {
 fn find_toggle_in_scan(scan: &WindowScan, allow_hyperlink: bool) -> Option<IUIAutomationElement> {
     target_toggle_index(&scan.nodes, allow_hyperlink)
         .and_then(|index| scan.elements.get(index).cloned())
+}
+
+fn find_mute_all_toggle_in_scan(scan: &WindowScan) -> Option<IUIAutomationElement> {
+    mute_all_toggle_index(&scan.nodes).and_then(|index| scan.elements.get(index).cloned())
+}
+
+fn find_mute_all_toggle(
+    automation: &IUIAutomation,
+    cache: &IUIAutomationCacheRequest,
+    window: &IUIAutomationElement,
+) -> Option<IUIAutomationElement> {
+    let scan = scan_window(automation, cache, window).ok()?;
+    find_mute_all_toggle_in_scan(&scan)
 }
 
 fn element_name(element: &IUIAutomationElement) -> String {
@@ -608,17 +701,36 @@ fn wait_for_toggle_on(
     }
 }
 
+fn toggle_is_on(element: &IUIAutomationElement) -> Result<bool, TeamsAutoError> {
+    let pattern =
+        unsafe { element.GetCurrentPatternAs::<IUIAutomationTogglePattern>(UIA_TogglePatternId) }
+            .map_err(|_| TeamsAutoError::ToggleUnsupported)?;
+    let state =
+        unsafe { pattern.CurrentToggleState() }.map_err(|_| TeamsAutoError::ToggleFailed)?;
+    Ok(state == ToggleState_On)
+}
+
+fn disabled_toggle_outcome(mute_all_on: bool) -> Result<TeamsAutoOutcome, TeamsAutoError> {
+    if mute_all_on {
+        Ok(TeamsAutoOutcome::AlreadyMuted)
+    } else {
+        Err(TeamsAutoError::ToggleDisabled)
+    }
+}
+
 fn verify_local_cache(timeout: Duration) -> Result<(), TeamsAutoError> {
     let deadline = Instant::now() + timeout;
     loop {
-        match crate::windows_dnd::teams_respects_windows_dnd() {
-            Some(true) | None => return Ok(()),
-            Some(false) => {
+        match crate::windows_dnd::teams_notification_state() {
+            TeamsNotificationState::DndOff => {
                 if Instant::now() >= deadline {
                     return Err(TeamsAutoError::VerificationFailed);
                 }
                 std::thread::sleep(Duration::from_millis(75));
             }
+            TeamsNotificationState::DndOn
+            | TeamsNotificationState::MutedAll
+            | TeamsNotificationState::Unknown => return Ok(()),
         }
     }
 }
@@ -627,10 +739,16 @@ fn verify_local_cache(timeout: Duration) -> Result<(), TeamsAutoError> {
 ///
 /// The caller must invoke this only after an explicit user action (the
 /// tutorial button). The local cache is checked first: when it already says
-/// `On`, Teams is not opened at all.
+/// `On` or Mute all is active, Teams is not opened at all.
 pub fn auto_enable() -> Result<TeamsAutoOutcome, TeamsAutoError> {
-    if crate::windows_dnd::teams_respects_windows_dnd() == Some(true) {
-        return Ok(TeamsAutoOutcome::AlreadyOn);
+    match crate::windows_dnd::teams_notification_state() {
+        TeamsNotificationState::DndOn => return Ok(TeamsAutoOutcome::AlreadyOn),
+        TeamsNotificationState::MutedAll => return Ok(TeamsAutoOutcome::AlreadyMuted),
+        TeamsNotificationState::DndOff | TeamsNotificationState::Unknown => {}
+    }
+    // Never cold-start Teams from the automatic button.
+    if !teams_running() {
+        return Err(TeamsAutoError::TeamsNotRunning);
     }
     let _apartment = ComApartment::join();
     let automation: IUIAutomation =
@@ -647,7 +765,12 @@ pub fn auto_enable() -> Result<TeamsAutoOutcome, TeamsAutoError> {
         .map(|value| value.as_bool())
         .unwrap_or(false);
     if !enabled {
-        return Err(TeamsAutoError::ToggleDisabled);
+        let mute_all_on = find_mute_all_toggle(&automation, &cache, &window)
+            .and_then(|element| toggle_is_on(&element).ok())
+            .unwrap_or(false);
+        let outcome = disabled_toggle_outcome(mute_all_on)?;
+        verify_local_cache(Duration::from_secs(6))?;
+        return Ok(outcome);
     }
     let pattern =
         unsafe { target.GetCurrentPatternAs::<IUIAutomationTogglePattern>(UIA_TogglePatternId) }
@@ -821,6 +944,54 @@ mod tests {
         assert_eq!(
             confirm_already_on(|| Ok(())),
             Ok(TeamsAutoOutcome::AlreadyOn)
+        );
+    }
+
+    #[test]
+    fn recognizes_mute_all_toggle_in_supported_languages() {
+        for name in [
+            "Mute all notifications (except for calls and meetings)",
+            "Bisukan semua notifikasi (kecuali panggilan dan rapat)",
+            "Senyapkan semua notifikasi (kecuali panggilan dan rapat)",
+            "将所有通知静音（通话和会议除外）",
+            "सभी सूचनाएं म्यूट करें (कॉल और मीटिंग के अलावा)",
+        ] {
+            assert!(is_mute_all_toggle_name(name), "{name}");
+        }
+        assert!(!is_mute_all_toggle_name(
+            "When Windows Do not disturb is on, don't show Teams notifications"
+        ));
+    }
+
+    #[test]
+    fn finds_mute_all_switch_only_when_the_name_is_unique() {
+        let nodes = [
+            switch("When Windows Do not disturb is on, don't show Teams notifications"),
+            switch("Mute all notifications (except for calls and meetings)"),
+        ];
+        assert_eq!(mute_all_toggle_index(&nodes), Some(1));
+        assert_eq!(mute_all_toggle_index(&nodes[..1]), None);
+
+        let mut hidden = switch("Mute all notifications (except for calls and meetings)");
+        hidden.offscreen = true;
+        assert_eq!(mute_all_toggle_index(&[hidden]), None);
+
+        let duplicates = [
+            switch("Mute all notifications (except for calls and meetings)"),
+            switch("Bisukan semua notifikasi (kecuali panggilan dan rapat)"),
+        ];
+        assert_eq!(mute_all_toggle_index(&duplicates), None);
+    }
+
+    #[test]
+    fn disabled_dnd_toggle_succeeds_only_when_mute_all_is_confirmed_on() {
+        assert_eq!(
+            disabled_toggle_outcome(true),
+            Ok(TeamsAutoOutcome::AlreadyMuted)
+        );
+        assert_eq!(
+            disabled_toggle_outcome(false),
+            Err(TeamsAutoError::ToggleDisabled)
         );
     }
 }

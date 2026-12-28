@@ -56,12 +56,14 @@ per satu.
   (Teams, WhatsApp, Telegram, Slack, Discord, Signal, Skype, new Outlook) ikut
   dinonaktifkan, dan badge serta kedipan taskbar disembunyikan sementara.
   Selesai timer, semuanya kembali seperti semula.
-- **Panduan Teams sekali saja.** Kalau Microsoft Teams terpasang, wizard 4
-  langkah bergambar membantu menyalakan toggle Jangan Ganggu internal Teams.
-  Tombol **Aktifkan otomatis** bisa mencobanya lewat UI resmi Teams dan kembali
-  ke langkah manual kalau tampilan Teams berubah. Kalau panduan ditutup saat
-  timer berjalan dan toggle Teams belum aktif, Pungkas minta konfirmasi lanjut
-  atau tunda.
+- **Panduan Teams saat dibutuhkan.** Saat timer dimulai dan Microsoft Teams
+  sedang berjalan, wizard 4 langkah bergambar membantu menyalakan toggle Jangan
+  Ganggu internal Teams. Kalau Teams tidak berjalan, Pungkas tidak menampilkan
+  panduan atau peringatan. Tombol
+  **Aktifkan otomatis** bisa mencobanya lewat UI resmi Teams dan kembali ke
+  langkah manual kalau tampilan Teams berubah. Kalau panduan ditutup saat timer
+  berjalan dan toggle Teams belum aktif, Pungkas minta konfirmasi lanjut atau
+  tunda.
 - **Selesai itu dua langkah.** Timer habis, tekan "Sudah selesai" sekali untuk
   bersiap, sekali lagi untuk mengakhiri. Ada 5 detik untuk membatalkan kalau
   salah tekan.
