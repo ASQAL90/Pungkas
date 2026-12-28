@@ -51,7 +51,7 @@ mod windows_app {
 
     use crate::update::{self, Phase, UpdateEvent};
     use crate::windows_dnd::{
-        installed_popular_aumids, teams_respects_windows_dnd, AppNotificationCom, QuietHoursCom,
+        installed_popular_aumids, teams_notification_state, AppNotificationCom, QuietHoursCom,
         RegistryFocusToggles,
     };
     use crate::windows_teams::{self, TeamsAutoError, TeamsAutoOutcome};
@@ -373,10 +373,12 @@ mod windows_app {
             if let Ok(mut wake) = WAKE.lock() {
                 *wake = Some(cc.egui_ctx.clone());
             }
-            let teams_toggle_off = teams_detected && teams_respects_windows_dnd() == Some(false);
-            let teams_tutorial_step = (teams_detected
-                && (!settings.teams_tutorial_done || teams_toggle_off))
-                .then_some(0);
+            let teams_tutorial_step = pungkas_app::teams::teams_guide_needed(
+                teams_detected,
+                settings.teams_tutorial_done,
+                teams_notification_state(),
+            )
+            .then_some(0);
 
             Self {
                 session,
@@ -465,8 +467,9 @@ mod windows_app {
             }
         }
 
-        /// Close the Teams guide. If a focus timer is still running and Teams'
-        /// DND toggle is not confirmed on, ask before letting it continue.
+        /// Close the Teams guide. If a focus timer is still running and Teams
+        /// is not confirmed quiet (DND On or Mute all On), ask before letting
+        /// it continue.
         fn dismiss_teams_tutorial(&mut self, now: i64, finished: bool) {
             self.teams_tutorial_step = None;
             self.teams_auto_error = None;
@@ -474,7 +477,7 @@ mod windows_app {
                 self.settings.teams_tutorial_done = true;
                 self.persist_settings();
             }
-            let teams_confirmed = teams_respects_windows_dnd() == Some(true);
+            let teams_confirmed = teams_notification_state().is_protected();
             if let Some(slot) = teams_warning_slot(self.session.board.active_slot, teams_confirmed)
             {
                 self.teams_start_warning = Some(TeamsStartWarning {
@@ -889,7 +892,7 @@ mod windows_app {
                 && self.settings.dnd_mode == DndMode::Automatic
                 && self.teams_detected
                 && self.teams_tutorial_step.is_none()
-                && teams_respects_windows_dnd() == Some(false)
+                && teams_notification_state().needs_action()
             {
                 self.teams_tutorial_step = Some(0);
                 self.teams_guide_started_at = Some(now);

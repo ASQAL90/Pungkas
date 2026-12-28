@@ -15,6 +15,7 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use pungkas_app::teams::{parse_teams_notification_state, TeamsNotificationState};
 use pungkas_core::{
     AppNotificationApi, AppNotificationState, DndError, FocusToggle, FocusToggleApi, QuietHoursApi,
 };
@@ -806,43 +807,15 @@ fn log(message: &str) {
     }
 }
 
-const TEAMS_DND_NEEDLE: &[u8] = b"respectOsDnDForCustomToasts";
-
-fn find_subslice(haystack: &[u8], needle: &[u8]) -> Option<usize> {
-    if needle.is_empty() || haystack.len() < needle.len() {
-        return None;
-    }
-    haystack
-        .windows(needle.len())
-        .position(|window| window == needle)
+/// Best-effort read of Teams' own notification preferences. New Teams keeps
+/// both "respect Windows DND" (`respectOsDnDForCustomToasts`) and "Mute all
+/// notifications" (`muteGenericNotifications`) in its WebView IndexedDB log;
+/// there is no Windows API for either. The newest readable record wins.
+pub fn teams_notification_state() -> TeamsNotificationState {
+    read_teams_notification_state().unwrap_or(TeamsNotificationState::Unknown)
 }
 
-fn parse_teams_dnd_toggle(bytes: &[u8]) -> Option<bool> {
-    let mut offset = 0;
-    let mut last = None;
-    while let Some(found) = find_subslice(&bytes[offset..], TEAMS_DND_NEEDLE) {
-        let index = offset + found;
-        last = Some(index);
-        offset = index + TEAMS_DND_NEEDLE.len();
-    }
-    let index = last?;
-    let start = index + TEAMS_DND_NEEDLE.len();
-    let end = (start + 24).min(bytes.len());
-    let tail = &bytes[start..end];
-    let on = find_subslice(tail, b"On");
-    let off = find_subslice(tail, b"Off");
-    match (on, off) {
-        (Some(on), Some(off)) => Some(on < off),
-        (Some(_), None) => Some(true),
-        (None, Some(_)) => Some(false),
-        (None, None) => None,
-    }
-}
-
-/// Best-effort read of Teams' own "respect Windows DND" preference. New Teams
-/// keeps it in its WebView IndexedDB log; there is no Windows API for it.
-/// `Some(true)` = On, `Some(false)` = Off, `None` = could not find the record.
-pub fn teams_respects_windows_dnd() -> Option<bool> {
+fn read_teams_notification_state() -> Option<TeamsNotificationState> {
     let base = env_dir("LOCALAPPDATA")?
         .join("Packages")
         .join("MSTeams_8wekyb3d8bbwe")
@@ -883,7 +856,8 @@ pub fn teams_respects_windows_dnd() -> Option<bool> {
         let Ok(bytes) = std::fs::read(&path) else {
             continue;
         };
-        if let Some(state) = parse_teams_dnd_toggle(&bytes) {
+        let state = parse_teams_notification_state(&bytes);
+        if state != TeamsNotificationState::Unknown {
             return Some(state);
         }
     }
@@ -917,16 +891,5 @@ mod tests {
                 "TaskbarFlashing"
             )
         );
-    }
-
-    #[test]
-    fn reads_the_latest_teams_dnd_preference_from_indexeddb_bytes() {
-        let mut bytes = b"junkrespectOsDnDForCustomToasts\"\x03On{Cmore".to_vec();
-        bytes.extend_from_slice(b"junkrespectOsDnDForCustomToasts\"\x03Off{Cmore");
-        assert_eq!(parse_teams_dnd_toggle(&bytes), Some(false));
-
-        let on = b"junkrespectOsDnDForCustomToasts\"\x03On{Cmore";
-        assert_eq!(parse_teams_dnd_toggle(on), Some(true));
-        assert_eq!(parse_teams_dnd_toggle(b"no setting here"), None);
     }
 }
