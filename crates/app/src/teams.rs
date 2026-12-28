@@ -27,11 +27,6 @@ impl TeamsNotificationState {
     pub fn is_protected(self) -> bool {
         matches!(self, Self::DndOn | Self::MutedAll)
     }
-
-    /// True only when Teams is readable and still needs the DND guide.
-    pub fn needs_action(self) -> bool {
-        matches!(self, Self::DndOff)
-    }
 }
 
 fn find_subslice(haystack: &[u8], needle: &[u8]) -> Option<usize> {
@@ -75,15 +70,12 @@ pub fn is_teams_process_name(name: &str) -> bool {
 /// Whether the Teams guide should open when a timer starts.
 ///
 /// Installation alone is not enough: Teams must be running. A confirmed safe
-/// state (DND On or Mute all On) never opens the guide. When the cache is
-/// readable as Off it always opens; when it is unreadable, the existing
-/// one-time `tutorial_done` rule still decides.
-pub fn teams_guide_needed(
-    teams_running: bool,
-    tutorial_done: bool,
-    state: TeamsNotificationState,
-) -> bool {
-    teams_running && !state.is_protected() && (!tutorial_done || state.needs_action())
+/// state (DND On or Mute all On) never opens the guide. Both a readable Off
+/// state and an unreadable cache open it, because an unreadable cache is not
+/// proof that Teams is quiet (for example after its IndexedDB is compacted
+/// during a restart).
+pub fn teams_guide_needed(teams_running: bool, state: TeamsNotificationState) -> bool {
+    teams_running && !state.is_protected()
 }
 
 /// Combine the two Teams preferences that can make ordinary Teams toasts quiet.
@@ -198,16 +190,11 @@ mod tests {
     }
 
     #[test]
-    fn state_helpers_distinguish_safe_off_and_unknown() {
+    fn state_helpers_recognise_only_confirmed_safe_states() {
         assert!(TeamsNotificationState::DndOn.is_protected());
         assert!(TeamsNotificationState::MutedAll.is_protected());
         assert!(!TeamsNotificationState::DndOff.is_protected());
         assert!(!TeamsNotificationState::Unknown.is_protected());
-
-        assert!(TeamsNotificationState::DndOff.needs_action());
-        assert!(!TeamsNotificationState::DndOn.needs_action());
-        assert!(!TeamsNotificationState::MutedAll.needs_action());
-        assert!(!TeamsNotificationState::Unknown.needs_action());
     }
 
     #[test]
@@ -221,46 +208,16 @@ mod tests {
     }
 
     #[test]
+    fn guide_reopens_for_unreadable_state_after_teams_restart_even_when_tutorial_done() {
+        assert!(teams_guide_needed(true, TeamsNotificationState::Unknown));
+    }
+
+    #[test]
     fn guide_opens_for_off_teams_but_stays_closed_for_muted_all() {
-        assert!(!teams_guide_needed(
-            false,
-            false,
-            TeamsNotificationState::DndOff
-        ));
-        assert!(teams_guide_needed(
-            true,
-            false,
-            TeamsNotificationState::DndOff
-        ));
-        assert!(teams_guide_needed(
-            true,
-            true,
-            TeamsNotificationState::DndOff
-        ));
-        assert!(teams_guide_needed(
-            true,
-            false,
-            TeamsNotificationState::Unknown
-        ));
-        assert!(!teams_guide_needed(
-            true,
-            true,
-            TeamsNotificationState::Unknown
-        ));
-        assert!(!teams_guide_needed(
-            true,
-            false,
-            TeamsNotificationState::MutedAll
-        ));
-        assert!(!teams_guide_needed(
-            true,
-            true,
-            TeamsNotificationState::MutedAll
-        ));
-        assert!(!teams_guide_needed(
-            true,
-            false,
-            TeamsNotificationState::DndOn
-        ));
+        assert!(!teams_guide_needed(false, TeamsNotificationState::DndOff));
+        assert!(teams_guide_needed(true, TeamsNotificationState::DndOff));
+        assert!(teams_guide_needed(true, TeamsNotificationState::Unknown));
+        assert!(!teams_guide_needed(true, TeamsNotificationState::MutedAll));
+        assert!(!teams_guide_needed(true, TeamsNotificationState::DndOn));
     }
 }

@@ -951,11 +951,7 @@ mod windows_app {
                     {
                         return;
                     }
-                    if teams::teams_guide_needed(
-                        check.running,
-                        self.settings.teams_tutorial_done,
-                        check.state,
-                    ) {
+                    if teams::teams_guide_needed(check.running, check.state) {
                         self.teams_tutorial_step = Some(0);
                         self.teams_guide_started_at = Some(now);
                     }
