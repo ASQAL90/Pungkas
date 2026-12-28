@@ -55,12 +55,13 @@ one at a time.
   from installed popular apps (Teams, WhatsApp, Telegram, Slack, Discord,
   Signal, Skype, new Outlook) are disabled, and taskbar badges and flashing are
   hidden. When the timer ends, everything returns to how it was.
-- **One-time Teams guide.** If Microsoft Teams is installed, a four-step picture
-  guide explains how to turn on Teams' own Do Not Disturb toggle. The **Enable
-  automatically** button can try through Teams' own UI and falls back to the
-  manual steps if Teams changes its layout. If the guide is closed while a
-  timer runs and the Teams toggle is not active yet, Pungkas asks whether to
-  continue or postpone.
+- **Teams guide when needed.** When a timer starts and Microsoft Teams is
+  running, a four-step picture guide explains how to turn on Teams' own Do Not
+  Disturb toggle. If Teams is not running, Pungkas shows no guide or warning.
+  The **Enable automatically** button can try through Teams' own UI and falls
+  back to the manual steps if Teams changes its layout. If the guide is closed
+  while a timer runs and the Teams toggle is not active yet, Pungkas asks
+  whether to continue or postpone.
 - **Finishing takes two steps.** When the timer ends, press "Yes, finished"
   once to prepare, then once more to close it. There are 5 seconds to undo an
   accidental press.
