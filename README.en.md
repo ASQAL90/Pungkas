@@ -6,7 +6,7 @@
 
 [![Latest release](https://img.shields.io/github/v/release/asqal90/Pungkas?label=latest%20release)](https://github.com/ASQAL90/Pungkas/releases/latest)
 [![Download](https://img.shields.io/badge/download-Windows%2010%2F11-0078D6?logo=windows&logoColor=white)](https://github.com/ASQAL90/Pungkas/releases/latest)
-[![Latest release downloads](https://img.shields.io/github/downloads/asqal90/Pungkas/latest/total?label=latest%20release%20downloads&logo=github)](https://github.com/asqal90/Pungkas/releases)
+[![App package downloads](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/ASQAL90/Pungkas/badges/app-downloads-en.json)](https://github.com/asqal90/Pungkas/releases)
 [![Site](https://img.shields.io/badge/site-asqal90.github.io%2FPungkas-0e9f6e)](https://asqal90.github.io/Pungkas/?lang=en)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
