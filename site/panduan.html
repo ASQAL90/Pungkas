@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panduan kendala — Pungkas</title>
+<meta name="description" content="Perbaiki masalah umum Pungkas: peringatan SmartScreen, salah pilih 32/64-bit, jendela yang hilang ke tray, Jangan Ganggu yang tidak kembali, panduan Teams, pembaruan, dan data yang tersimpan di komputer.">
+<meta name="author" content="ASQAL90">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f8f1e4">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1b1815">
+<link rel="canonical" href="https://asqal90.github.io/Pungkas/panduan.html">
+<link rel="alternate" hreflang="id" href="https://asqal90.github.io/Pungkas/panduan.html">
+<link rel="alternate" hreflang="en" href="https://asqal90.github.io/Pungkas/en/guide.html">
+<link rel="alternate" hreflang="x-default" href="https://asqal90.github.io/Pungkas/panduan.html">
+<link rel="icon" type="image/png" href="icon-256.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:title" content="Panduan kendala — Pungkas">
+<meta property="og:description" content="Perbaiki masalah umum Pungkas: peringatan SmartScreen, salah pilih 32/64-bit, jendela yang hilang ke tray, Jangan Ganggu yang tidak kembali, panduan Teams, pembaruan, dan data yang tersimpan di komputer.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://asqal90.github.io/Pungkas/panduan.html">
+<meta property="og:site_name" content="ASQAL90">
+<meta property="og:locale" content="id_ID">
+<meta property="og:image" content="https://asqal90.github.io/Pungkas/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Panduan kendala — Pungkas">
+<meta name="twitter:description" content="Perbaiki masalah umum Pungkas: peringatan SmartScreen, salah pilih 32/64-bit, jendela yang hilang ke tray, Jangan Ganggu yang tidak kembali, panduan Teams, pembaruan, dan data yang tersimpan di komputer.">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg:#1b1815; --card:#242019; --fg:#f3ead9; --muted:#b3a893;
+    --border:rgba(243,234,217,.25); --border-strong:rgba(243,234,217,.55);
+    --accent:#ff8a73; --link:#ff8a73; --btn:#f3ead9; --btn-fg:#1b1815;
+    --hover:rgba(243,234,217,.10); --focus:#ff8a73;
+    --q1:#ff8a73; --q2:#ffd166; --q3:#7cc7ff; --q4:#bdb6e8;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg:#f8f1e4; --card:#fffaf0; --fg:#2b2620; --muted:#6b6254;
+      --border:rgba(43,38,32,.22); --border-strong:rgba(43,38,32,.55);
+      --accent:#b3261e; --link:#b3261e; --btn:#2b2620; --btn-fg:#f8f1e4;
+      --hover:rgba(43,38,32,.07); --focus:#b3261e;
+      --q1:#b3261e; --q2:#7a5200; --q3:#1a4f8c; --q4:#51419a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--fg); line-height:1.65; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 48px 20px 64px; }
+  header { text-align: center; position: relative; }
+  .langswitch { position: absolute; top: 0; right: 0; display: flex; gap: 4px; padding: 3px; border: 1px solid var(--border); border-radius: 9px; background: var(--card); }
+  .langswitch button, .langswitch a { border:0; background:transparent; color:var(--muted); font:600 12px system-ui, sans-serif; padding:4px 9px; border-radius:6px; cursor:pointer; text-decoration:none; }
+  .langswitch button.active, .langswitch a.active { background:var(--btn); color:var(--btn-fg); }
+  @media (max-width: 560px) { .langswitch { position: static; margin: 0 auto 14px; width: fit-content; } }
+  .logo { width: 96px; height: 96px; border-radius: 22px; margin: 0 auto 20px; display: block; }
+  h1 { font-size: 2.5rem; margin: 0 0 8px; letter-spacing: -.02em; }
+  .tagline { color: var(--muted); font-size: 1.08rem; margin: 0 auto 28px; max-width: 680px; }
+  .buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn { display: inline-block; padding: 10px 18px; border-radius: 6px; text-decoration: none; font-weight: 600; border: 1.2px solid var(--border-strong); color: var(--fg); background: transparent; transition: background-color .12s ease, border-color .12s ease; }
+  .btn:hover { background: var(--hover); border-color: var(--fg); }
+  .btn.primary { background: var(--btn); border-color: var(--btn); color: var(--btn-fg); }
+  .btn.primary:hover { opacity: .9; }
+  .meta { margin-top: 14px; color: var(--muted); font-size: .9rem; }
+  .notice { margin: 18px auto 0; max-width: 720px; padding: 12px 16px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 8px; background: var(--card); color: var(--muted); font-size: .92rem; }
+  img.hero, video.hero { display: block; width: 100%; height: auto; max-width: 960px; margin: 18px auto 0; border-radius: 10px; border: 1px solid var(--border); }
+  .hero-note { margin: 8px auto 0; max-width: 760px; text-align: center; color: var(--muted); font-size: .88rem; }
+  .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 22px; }
+  .shots figure.wide { grid-column: 1 / -1; }
+  @media (max-width: 700px) { .shots { grid-template-columns: 1fr; } }
+  .shots figure { margin: 0; }
+  .shots img { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); display: block; }
+  .shots figcaption { margin-top: 6px; color: var(--muted); font-size: .88rem; }
+  .shots-meta { margin-top: 8px; color: var(--muted); font-size: .9rem; }
+  section { margin-top: 48px; }
+  h2 { font-size: 1.3rem; margin: 0 0 12px; }
+  ul { padding-left: 1.2rem; color: var(--muted); }
+  li { margin: 4px 0; }
+  li::marker { color: var(--q1); }
+  li:nth-child(4n+2)::marker { color: var(--q2); }
+  li:nth-child(4n+3)::marker { color: var(--q3); }
+  li:nth-child(4n+4)::marker { color: var(--q4); }
+  a { color: var(--link); text-underline-offset: 2px; }
+  a:focus-visible, .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+  footer { margin-top: 56px; text-align: center; color: var(--muted); font-size: .9rem; }
+  footer a { color: inherit; }
+  ol.steps { padding-left: 1.2rem; color: var(--muted); }
+  ol.steps li { margin: 6px 0; }
+  details { margin: 10px 0; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+  summary { cursor: pointer; font-weight: 600; color: var(--fg); }
+  details p { margin: 8px 0 0; color: var(--muted); }
+  .share-text { display: block; width: 100%; min-height: 6.5em; margin: 10px 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--fg); font: inherit; font-size: .92rem; resize: vertical; }
+  .copy-btn { cursor: pointer; font-family: inherit; }
+  .share-status { min-height: 1.4em; margin: 8px 0 0; color: var(--muted); font-size: .88rem; }
+  @media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
+
+  .topbar { display: flex; justify-content: flex-end; margin-bottom: 6px; }
+  .lang-switch { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--card); font-size: .8rem; font-weight: 700; letter-spacing: .03em; }
+  .lang-switch a { display: inline-block; padding: 3px 10px; border-radius: 999px; text-decoration: none; color: var(--muted); }
+  .lang-switch a:hover { background: var(--hover); color: var(--fg); }
+  .lang-switch .active { background: var(--btn); color: var(--btn-fg); }
+  .guide-head { text-align: left; }
+  .guide-head .tagline { margin-left: 0; margin-right: 0; max-width: 760px; }
+  .guide-head .buttons { justify-content: flex-start; }
+  .symptoms { list-style: none; padding: 0; margin: 18px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .symptoms li { margin: 0; }
+  .symptoms li::marker { content: none; }
+  .symptoms a { display: block; height: 100%; padding: 13px 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--fg); text-decoration: none; }
+  .symptoms a:hover { border-color: var(--border-strong); }
+  .symptoms a strong { display: block; }
+  .symptoms a span { display: block; margin-top: 3px; color: var(--muted); font-size: .9rem; }
+  @media (max-width: 700px) { .symptoms { grid-template-columns: 1fr; } }
+  .issue { border-top: 1px solid var(--border); padding-top: 6px; }
+  .symptom { color: var(--fg); }
+  .guide code { background: rgba(127,127,127,.16); padding: 1px 6px; border-radius: 4px; font-size: .92em; word-break: break-word; }
+  .guide-figures { display: grid; gap: 16px; margin-top: 16px; }
+  .guide-figure { margin: 0; }
+  .guide-figure img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+  .guide-figure.shot img { max-width: 640px; }
+  .guide-figure figcaption { margin-top: 6px; color: var(--muted); font-size: .88rem; }
+  .guide-figure figcaption strong { color: var(--fg); }
+  .stop { margin-top: 18px; padding: 10px 14px; border-left: 3px solid var(--accent); border-radius: 6px; background: var(--card); color: var(--muted); font-size: .94rem; }
+  .stop strong { color: var(--fg); }
+  .backtop { margin: 10px 0 0; font-size: .86rem; }
+  .backtop a { color: var(--muted); }
+  .issue-title { display: flex; gap: 10px; align-items: baseline; }
+  .issue-title .num { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .guide-locate { margin-top: 22px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--muted); font-size: .92rem; }
+  .guide-locate a { font-weight: 600; }
+
+</style>
+</head>
+<body class="guide">
+<main class="wrap">
+  <div class="topbar">
+    <nav class="lang-switch" aria-label="Pilih bahasa">
+      <a href="panduan.html" hreflang="id" lang="id" class="active" aria-current="page">ID</a>
+      <a href="en/guide.html" hreflang="en" lang="en">EN</a>
+    </nav>
+  </div>
+  <header class="guide-head">
+    <h1>Panduan kendala Pungkas</h1>
+    <p class="tagline">Pungkas tidak mau terbuka, notifikasi tetap sunyi, atau data terasa hilang? Mulai dari keluhan yang paling mirip. Langkahnya memakai nama tombol yang sama dengan yang muncul di Windows dan Pungkas.</p>
+    <div class="buttons">
+      <a class="btn primary" href="./">Kembali ke beranda</a>
+      <a class="btn" href="#gejala">Ke daftar gejala</a>
+    </div>
+  </header>
+
+  <section id="gejala">
+    <h2>Kenali gejalanya</h2>
+    <p>Pilih keluhan yang paling dekat dengan yang kamu alami. Setiap bagian berisi gejala, sebab singkat, langkah bernomor, gambar penunjuk, dan kapan sebaiknya berhenti mencoba.</p>
+    <ul class="symptoms">
+      <li><a href="#smart-screen"><strong>Peringatan Windows melindungi PC Anda</strong><span>SmartScreen muncul saat pertama kali membuka pungkas.exe.</span></a></li>
+      <li><a href="#salah-versi-atau-zip"><strong>Aplikasi tidak mau jalan atau langsung tertutup</strong><span>Salah pilih paket 32-bit/64-bit, atau menjalankan pungkas.exe dari dalam ZIP.</span></a></li>
+      <li><a href="#jendela-hilang-ke-tray"><strong>Jendela Pungkas hilang setelah ditutup</strong><span>Pungkas masih jalan, tetapi jendelanya tidak ada di taskbar.</span></a></li>
+      <li><a href="#dnd-tidak-kembali"><strong>Notifikasi tetap senyap setelah timer selesai</strong><span>Jangan Ganggu tidak kembali, atau aplikasi lain tetap tidak memberi notifikasi.</span></a></li>
+      <li><a href="#teams-masih-bunyi"><strong>Microsoft Teams tetap berbunyi atau panduan Teams tidak muncul</strong><span>Timer berjalan, tetapi Teams masih memberi notifikasi atau panduan empat langkah tidak tampil.</span></a></li>
+      <li><a href="#pembaruan"><strong>Pembaruan tidak ditemukan atau gagal</strong><span>Pesan Nggak bisa memeriksa pembaruan muncul, atau versi 0.1.0/0.1.1 tidak bisa memperbarui diri.</span></a></li>
+      <li><a href="#data-hilang"><strong>Tugas, riwayat, atau pengaturan terasa hilang</strong><span>Data tidak ada setelah pembaruan, crash, atau memindahkan folder Pungkas.</span></a></li>
+      <li><a href="#jalan-otomatis"><strong>Pungkas tidak terbuka sendiri saat Windows menyala</strong><span>Opsi Jalankan saat Windows menyala aktif, tetapi Pungkas tidak muncul setelah login.</span></a></li>
+    </ul>
+  </section>
+  <section class="issue" id="smart-screen">
+    <h2 class="issue-title"><span class="num">1.</span> <span>Peringatan Windows melindungi PC Anda</span></h2>
+    <p class="symptom"><strong>Gejala:</strong> muncul jendela biru <strong>Windows melindungi PC Anda</strong> dengan tombol <strong>Jangan jalankan</strong>, atau layar memperingatkan penerbit tidak dikenal.</p>
+    <p><strong>Kenapa bisa terjadi:</strong> build Pungkas belum ditandatangani secara digital, jadi SmartScreen meminta kamu memastikan sendiri bahwa berkasnya berasal dari rilis resmi.</p>
+    <p><strong>Langkahnya:</strong></p>
+    <ol class="steps">
+      <li>Pastikan ZIP diunduh dari <a href="https://github.com/asqal90/Pungkas/releases">halaman rilis Pungkas</a> atau dari situs ini. Jangan pakai berkas dari grup chat atau situs lain.</li>
+      <li>Di jendela SmartScreen, klik <strong>Info selengkapnya</strong> (di Windows berbahasa Inggris: <strong>More info</strong>).</li>
+      <li>Klik <strong>Jalankan saja</strong> (<strong>Run anyway</strong>). Jendela peringatan hilang dan Pungkas terbuka.</li>
+      <li>Kalau ragu, cocokkan nilai SHA-256 ZIP dengan <code>SHA256SUMS.txt</code> di rilis yang sama sebelum menjalankan.</li>
+    </ol>
+    <div class="guide-figures">
+    <figure class="guide-figure"><img src="guide/smartscreen-id.svg" width="960" height="430" alt="Ilustrasi dialog SmartScreen: klik Info selengkapnya lalu Jalankan saja" loading="lazy" decoding="async"><figcaption><strong>Ilustrasi.</strong> Klik Info selengkapnya (1), lalu Jalankan saja (2).</figcaption></figure>
+    </div>
+    <p class="stop"><strong>Kalau belum berhasil:</strong> kalau tombol Jalankan saja tidak muncul, pastikan berkas sudah diekstrak dari ZIP dan bukan dibuka dari dalam pratinjau ZIP. Kalau SmartScreen memblokir karena kebijakan kantor, hubungi admin IT.</p>
+    <p class="backtop"><a href="#gejala">↑ Kembali ke daftar gejala</a></p>
+  </section>
+
+  <section class="issue" id="salah-versi-atau-zip">
+    <h2 class="issue-title"><span class="num">2.</span> <span>Aplikasi tidak mau jalan atau langsung tertutup</span></h2>
+    <p class="symptom"><strong>Gejala:</strong> Pungkas tidak terbuka, muncul pesan tentang versi Windows, atau aplikasi terlihat jalan sebentar lalu hilang.</p>
+    <p><strong>Kenapa bisa terjadi:</strong> Pungkas punya dua paket: Windows 64-bit dan 32-bit. Menjalankan program langsung dari jendela ZIP juga membuat Windows mengekstraknya ke folder sementara, bukan ke folder milikmu.</p>
+    <p><strong>Langkahnya:</strong></p>
+    <ol class="steps">
+      <li>Cek jenis Windows: buka <strong>Pengaturan</strong> → <strong>Sistem</strong> → <strong>Tentang</strong>, lihat baris <strong>Jenis sistem</strong> (<strong>System type</strong>). Kalau tertulis 64-bit, pakai paket <code>windows-x64</code>; kalau 32-bit, pakai <code>windows-x86</code>.</li>
+      <li>Unduh ZIP yang sesuai dari halaman rilis, lalu klik kanan berkas ZIP dan pilih <strong>Ekstrak Semua…</strong> (<strong>Extract All…</strong>).</li>
+      <li>Buka folder hasil ekstrak, lalu jalankan <code>pungkas.exe</code> dari folder itu. Jangan klik dua kali <code>pungkas.exe</code> di dalam ZIP.</li>
+      <li>Kalau sebelumnya mengambil paket yang salah, hapus folder lamanya lalu ekstrak paket yang benar.</li>
+    </ol>
+    <div class="guide-figures">
+    <figure class="guide-figure"><img src="guide/extract-zip-id.svg" width="960" height="360" alt="Ilustrasi ekstrak ZIP: unduh, ekstrak semua, jalankan aplikasi" loading="lazy" decoding="async"><figcaption><strong>Ilustrasi.</strong> Klik kanan ZIP, pilih Ekstrak Semua, lalu jalankan pungkas.exe dari folder hasil ekstrak.</figcaption></figure>
+    </div>
+    <p class="stop"><strong>Kalau belum berhasil:</strong> kalau jenis sistem tertulis ARM, paket x64 kemungkinan tetap jalan dengan emulasi tetapi belum diuji. Kirim laporan lewat <a href="https://github.com/asqal90/Pungkas/issues">halaman issue</a> dengan versi Windows dan jenis sistemmu.</p>
+    <p class="backtop"><a href="#gejala">↑ Kembali ke daftar gejala</a></p>
+  </section>
+
+  <section class="issue" id="jendela-hilang-ke-tray">
+    <h2 class="issue-title"><span class="num">3.</span> <span>Jendela Pungkas hilang setelah ditutup</span></h2>
+    <p class="symptom"><strong>Gejala:</strong> setelah menekan X, Pungkas tidak tampil lagi di layar. Di daftar aplikasi taskbar juga tidak terlihat.</p>
+    <p><strong>Kenapa bisa terjadi:</strong> opsi <strong>Tutup jendela ke tray</strong> membuat jendela disembunyikan ke ikon tray, bukan ditutup. Pungkas tetap berjalan.</p>
+    <p><strong>Langkahnya:</strong></p>
+    <ol class="steps">
+      <li>Klik panah <strong>^</strong> di pojok kanan taskbar untuk membuka ikon tersembunyi, lalu cari ikon Pungkas.</li>
+      <li>Klik kanan ikon Pungkas, lalu pilih <strong>Buka Pungkas / Open Pungkas</strong>. Jendela muncul lagi.</li>
+      <li>Kalau tidak ingin jendela bersembunyi saat ditutup, buka <strong>Pengaturan</strong> lalu matikan <strong>Tutup jendela ke tray</strong>.</li>
+      <li>Untuk benar-benar menghentikan Pungkas, klik kanan ikon tray lalu pilih <strong>Keluar / Quit</strong>.</li>
+    </ol>
+    <div class="guide-figures">
+    <figure class="guide-figure"><img src="guide/tray-hidden-id.svg" width="960" height="300" alt="Ilustrasi ikon tray tersembunyi: klik panah di taskbar lalu ikon aplikasi" loading="lazy" decoding="async"><figcaption><strong>Ilustrasi.</strong> Ikon Pungkas bisa tersimpan di balik panah ^ taskbar.</figcaption></figure>
+    </div>
+    <p class="stop"><strong>Kalau belum berhasil:</strong> kalau ikon tray tidak ada sama sekali, buka <code>pungkas.exe</code> lagi. Kalau muncul dua ikon, tutup yang lama lewat <strong>Keluar / Quit</strong>.</p>
+    <p class="backtop"><a href="#gejala">↑ Kembali ke daftar gejala</a></p>
+  </section>
+
+  <section class="issue" id="dnd-tidak-kembali">
+    <h2 class="issue-title"><span class="num">4.</span> <span>Notifikasi tetap senyap setelah timer selesai</span></h2>
+    <p class="symptom"><strong>Gejala:</strong> timer sudah selesai atau Pungkas sudah ditutup, tetapi notifikasi Windows, Teams, WhatsApp, atau aplikasi lain tidak muncul lagi.</p>
+    <p><strong>Kenapa bisa terjadi:</strong> selama timer berjalan, Pungkas menyalakan Jangan Ganggu Windows, mematikan pengaturan notifikasi, dan menonaktifkan notifikasi aplikasi populer. Semua perubahan dicatat supaya bisa dikembalikan. Kalau Pungkas ditutup paksa atau Windows bermasalah, pengembaliannya belum selesai.</p>
+    <p><strong>Langkahnya:</strong></p>
+    <ol class="steps">
+      <li>Lihat banner di atas papan saat timer berjalan. Kalau tertulis <strong>DND atau pengaturan notifikasi belum aktif.</strong>, mode otomatis gagal diterapkan.</li>
+      <li>Buka Pungkas lagi kalau tadi tertutup paksa atau crash. Saat dibuka, Pungkas mencoba mengembalikan pengaturan dari timer yang belum selesai. Lalu selesaikan atau hentikan timer yang masih jalan.</li>
+      <li>Di banner timer, centang <strong>Otomatis</strong> kalau ingin Pungkas mengatur DND sendiri. Keterangannya menyebut mode ini eksperimental dan memakai API quiet hours yang tidak resmi.</li>
+      <li>Kalau <strong>Otomatis</strong> tidak dicentang, Pungkas tidak mengubah DND. Selama timer jalan, nyalakan Jangan Ganggu sendiri lewat <strong>Buka pengaturan</strong> atau pintasan <strong>Win + N</strong> (Windows 11) / <strong>Win + A</strong> (Windows 10), lalu matikan lagi setelah timer selesai.</li>
+      <li>Kalau mode otomatis tetap meninggalkan notifikasi mati, buka <strong>Pengaturan</strong> → <strong>Sistem</strong> → <strong>Notifikasi</strong> di Windows. Matikan <strong>Jangan ganggu</strong> (<strong>Do not disturb</strong>), nyalakan <strong>Notifikasi</strong>, lalu periksa aplikasi populer yang tadi dinonaktifkan dan nyalakan notifikasinya kembali.</li>
+    </ol>
+    <div class="guide-figures">
+    <figure class="guide-figure shot"><img src="shots/timer.webp" width="429" height="650" alt="Timer fokus Pungkas berjalan dengan banner DND otomatis dan kotak centang Otomatis" loading="lazy" decoding="async"><figcaption><strong>Tangkapan layar asli.</strong> Saat timer berjalan, banner di atas papan menampilkan status DND dan kotak centang Otomatis.</figcaption></figure>
+    </div>
+    <p class="stop"><strong>Kalau belum berhasil:</strong> kalau pengaturan Windows dikunci kebijakan kantor atau sekolah, kamu mungkin tidak bisa mengubah Jangan Ganggu sendiri; hubungi admin IT. Jangan menutup paksa Pungkas saat timer masih berjalan.</p>
+    <p class="backtop"><a href="#gejala">↑ Kembali ke daftar gejala</a></p>
+  </section>
+
+  <section class="issue" id="teams-masih-bunyi">
+    <h2 class="issue-title"><span class="num">5.</span> <span>Microsoft Teams tetap berbunyi atau panduan Teams tidak muncul</span></h2>
+    <p class="symptom"><strong>Gejala:</strong> notifikasi Teams tetap muncul saat timer berjalan, atau panduan pengaturan Teams tidak pernah muncul padahal Teams terpasang.</p>
+    <p><strong>Kenapa bisa terjadi:</strong> Teams memakai pengaturan notifikasinya sendiri. Pungkas hanya memeriksa dan menampilkan panduan saat timer dimulai dan Microsoft Teams sedang berjalan; kalau Teams dibuka belakangan, pemeriksaan menunggu timer berikutnya.</p>
+    <p><strong>Langkahnya:</strong></p>
+    <ol class="steps">
+      <li>Mulai timer saat Microsoft Teams sudah berjalan. Panduan hanya dicek ketika timer dimulai.</li>
+      <li>Di panduan, klik <strong>Aktifkan otomatis</strong>. Kalau tampilan Teams berubah dan tombol itu gagal, ikuti langkah manual: buka Teams, klik menu tiga titik (<strong>Settings and more</strong>) di kanan atas, lalu pilih <strong>Settings</strong>.</li>
+      <li>Pilih <strong>Notifications and activity</strong> (ikon lonceng), lalu nyalakan <strong>When Windows Do not disturb is on, don't show Teams notifications</strong>. Biarkan menyala; efeknya hanya saat Jangan Ganggu Windows aktif.</li>
+      <li>Kalau panduan ditutup saat timer berjalan dan pengaturan Teams belum terkonfirmasi, Pungkas bertanya apakah kamu ingin <strong>Lanjut mulai timer</strong> atau <strong>Tunda dulu</strong>.</li>
+      <li>Kalau Teams dimulai ulang dan statusnya belum terkonfirmasi, panduan bisa muncul lagi pada timer berikutnya. Ulangi langkah ini.</li>
+    </ol>
+    <p class="stop"><strong>Kalau belum berhasil:</strong> kalau <strong>Mute all</strong> di Teams aktif, Pungkas menganggap Teams sudah aman dan tidak menampilkan panduan. Kalau kebijakan kantor mengunci pengaturan notifikasi Teams, hubungi admin IT.</p>
+    <p class="backtop"><a href="#gejala">↑ Kembali ke daftar gejala</a></p>
+  </section>
+
+  <section class="issue" id="pembaruan">
+    <h2 class="issue-title"><span class="num">6.</span> <span>Pembaruan tidak ditemukan atau gagal</span></h2>
+    <p class="symptom"><strong>Gejala:</strong> di <strong>Pengaturan</strong> bagian <strong>Pembaruan</strong> muncul <strong>Nggak bisa memeriksa pembaruan. Coba lagi.</strong>, atau pembaruan otomatis tidak berjalan dari versi lama.</p>
+    <p><strong>Kenapa bisa terjadi:</strong> pemeriksaan membutuhkan koneksi ke GitHub. Versi 0.1.0 dan 0.1.1 punya kerusakan pada pembaruan otomatis yang diperbaiki di 0.1.2.</p>
+    <p><strong>Langkahnya:</strong></p>
+    <ol class="steps">
+      <li>Buka <strong>Pengaturan</strong> lalu klik <strong>Periksa pembaruan</strong>. Pastikan komputer terhubung internet dan bisa membuka GitHub.</li>
+      <li>Kalau pesan gagal muncul lagi, klik <strong>Bersihkan cache</strong>. Cache berisi log dan unduhan sementara; papan, riwayat, dan pengaturan tidak ikut terhapus. Lalu coba lagi.</li>
+      <li>Kalau kamu masih memakai 0.1.0 atau 0.1.1, unduh ZIP versi terbaru sekali secara manual. Tutup Pungkas lewat ikon tray → <strong>Keluar / Quit</strong>, lalu ganti berkas lama dengan hasil ekstrak ZIP baru.</li>
+      <li>Setelah 0.1.2 terpasang, pembaruan berikutnya berjalan normal dari <strong>Pengaturan</strong> → <strong>Pembaruan</strong>.</li>
+      <li>Centang <strong>Periksa pembaruan otomatis</strong> supaya Pungkas memeriksa versi baru saat dibuka dan setiap 24 jam.</li>
+    </ol>
+    <div class="guide-figures">
+    <figure class="guide-figure shot"><img src="shots/pengaturan.webp" width="431" height="654" alt="Halaman pengaturan Pungkas dengan bagian Pembaruan dan Data" loading="lazy" decoding="async"><figcaption><strong>Tangkapan layar asli.</strong> Tombol Periksa pembaruan, Periksa pembaruan otomatis, dan Bersihkan cache ada di halaman Pengaturan.</figcaption></figure>
+    </div>
+    <p class="stop"><strong>Kalau belum berhasil:</strong> kalau pemeriksaan tetap gagal di beberapa jaringan, coba jaringan lain atau unduh manual dari <a href="https://github.com/asqal90/Pungkas/releases">halaman rilis</a>. Data papan dan riwayat tidak terhapus saat berkas aplikasi diganti.</p>
+    <p class="backtop"><a href="#gejala">↑ Kembali ke daftar gejala</a></p>
+  </section>
+
+  <section class="issue" id="data-hilang">
+    <h2 class="issue-title"><span class="num">7.</span> <span>Tugas, riwayat, atau pengaturan terasa hilang</span></h2>
+    <p class="symptom"><strong>Gejala:</strong> papan kosong, riwayat tiba-tiba hilang, atau pengaturan kembali ke awal.</p>
+    <p><strong>Kenapa bisa terjadi:</strong> semua data Pungkas disimpan di <code>%APPDATA%\Pungkas\</code>, bukan di folder aplikasi. Berkas yang rusak atau terlalu besar dipindahkan dengan akhiran <code>.corrupt-…</code> lalu aplikasi memakai data bawaan. Tombol <strong>Hapus riwayat</strong> menghapus riwayat secara permanen.</p>
+    <p><strong>Langkahnya:</strong></p>
+    <ol class="steps">
+      <li>Tutup Pungkas lewat ikon tray → <strong>Keluar / Quit</strong> sebelum memeriksa berkas.</li>
+      <li>Tekan <strong>Win + R</strong>, ketik <code>%APPDATA%\Pungkas</code>, lalu tekan Enter. Di situ ada <code>board.json</code> (papan), <code>history.json</code> (riwayat), <code>settings.json</code> (pengaturan), dan berkas pemulihan.</li>
+      <li>Salin seluruh folder itu ke tempat lain sebagai cadangan. Kalau ada berkas berakhiran <code>.corrupt-…</code>, itu berkas yang rusak dan sudah dipindahkan Pungkas.</li>
+      <li>Kalau punya salinan cadangan yang sehat, salin kembali dengan nama aslinya (tanpa akhiran <code>.corrupt-…</code>) saat Pungkas tertutup, lalu buka Pungkas.</li>
+      <li>Kalau data terasa hilang setelah memindahkan folder aplikasi: Pungkas membaca data dari <code>%APPDATA%\Pungkas</code>, bukan dari folder ZIP. Folder aplikasi boleh dipindah, tetapi folder data harus tetap di tempatnya.</li>
+    </ol>
+    <p class="stop"><strong>Kalau belum berhasil:</strong> Pungkas tidak bisa memulihkan isi berkas yang sudah rusak dengan sendirinya. Simpan berkas <code>.corrupt-…</code> kalau isinya penting, dan jangan tekan <strong>Hapus riwayat</strong> sebelum data lama kamu cadangkan.</p>
+    <p class="backtop"><a href="#gejala">↑ Kembali ke daftar gejala</a></p>
+  </section>
+
+  <section class="issue" id="jalan-otomatis">
+    <h2 class="issue-title"><span class="num">8.</span> <span>Pungkas tidak terbuka sendiri saat Windows menyala</span></h2>
+    <p class="symptom"><strong>Gejala:</strong> setelah masuk Windows, Pungkas tidak berjalan. Saat mencentang opsinya malah muncul <strong>Nggak bisa mengubah startup Windows. Coba lagi.</strong></p>
+    <p><strong>Kenapa bisa terjadi:</strong> Pungkas mendaftarkan diri ke startup Windows tanpa hak administrator. Kalau pendaftaran gagal atau dinonaktifkan, Pungkas tidak ikut terbuka.</p>
+    <p><strong>Langkahnya:</strong></p>
+    <ol class="steps">
+      <li>Buka <strong>Pengaturan</strong> di Pungkas, centang <strong>Jalankan saat Windows menyala</strong>, lalu coba lagi kalau muncul pesan gagal.</li>
+      <li>Kalau tetap gagal, buat pintasan manual: klik kanan <code>pungkas.exe</code> → <strong>Buat pintasan</strong> (<strong>Create shortcut</strong>). Di Windows 11, pilih <strong>Tampilkan opsi lainnya</strong> (<strong>Show more options</strong>) dulu kalau opsinya belum terlihat.</li>
+      <li>Tekan <strong>Win + R</strong>, ketik <code>shell:startup</code>, lalu tekan Enter. Tempel pintasan Pungkas ke folder yang terbuka.</li>
+      <li>Masuk ulang ke Windows atau mulai ulang komputer untuk mencoba. Pungkas akan muncul di tray.</li>
+    </ol>
+    <div class="guide-figures">
+    <figure class="guide-figure"><img src="guide/startup-folder-id.svg" width="960" height="360" alt="Ilustrasi folder Startup: tekan Win+R, ketik shell:startup, tempel shortcut Pungkas" loading="lazy" decoding="async"><figcaption><strong>Ilustrasi.</strong> Tempel pintasan Pungkas di folder Startup lewat Win+R → shell:startup.</figcaption></figure>
+    </div>
+    <p class="stop"><strong>Kalau belum berhasil:</strong> kalau pintasan di folder Startup tidak jalan, buka <strong>Task Manager</strong> → <strong>Startup</strong> dan pastikan pintasannya tidak dinonaktifkan. Pastikan juga lokasi <code>pungkas.exe</code> tidak dipindah setelah pintasan dibuat.</p>
+    <p class="backtop"><a href="#gejala">↑ Kembali ke daftar gejala</a></p>
+  </section>
+  <section id="faq">
+    <h2>Pertanyaan umum lainnya</h2>
+    <p>Pertanyaan yang sering muncul di luar daftar gejala di atas.</p>
+    <details>
+      <summary>Apakah Pungkas perlu dipasang?</summary>
+      <p>Tidak. Pungkas berupa ZIP portabel: ekstrak ke folder sendiri lalu jalankan <code>pungkas.exe</code>. Tidak ada installer dan tidak ada yang ditulis ke folder sistem selain data di <code>%APPDATA%\Pungkas</code>.</p>
+    </details>
+    <details>
+      <summary>Versi mana yang harus diunduh, 64-bit atau 32-bit?</summary>
+      <p>Pilih 64-bit untuk Windows 64-bit, termasuk semua Windows 11. Paket 32-bit hanya untuk Windows 32-bit. Cek di <strong>Pengaturan</strong> → <strong>Sistem</strong> → <strong>Tentang</strong> pada baris <strong>Jenis sistem</strong>.</p>
+    </details>
+    <details>
+      <summary>Kenapa Windows menampilkan peringatan SmartScreen?</summary>
+      <p>Build Pungkas belum ditandatangani secara digital. Pilih <strong>Info selengkapnya</strong> (<strong>More info</strong>), lalu <strong>Jalankan saja</strong> (<strong>Run anyway</strong>). Langkah bergambarnya ada di bagian SmartScreen di atas.</p>
+    </details>
+    <details>
+      <summary>Apakah data saya dikirim ke internet?</summary>
+      <p>Tidak. Papan, riwayat, dan pengaturan tersimpan di komputer. Pungkas hanya terhubung ke internet untuk memeriksa pembaruan di GitHub.</p>
+    </details>
+    <details>
+      <summary>Kenapa Pungkas tidak muncul di taskbar setelah ditutup?</summary>
+      <p>Opsi <strong>Tutup jendela ke tray</strong> sedang aktif. Buka lewat ikon Pungkas di area notifikasi: klik kanan lalu pilih <strong>Buka Pungkas / Open Pungkas</strong>. Untuk menghentikannya, pilih <strong>Keluar / Quit</strong>.</p>
+    </details>
+    <details>
+      <summary>Bagaimana cara mencadangkan data Pungkas?</summary>
+      <p>Tutup Pungkas lewat tray → <strong>Keluar / Quit</strong>, lalu salin folder <code>%APPDATA%\Pungkas</code> ke flashdisk atau folder lain. Untuk memulihkan, salin kembali saat Pungkas tertutup.</p>
+    </details>
+    <details>
+      <summary>Pungkas mendukung Windows apa saja?</summary>
+      <p>Windows 10 dan Windows 11. Windows 11 hanya tersedia dalam 64-bit; Windows 10 32-bit memakai paket <code>windows-x86</code>.</p>
+    </details>
+    <details>
+      <summary>Apakah timer harus dibiarkan jalan sampai habis?</summary>
+      <p>Tidak wajib. Timer bisa dijeda atau dihentikan. Kalau Pungkas ditutup paksa saat timer jalan, buka Pungkas lagi supaya pengaturan DND dan notifikasi yang tertunda dikembalikan.</p>
+    </details>
+    <details>
+      <summary>Kenapa notifikasi aplikasi lain tidak kembali setelah timer selesai?</summary>
+      <p>Pungkas mencoba mengembalikan DND dan notifikasi aplikasi yang diubahnya. Kalau ada yang masih mati, periksa <strong>Pengaturan</strong> → <strong>Sistem</strong> → <strong>Notifikasi</strong> di Windows dan nyalakan kembali. Bagian Jangan Ganggu di atas menjelaskan langkah lengkapnya.</p>
+    </details>
+    <details>
+      <summary>Bagaimana cara memperbarui ke versi terbaru?</summary>
+      <p>Buka <strong>Pengaturan</strong> → <strong>Pembaruan</strong> → <strong>Periksa pembaruan</strong>. Kalau masih memakai 0.1.0 atau 0.1.1, unduh versi terbaru sekali secara manual karena pembaruan otomatis dari kedua versi itu belum berfungsi.</p>
+    </details>
+  </section>
+
+  <section id="bantuan">
+    <h2>Masih butuh bantuan?</h2>
+    <p>Kalau langkah di atas belum menyelesaikan masalah, buka <a href="https://github.com/asqal90/Pungkas/issues">halaman issue Pungkas</a> dan ceritakan apa yang terjadi. Sertakan versi Pungkas (terlihat di <strong>Pengaturan</strong> → <strong>Pembaruan</strong>), versi Windows, gejala yang muncul, dan langkah yang sudah kamu coba.</p>
+    <p>Dokumentasi lain: <a href="https://github.com/asqal90/Pungkas#readme">README</a> · <a href="https://github.com/asqal90/Pungkas/releases">halaman rilis</a> · <a href="https://github.com/asqal90/Pungkas">kode sumber</a>.</p>
+  </section>
+
+  <footer>
+    <span>Pungkas — catatan tempel fokus untuk Windows.</span>
+    <a href="./">Beranda</a> ·
+    <a href="https://asqal90.github.io/">ASQAL90</a> ·
+    <a href="https://asqal90.github.io/PrayerAutomation/">Ayo Jama'ah!</a> ·
+    <a href="https://asqal90.github.io/TileKeeper/">TileKeeper</a>
+  </footer>
+</main>
+</body>
+</html>

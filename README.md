@@ -5,7 +5,7 @@
 **Bahasa Indonesia** · [English](README.en.md)
 
 [![Rilis terbaru](https://img.shields.io/github/v/release/asqal90/Pungkas?label=rilis%20terbaru)](https://github.com/ASQAL90/Pungkas/releases/latest)
-[![Unduh](https://img.shields.io/badge/unduh-Windows%2010%2F11-0078D6?logo=windows&logoColor=white)](https://github.com/ASQAL90/Pungkas/releases/latest)
+[![Unduh](https://img.shields.io/badge/unduh-Windows%2010%2F11-0078D6?logo=windows&logoColor=white)](https://asqal90.github.io/Pungkas/#pasang)
 [![Unduhan paket aplikasi](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/ASQAL90/Pungkas/badges/app-downloads.json&cacheSeconds=3600)](https://github.com/asqal90/Pungkas/releases)
 [![Situs](https://img.shields.io/badge/situs-asqal90.github.io%2FPungkas-0e9f6e)](https://asqal90.github.io/Pungkas/)
 [![Lisensi](https://img.shields.io/badge/lisensi-MIT-blue.svg)](LICENSE)
@@ -39,7 +39,7 @@ per satu.
 
 ## Cara pakai
 
-1. Unduh ZIP dari [halaman rilis](https://github.com/ASQAL90/Pungkas/releases/latest), lalu ekstrak ke folder sendiri.
+1. Unduh ZIP dari [halaman rilis](https://github.com/ASQAL90/Pungkas/releases/latest) (pilih 64-bit untuk Windows 64-bit, atau 32-bit untuk Windows 32-bit), lalu ekstrak ke folder sendiri.
 2. Jalankan `pungkas.exe`. Tidak perlu dipasang, tidak perlu akun.
 3. Tulis tugas di baris yang kosong, pilih berapa lama, tekan ▶.
 4. Kerjakan sampai timer habis. Pungkas bertanya: sudah selesai? Kalau belum, istirahat 10 menit dulu.
@@ -112,13 +112,16 @@ pengaturan, dan bantuan.
 
 ## Unduh
 
-Ambil ZIP di [halaman rilis](https://github.com/ASQAL90/Pungkas/releases/latest).
+Ambil ZIP untuk Windows 64-bit atau 32-bit lewat [bagian cara memasang situs](https://asqal90.github.io/Pungkas/#pasang) atau langsung di [halaman rilis](https://github.com/ASQAL90/Pungkas/releases/latest).
 Pilih `windows-x64` untuk Windows 64-bit, atau `windows-x86` untuk 32-bit.
 Ekstrak ke folder sendiri, lalu jalankan `pungkas.exe`.
 
 Build ini belum ditandatangani, jadi SmartScreen mungkin memberi peringatan
-saat pertama dibuka; pilih **More info**, lalu **Run anyway**. Untuk memastikan
-unduhan tidak rusak, cocokkan dengan `SHA256SUMS.txt` di rilis yang sama.
+saat pertama dibuka; pilih **Info selengkapnya**, lalu **Jalankan saja** (di
+Windows berbahasa Inggris: **More info**, lalu **Run anyway**). Langkah lengkap
+bergambar ada di [panduan kendala Pungkas](https://asqal90.github.io/Pungkas/panduan.html).
+Untuk memastikan unduhan tidak rusak, cocokkan dengan `SHA256SUMS.txt` di rilis
+yang sama.
 
 Kalau masih memakai 0.1.0 atau 0.1.1, unduh versi terbaru sekali secara manual.
 Pembaruan otomatis dari kedua versi itu belum berfungsi; 0.1.2 memperbaikinya.

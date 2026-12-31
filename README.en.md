@@ -5,7 +5,7 @@
 [Bahasa Indonesia](README.md) · **English**
 
 [![Latest release](https://img.shields.io/github/v/release/asqal90/Pungkas?label=latest%20release)](https://github.com/ASQAL90/Pungkas/releases/latest)
-[![Download](https://img.shields.io/badge/download-Windows%2010%2F11-0078D6?logo=windows&logoColor=white)](https://github.com/ASQAL90/Pungkas/releases/latest)
+[![Download](https://img.shields.io/badge/download-Windows%2010%2F11-0078D6?logo=windows&logoColor=white)](https://asqal90.github.io/Pungkas/en/#pasang)
 [![App package downloads](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/ASQAL90/Pungkas/badges/app-downloads-en.json&cacheSeconds=3600)](https://github.com/asqal90/Pungkas/releases)
 [![Site](https://img.shields.io/badge/site-asqal90.github.io%2FPungkas-0e9f6e)](https://asqal90.github.io/Pungkas/?lang=en)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -38,7 +38,7 @@ one at a time.
 
 ## How to use
 
-1. Download the ZIP from the [releases page](https://github.com/ASQAL90/Pungkas/releases/latest), then extract it to its own folder.
+1. Download the ZIP from the [releases page](https://github.com/ASQAL90/Pungkas/releases/latest) (use 64-bit for 64-bit Windows, or 32-bit for 32-bit Windows), then extract it to its own folder.
 2. Run `pungkas.exe`. There is nothing to install and no account to create.
 3. Write a task in an empty row, choose a duration, and press ▶.
 4. Work until the timer ends. Pungkas asks: is this finished? If not, take a 10-minute break first.
@@ -111,13 +111,14 @@ and help.
 
 ## Download
 
-Get the ZIP from the [releases page](https://github.com/ASQAL90/Pungkas/releases/latest).
+Get the 64-bit or 32-bit ZIP from the [install section of the site](https://asqal90.github.io/Pungkas/en/#pasang) or straight from the [releases page](https://github.com/ASQAL90/Pungkas/releases/latest).
 Choose `windows-x64` for 64-bit Windows, or `windows-x86` for 32-bit. Extract
 it to its own folder, then run `pungkas.exe`.
 
 This build is not signed, so SmartScreen may warn on first launch; choose
-**More info**, then **Run anyway**. To check the download, compare it with
-`SHA256SUMS.txt` in the same release.
+**More info**, then **Run anyway** (on Indonesian Windows: **Info selengkapnya**,
+then **Jalankan saja**). Illustrated steps are in the [Pungkas troubleshooting guide](https://asqal90.github.io/Pungkas/en/guide.html).
+To check the download, compare it with `SHA256SUMS.txt` in the same release.
 
 If you are still using 0.1.0 or 0.1.1, download the latest version once by
 hand. Automatic updates from those two versions do not work yet; 0.1.2 fixes

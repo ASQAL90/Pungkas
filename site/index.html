@@ -89,6 +89,14 @@
   a:focus-visible, .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
   footer { margin-top: 56px; text-align: center; color: var(--muted); font-size: .9rem; }
   footer a { color: inherit; }
+  ol.steps { padding-left: 1.2rem; color: var(--muted); }
+  ol.steps li { margin: 6px 0; }
+  details { margin: 10px 0; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+  summary { cursor: pointer; font-weight: 600; color: var(--fg); }
+  details p { margin: 8px 0 0; color: var(--muted); }
+  .share-text { display: block; width: 100%; min-height: 6.5em; margin: 10px 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--fg); font: inherit; font-size: .92rem; resize: vertical; }
+  .copy-btn { cursor: pointer; font-family: inherit; }
+  .share-status { min-height: 1.4em; margin: 8px 0 0; color: var(--muted); font-size: .88rem; }
   @media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
 </style>
 <script type="application/ld+json">
@@ -158,7 +166,8 @@
     <h1>Pungkas</h1>
     <p class="tagline">Catatan tempel di desktop. Tulis delapan tugas, pilih yang paling penting, lalu kerjakan satu per satu sampai selesai. Untuk Windows, tanpa akun, tanpa telemetri, dan semua data tetap di komputer sendiri.</p>
     <div class="buttons">
-      <a class="btn primary" href="https://github.com/asqal90/Pungkas/releases/latest">Unduh untuk Windows</a>
+      <a class="btn primary" data-latest-asset="x64" href="https://github.com/asqal90/Pungkas/releases/latest">Unduh untuk Windows (64-bit)</a>
+      <a class="btn" data-latest-asset="x86" href="https://github.com/asqal90/Pungkas/releases/latest">Unduh 32-bit</a>
       <a class="btn" href="https://github.com/asqal90/Pungkas/releases/latest">Semua rilis</a>
     </div>
     <p class="meta">Windows 10/11 · x64 atau x86 · cukup ekstrak dan jalankan</p>
@@ -170,6 +179,41 @@
     <a href="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4">Unduh video simulasi (60 detik, MP4)</a>
   </video>
   <p class="hero-note">Poster memakai tangkapan layar asli Pungkas di Windows 11; videonya sendiri masih simulasi antarmuka.</p>
+
+  <section id="pasang">
+    <h2>Cara memasang</h2>
+    <p><strong>Pilih yang mana?</strong> Pungkas tidak punya installer. Cukup ekstrak ZIP lalu jalankan aplikasinya. Kalau tidak yakin, pilih versi 64-bit; versi 32-bit hanya untuk Windows 32-bit.</p>
+    <ol class="steps">
+      <li>Klik <strong>Unduh untuk Windows (64-bit)</strong>. Pilih <strong>Unduh 32-bit</strong> hanya kalau Windows kamu 32-bit.</li>
+      <li>Ekstrak ZIP ke folder sendiri, misalnya di Dokumen, lalu buka folder itu dan jalankan <code>pungkas.exe</code>.</li>
+      <li>Kalau muncul peringatan SmartScreen, pilih <strong>Info selengkapnya</strong>, lalu <strong>Jalankan saja</strong>. Di Windows berbahasa Inggris, pilih <strong>More info</strong>, lalu <strong>Run anyway</strong>.</li>
+    </ol>
+    <p>Masih ada kendala? <a href="panduan.html">Panduan kendala Pungkas</a> memuat langkah perbaikan bergambar untuk masalah yang sering muncul.</p>
+  </section>
+
+  <section id="faq">
+    <h2>Pertanyaan umum</h2>
+    <details>
+      <summary>Apakah perlu dipasang?</summary>
+      <p>Tidak. Pungkas berupa ZIP portabel: ekstrak ke folder sendiri, lalu jalankan <code>pungkas.exe</code>. Tidak ada installer dan tidak ada yang ditulis ke folder sistem.</p>
+    </details>
+    <details>
+      <summary>Apakah data saya dikirim ke internet?</summary>
+      <p>Tidak. Tugas, riwayat, dan pengaturan tersimpan di komputer. Pungkas hanya terhubung ke internet untuk memeriksa pembaruan di GitHub.</p>
+    </details>
+    <details>
+      <summary>Kenapa Windows menampilkan peringatan?</summary>
+      <p>Aplikasi Pungkas belum ditandatangani secara digital, jadi SmartScreen bisa muncul saat pertama kali dijalankan. Pilih <strong>Info selengkapnya</strong> (<strong>More info</strong>), lalu <strong>Jalankan saja</strong> (<strong>Run anyway</strong>).</p>
+    </details>
+    <details>
+      <summary>Bagaimana cara memperbarui?</summary>
+      <p>Buka <strong>Pengaturan</strong> di Pungkas lalu periksa pembaruan. Kalau kamu masih memakai 0.1.0 atau 0.1.1, unduh versi terbaru sekali secara manual karena pembaruan otomatis dari dua versi itu belum berfungsi.</p>
+    </details>
+    <details>
+      <summary>Apakah perlu akun?</summary>
+      <p>Tidak. Tidak ada akun, tidak ada pelacakan, dan tidak ada data yang dikirim ke saya.</p>
+    </details>
+  </section>
 
   <section>
     <h2>Kenapa saya bikin ini</h2>
@@ -223,6 +267,14 @@
     <p><a href="https://github.com/asqal90/Pungkas#readme">README</a> · <a href="https://github.com/asqal90/Pungkas">Kode sumber</a> · <a href="https://github.com/asqal90/Pungkas/releases">Rilis</a></p>
   </section>
 
+  <section id="bagikan">
+    <h2>Bagikan</h2>
+    <p>Salin teks ini lalu kirim lewat WhatsApp atau Telegram.</p>
+    <textarea class="share-text" id="share-pungkas" rows="4" readonly>Pungkas: catatan tempel di desktop Windows untuk menulis delapan tugas, memilih prioritas, dan mengerjakan satu per satu dengan timer fokus. Gratis, tanpa akun, data tetap di komputer. Unduh di https://asqal90.github.io/Pungkas/</textarea>
+    <button type="button" class="btn copy-btn" data-copy-target="share-pungkas" data-status-target="share-pungkas-status" data-copied-label="Teks sudah disalin." data-fallback-label="Teks dipilih. Salin dengan Ctrl+C.">Salin teks</button>
+    <p class="share-status" id="share-pungkas-status" role="status"></p>
+  </section>
+
   <footer>
     <span>Unduh dan rilis ada di halaman rilis. Proyek lain:</span>
     <a href="https://asqal90.github.io/">ASQAL90</a> ·
@@ -230,6 +282,57 @@
     <a href="https://asqal90.github.io/TileKeeper/">TileKeeper</a>
   </footer>
 </main>
+<script>
+(function () {
+  var patterns = {
+    x64: /^Pungkas-.+-windows-x64\.zip$/,
+    x86: /^Pungkas-.+-windows-x86\.zip$/
+  };
+  var buttons = document.querySelectorAll('[data-latest-asset]');
+  if (buttons.length && typeof fetch === 'function') {
+    fetch('https://api.github.com/repos/ASQAL90/Pungkas/releases/latest')
+      .then(function (response) {
+        if (!response.ok) throw new Error('GitHub API ' + response.status);
+        return response.json();
+      })
+      .then(function (release) {
+        if (!release || !Array.isArray(release.assets)) return;
+        buttons.forEach(function (button) {
+          var pattern = patterns[button.getAttribute('data-latest-asset')];
+          if (!pattern) return;
+          var asset = release.assets.find(function (item) {
+            return item && typeof item.name === 'string' && pattern.test(item.name);
+          });
+          if (asset && asset.browser_download_url) button.href = asset.browser_download_url;
+        });
+      })
+      .catch(function () {});
+  }
 
+  var copyButtons = document.querySelectorAll('[data-copy-target]');
+  copyButtons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var target = document.getElementById(button.getAttribute('data-copy-target'));
+      if (!target) return;
+      var status = document.getElementById(button.getAttribute('data-status-target'));
+      var copiedLabel = button.getAttribute('data-copied-label') || button.textContent;
+      var fallbackLabel = button.getAttribute('data-fallback-label') || button.textContent;
+      function fallback() {
+        target.focus();
+        target.select();
+        button.textContent = fallbackLabel;
+        if (status) status.textContent = fallbackLabel;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(target.value).then(function () {
+          if (status) status.textContent = copiedLabel;
+        }).catch(fallback);
+      } else {
+        fallback();
+      }
+    });
+  });
+})();
+</script>
 </body>
 </html>
