@@ -89,6 +89,14 @@
   a:focus-visible, .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
   footer { margin-top: 56px; text-align: center; color: var(--muted); font-size: .9rem; }
   footer a { color: inherit; }
+  ol.steps { padding-left: 1.2rem; color: var(--muted); }
+  ol.steps li { margin: 6px 0; }
+  details { margin: 10px 0; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+  summary { cursor: pointer; font-weight: 600; color: var(--fg); }
+  details p { margin: 8px 0 0; color: var(--muted); }
+  .share-text { display: block; width: 100%; min-height: 6.5em; margin: 10px 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--fg); font: inherit; font-size: .92rem; resize: vertical; }
+  .copy-btn { cursor: pointer; font-family: inherit; }
+  .share-status { min-height: 1.4em; margin: 8px 0 0; color: var(--muted); font-size: .88rem; }
   @media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
 </style>
 <script type="application/ld+json">
@@ -129,7 +137,8 @@
     <h1>Pungkas</h1>
     <p class="tagline">Sticky notes on your desktop. Write eight tasks, pick the most important one, and work through them one at a time. For Windows, with no account, no telemetry, and all data kept on your own computer.</p>
     <div class="buttons">
-      <a class="btn primary" href="https://github.com/asqal90/Pungkas/releases/latest">Download for Windows</a>
+      <a class="btn primary" data-latest-asset="x64" href="https://github.com/asqal90/Pungkas/releases/latest">Download for Windows (64-bit)</a>
+      <a class="btn" data-latest-asset="x86" href="https://github.com/asqal90/Pungkas/releases/latest">Download 32-bit</a>
       <a class="btn" href="https://github.com/asqal90/Pungkas/releases/latest">All releases</a>
     </div>
     <p class="meta">Windows 10/11 · x64 or x86 · extract and run</p>
@@ -141,6 +150,40 @@
     <a href="https://github.com/ASQAL90/Pungkas/releases/download/v0.1.0/pungkas-0.1.0-demo.mp4">Download the simulation video (60 seconds, MP4)</a>
   </video>
   <p class="hero-note">The poster is a real Pungkas screenshot from Windows 11; the video itself is still an interface simulation.</p>
+
+  <section id="pasang">
+    <h2>How to install</h2>
+    <p><strong>Which file?</strong> Pungkas has no installer. Just extract the ZIP and run the app. If you are not sure, choose the 64-bit version; the 32-bit version is only for 32-bit Windows.</p>
+    <ol class="steps">
+      <li>Click <strong>Download for Windows (64-bit)</strong>. Pick <strong>Download 32-bit</strong> only if your Windows is 32-bit.</li>
+      <li>Extract the ZIP into its own folder, such as Documents, then open the folder and run <code>pungkas.exe</code>.</li>
+      <li>If SmartScreen appears, choose <strong>More info</strong>, then <strong>Run anyway</strong>.</li>
+    </ol>
+  </section>
+
+  <section id="faq">
+    <h2>FAQ</h2>
+    <details>
+      <summary>Do I need to install it?</summary>
+      <p>No. Pungkas is a portable ZIP: extract it into its own folder and run <code>pungkas.exe</code>. There is no installer and nothing is written to system folders.</p>
+    </details>
+    <details>
+      <summary>Is my data sent to the internet?</summary>
+      <p>No. Tasks, history, and settings stay on your computer. Pungkas connects to the internet only to check for updates on GitHub.</p>
+    </details>
+    <details>
+      <summary>Why does Windows show a warning?</summary>
+      <p>Pungkas is not digitally signed yet, so SmartScreen may appear the first time you run it. Choose <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
+    </details>
+    <details>
+      <summary>How do I update?</summary>
+      <p>Open <strong>Settings</strong> in Pungkas and check for updates. If you are still on 0.1.0 or 0.1.1, download the latest version once by hand; automatic updates from those two versions do not work yet.</p>
+    </details>
+    <details>
+      <summary>Do I need an account?</summary>
+      <p>No. There is no account, no tracking, and no data sent to me.</p>
+    </details>
+  </section>
 
   <section>
     <h2>Why I made this</h2>
@@ -194,6 +237,14 @@
     <p><a href="https://github.com/asqal90/Pungkas/blob/main/README.en.md">README</a> · <a href="https://github.com/asqal90/Pungkas">Source code</a> · <a href="https://github.com/asqal90/Pungkas/releases">Releases</a></p>
   </section>
 
+  <section id="bagikan">
+    <h2>Share</h2>
+    <p>Copy this text and send it on WhatsApp or Telegram.</p>
+    <textarea class="share-text" id="share-pungkas" rows="4" readonly>Pungkas is a desktop sticky-note app for Windows: list eight tasks, pick priorities, and work through them one at a time with a focus timer. Free, no account, and your data stays on your computer. Download at https://asqal90.github.io/Pungkas/en/</textarea>
+    <button type="button" class="btn copy-btn" data-copy-target="share-pungkas" data-status-target="share-pungkas-status" data-copied-label="Text copied." data-fallback-label="Text selected. Press Ctrl+C to copy.">Copy text</button>
+    <p class="share-status" id="share-pungkas-status" role="status"></p>
+  </section>
+
   <footer>
     <span>Downloads and releases are on the releases page. Other projects:</span>
     <a href="https://asqal90.github.io/">ASQAL90</a> ·
@@ -201,6 +252,57 @@
     <a href="https://asqal90.github.io/TileKeeper/">TileKeeper</a>
   </footer>
 </main>
+<script>
+(function () {
+  var patterns = {
+    x64: /^Pungkas-.+-windows-x64\.zip$/,
+    x86: /^Pungkas-.+-windows-x86\.zip$/
+  };
+  var buttons = document.querySelectorAll('[data-latest-asset]');
+  if (buttons.length && typeof fetch === 'function') {
+    fetch('https://api.github.com/repos/ASQAL90/Pungkas/releases/latest')
+      .then(function (response) {
+        if (!response.ok) throw new Error('GitHub API ' + response.status);
+        return response.json();
+      })
+      .then(function (release) {
+        if (!release || !Array.isArray(release.assets)) return;
+        buttons.forEach(function (button) {
+          var pattern = patterns[button.getAttribute('data-latest-asset')];
+          if (!pattern) return;
+          var asset = release.assets.find(function (item) {
+            return item && typeof item.name === 'string' && pattern.test(item.name);
+          });
+          if (asset && asset.browser_download_url) button.href = asset.browser_download_url;
+        });
+      })
+      .catch(function () {});
+  }
 
+  var copyButtons = document.querySelectorAll('[data-copy-target]');
+  copyButtons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var target = document.getElementById(button.getAttribute('data-copy-target'));
+      if (!target) return;
+      var status = document.getElementById(button.getAttribute('data-status-target'));
+      var copiedLabel = button.getAttribute('data-copied-label') || button.textContent;
+      var fallbackLabel = button.getAttribute('data-fallback-label') || button.textContent;
+      function fallback() {
+        target.focus();
+        target.select();
+        button.textContent = fallbackLabel;
+        if (status) status.textContent = fallbackLabel;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(target.value).then(function () {
+          if (status) status.textContent = copiedLabel;
+        }).catch(fallback);
+      } else {
+        fallback();
+      }
+    });
+  });
+})();
+</script>
 </body>
 </html>
