@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Troubleshooting guide — Pungkas</title>
+<meta name="description" content="Fix common Pungkas problems: the SmartScreen warning, picking the wrong 32/64-bit package, a window that disappears to the tray, Do Not Disturb that does not come back, the Teams guide, updates, and data stored on your computer.">
+<meta name="author" content="ASQAL90">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f8f1e4">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1b1815">
+<link rel="canonical" href="https://asqal90.github.io/Pungkas/en/guide.html">
+<link rel="alternate" hreflang="id" href="https://asqal90.github.io/Pungkas/panduan.html">
+<link rel="alternate" hreflang="en" href="https://asqal90.github.io/Pungkas/en/guide.html">
+<link rel="alternate" hreflang="x-default" href="https://asqal90.github.io/Pungkas/panduan.html">
+<link rel="icon" type="image/png" href="../icon-256.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta property="og:title" content="Troubleshooting guide — Pungkas">
+<meta property="og:description" content="Fix common Pungkas problems: the SmartScreen warning, picking the wrong 32/64-bit package, a window that disappears to the tray, Do Not Disturb that does not come back, the Teams guide, updates, and data stored on your computer.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://asqal90.github.io/Pungkas/en/guide.html">
+<meta property="og:site_name" content="ASQAL90">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://asqal90.github.io/Pungkas/og-image-en.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Troubleshooting guide — Pungkas">
+<meta name="twitter:description" content="Fix common Pungkas problems: the SmartScreen warning, picking the wrong 32/64-bit package, a window that disappears to the tray, Do Not Disturb that does not come back, the Teams guide, updates, and data stored on your computer.">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg:#1b1815; --card:#242019; --fg:#f3ead9; --muted:#b3a893;
+    --border:rgba(243,234,217,.25); --border-strong:rgba(243,234,217,.55);
+    --accent:#ff8a73; --link:#ff8a73; --btn:#f3ead9; --btn-fg:#1b1815;
+    --hover:rgba(243,234,217,.10); --focus:#ff8a73;
+    --q1:#ff8a73; --q2:#ffd166; --q3:#7cc7ff; --q4:#bdb6e8;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg:#f8f1e4; --card:#fffaf0; --fg:#2b2620; --muted:#6b6254;
+      --border:rgba(43,38,32,.22); --border-strong:rgba(43,38,32,.55);
+      --accent:#b3261e; --link:#b3261e; --btn:#2b2620; --btn-fg:#f8f1e4;
+      --hover:rgba(43,38,32,.07); --focus:#b3261e;
+      --q1:#b3261e; --q2:#7a5200; --q3:#1a4f8c; --q4:#51419a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--fg); line-height:1.65; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 48px 20px 64px; }
+  header { text-align: center; position: relative; }
+  .langswitch { position: absolute; top: 0; right: 0; display: flex; gap: 4px; padding: 3px; border: 1px solid var(--border); border-radius: 9px; background: var(--card); }
+  .langswitch button, .langswitch a { border:0; background:transparent; color:var(--muted); font:600 12px system-ui, sans-serif; padding:4px 9px; border-radius:6px; cursor:pointer; text-decoration:none; }
+  .langswitch button.active, .langswitch a.active { background:var(--btn); color:var(--btn-fg); }
+  @media (max-width: 560px) { .langswitch { position: static; margin: 0 auto 14px; width: fit-content; } }
+  .logo { width: 96px; height: 96px; border-radius: 22px; margin: 0 auto 20px; display: block; }
+  h1 { font-size: 2.5rem; margin: 0 0 8px; letter-spacing: -.02em; }
+  .tagline { color: var(--muted); font-size: 1.08rem; margin: 0 auto 28px; max-width: 680px; }
+  .buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn { display: inline-block; padding: 10px 18px; border-radius: 6px; text-decoration: none; font-weight: 600; border: 1.2px solid var(--border-strong); color: var(--fg); background: transparent; transition: background-color .12s ease, border-color .12s ease; }
+  .btn:hover { background: var(--hover); border-color: var(--fg); }
+  .btn.primary { background: var(--btn); border-color: var(--btn); color: var(--btn-fg); }
+  .btn.primary:hover { opacity: .9; }
+  .meta { margin-top: 14px; color: var(--muted); font-size: .9rem; }
+  .notice { margin: 18px auto 0; max-width: 720px; padding: 12px 16px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 8px; background: var(--card); color: var(--muted); font-size: .92rem; }
+  img.hero, video.hero { display: block; width: 100%; height: auto; max-width: 960px; margin: 18px auto 0; border-radius: 10px; border: 1px solid var(--border); }
+  .hero-note { margin: 8px auto 0; max-width: 760px; text-align: center; color: var(--muted); font-size: .88rem; }
+  .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 22px; }
+  .shots figure.wide { grid-column: 1 / -1; }
+  @media (max-width: 700px) { .shots { grid-template-columns: 1fr; } }
+  .shots figure { margin: 0; }
+  .shots img { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); display: block; }
+  .shots figcaption { margin-top: 6px; color: var(--muted); font-size: .88rem; }
+  .shots-meta { margin-top: 8px; color: var(--muted); font-size: .9rem; }
+  section { margin-top: 48px; }
+  h2 { font-size: 1.3rem; margin: 0 0 12px; }
+  ul { padding-left: 1.2rem; color: var(--muted); }
+  li { margin: 4px 0; }
+  li::marker { color: var(--q1); }
+  li:nth-child(4n+2)::marker { color: var(--q2); }
+  li:nth-child(4n+3)::marker { color: var(--q3); }
+  li:nth-child(4n+4)::marker { color: var(--q4); }
+  a { color: var(--link); text-underline-offset: 2px; }
+  a:focus-visible, .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+  footer { margin-top: 56px; text-align: center; color: var(--muted); font-size: .9rem; }
+  footer a { color: inherit; }
+  ol.steps { padding-left: 1.2rem; color: var(--muted); }
+  ol.steps li { margin: 6px 0; }
+  details { margin: 10px 0; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+  summary { cursor: pointer; font-weight: 600; color: var(--fg); }
+  details p { margin: 8px 0 0; color: var(--muted); }
+  .share-text { display: block; width: 100%; min-height: 6.5em; margin: 10px 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--fg); font: inherit; font-size: .92rem; resize: vertical; }
+  .copy-btn { cursor: pointer; font-family: inherit; }
+  .share-status { min-height: 1.4em; margin: 8px 0 0; color: var(--muted); font-size: .88rem; }
+  @media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
+
+  .topbar { display: flex; justify-content: flex-end; margin-bottom: 6px; }
+  .lang-switch { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--card); font-size: .8rem; font-weight: 700; letter-spacing: .03em; }
+  .lang-switch a { display: inline-block; padding: 3px 10px; border-radius: 999px; text-decoration: none; color: var(--muted); }
+  .lang-switch a:hover { background: var(--hover); color: var(--fg); }
+  .lang-switch .active { background: var(--btn); color: var(--btn-fg); }
+  .guide-head { text-align: left; }
+  .guide-head .tagline { margin-left: 0; margin-right: 0; max-width: 760px; }
+  .guide-head .buttons { justify-content: flex-start; }
+  .symptoms { list-style: none; padding: 0; margin: 18px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .symptoms li { margin: 0; }
+  .symptoms li::marker { content: none; }
+  .symptoms a { display: block; height: 100%; padding: 13px 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--fg); text-decoration: none; }
+  .symptoms a:hover { border-color: var(--border-strong); }
+  .symptoms a strong { display: block; }
+  .symptoms a span { display: block; margin-top: 3px; color: var(--muted); font-size: .9rem; }
+  @media (max-width: 700px) { .symptoms { grid-template-columns: 1fr; } }
+  .issue { border-top: 1px solid var(--border); padding-top: 6px; }
+  .symptom { color: var(--fg); }
+  .guide code { background: rgba(127,127,127,.16); padding: 1px 6px; border-radius: 4px; font-size: .92em; word-break: break-word; }
+  .guide-figures { display: grid; gap: 16px; margin-top: 16px; }
+  .guide-figure { margin: 0; }
+  .guide-figure img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+  .guide-figure.shot img { max-width: 640px; }
+  .guide-figure figcaption { margin-top: 6px; color: var(--muted); font-size: .88rem; }
+  .guide-figure figcaption strong { color: var(--fg); }
+  .stop { margin-top: 18px; padding: 10px 14px; border-left: 3px solid var(--accent); border-radius: 6px; background: var(--card); color: var(--muted); font-size: .94rem; }
+  .stop strong { color: var(--fg); }
+  .backtop { margin: 10px 0 0; font-size: .86rem; }
+  .backtop a { color: var(--muted); }
+  .issue-title { display: flex; gap: 10px; align-items: baseline; }
+  .issue-title .num { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .guide-locate { margin-top: 22px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--muted); font-size: .92rem; }
+  .guide-locate a { font-weight: 600; }
+
+</style>
+</head>
+<body class="guide">
+<main class="wrap">
+  <div class="topbar">
+    <nav class="lang-switch" aria-label="Choose language">
+      <a href="../panduan.html" hreflang="id" lang="id">ID</a>
+      <a href="guide.html" hreflang="en" lang="en" class="active" aria-current="page">EN</a>
+    </nav>
+  </div>
+  <header class="guide-head">
+    <h1>Pungkas troubleshooting guide</h1>
+    <p class="tagline">Pungkas will not open, notifications stay silent, or your data seems gone? Start with the closest symptom. The steps use the same button names that appear in Windows and Pungkas.</p>
+    <div class="buttons">
+      <a class="btn primary" href="../">Back to home</a>
+      <a class="btn" href="#symptoms">Jump to the symptom list</a>
+    </div>
+  </header>
+
+  <section id="symptoms">
+    <h2>Find your symptom</h2>
+    <p>Pick the complaint closest to what you see. Each section has the symptom, a short cause, numbered steps, a pointer image, and when to stop trying.</p>
+    <ul class="symptoms">
+      <li><a href="#smart-screen"><strong>The Windows protected your PC warning</strong><span>SmartScreen appears the first time you open pungkas.exe.</span></a></li>
+      <li><a href="#wrong-build-or-zip"><strong>The app will not start or closes right away</strong><span>You picked the 32-bit or 64-bit package by mistake, or ran pungkas.exe from inside the ZIP.</span></a></li>
+      <li><a href="#window-gone-to-tray"><strong>The Pungkas window disappears after closing it</strong><span>Pungkas is still running, but its window is not on the taskbar.</span></a></li>
+      <li><a href="#dnd-does-not-come-back"><strong>Notifications stay silent after the timer ends</strong><span>Do Not Disturb does not return, or other apps still show no notifications.</span></a></li>
+      <li><a href="#teams-still-notifies"><strong>Microsoft Teams still notifies you, or the Teams guide never appears</strong><span>The timer is running, but Teams still shows notifications or the four-step guide never shows up.</span></a></li>
+      <li><a href="#updates"><strong>Updates are not found or fail</strong><span>A could-not-check-for-updates message appears, or versions 0.1.0/0.1.1 cannot update themselves.</span></a></li>
+      <li><a href="#data-seems-lost"><strong>Tasks, history, or settings seem to be gone</strong><span>Data is missing after an update, a crash, or moving the Pungkas folder.</span></a></li>
+      <li><a href="#startup"><strong>Pungkas does not open when Windows starts</strong><span>Run at Windows startup is on, but Pungkas does not appear after sign-in.</span></a></li>
+    </ul>
+  </section>
+  <section class="issue" id="smart-screen">
+    <h2 class="issue-title"><span class="num">1.</span> <span>The Windows protected your PC warning</span></h2>
+    <p class="symptom"><strong>Symptom:</strong> a blue <strong>Windows protected your PC</strong> window appears with a <strong>Don't run</strong> button, or Windows warns about an unknown publisher.</p>
+    <p><strong>Why it happens:</strong> the Pungkas build is not code-signed yet, so SmartScreen asks you to confirm the file really comes from the official release.</p>
+    <p><strong>Steps:</strong></p>
+    <ol class="steps">
+      <li>Make sure the ZIP came from the <a href="https://github.com/asqal90/Pungkas/releases">Pungkas releases page</a> or from this site. Do not use files from chat groups or other sites.</li>
+      <li>In the SmartScreen window, click <strong>More info</strong> (on Indonesian Windows: <strong>Info selengkapnya</strong>).</li>
+      <li>Click <strong>Run anyway</strong> (<strong>Jalankan saja</strong>). The warning closes and Pungkas opens.</li>
+      <li>If you want to be sure, compare the SHA-256 of the ZIP with <code>SHA256SUMS.txt</code> in the same release before running it.</li>
+    </ol>
+    <div class="guide-figures">
+    <figure class="guide-figure"><img src="../guide/smartscreen-en.svg" width="960" height="430" alt="Illustration of the SmartScreen dialog: click More info, then Run anyway" loading="lazy" decoding="async"><figcaption><strong>Illustration.</strong> Click More info (1), then Run anyway (2).</figcaption></figure>
+    </div>
+    <p class="stop"><strong>If it still does not work:</strong> if the Run anyway button is missing, make sure the file was extracted from the ZIP and not opened from the ZIP preview. If SmartScreen is blocked by a work policy, ask your IT admin.</p>
+    <p class="backtop"><a href="#symptoms">↑ Back to the symptom list</a></p>
+  </section>
+
+  <section class="issue" id="wrong-build-or-zip">
+    <h2 class="issue-title"><span class="num">2.</span> <span>The app will not start or closes right away</span></h2>
+    <p class="symptom"><strong>Symptom:</strong> Pungkas does not open, a message about the Windows version appears, or the app runs for a moment and disappears.</p>
+    <p><strong>Why it happens:</strong> Pungkas ships two packages: Windows 64-bit and 32-bit. Running the program straight from the ZIP window also makes Windows extract it to a temporary folder instead of your own folder.</p>
+    <p><strong>Steps:</strong></p>
+    <ol class="steps">
+      <li>Check your Windows type: open <strong>Settings</strong> → <strong>System</strong> → <strong>About</strong> and read <strong>System type</strong> (<strong>Jenis sistem</strong>). If it says 64-bit, use the <code>windows-x64</code> package; if 32-bit, use <code>windows-x86</code>.</li>
+      <li>Download the matching ZIP from the releases page, right-click the ZIP file, and choose <strong>Extract All…</strong> (<strong>Ekstrak Semua…</strong>).</li>
+      <li>Open the extracted folder and run <code>pungkas.exe</code> from there. Do not double-click <code>pungkas.exe</code> inside the ZIP.</li>
+      <li>If you downloaded the wrong package before, delete the old folder and extract the right one.</li>
+    </ol>
+    <div class="guide-figures">
+    <figure class="guide-figure"><img src="../guide/extract-zip-en.svg" width="960" height="360" alt="Illustration of extracting a ZIP: download, extract all, run the app" loading="lazy" decoding="async"><figcaption><strong>Illustration.</strong> Right-click the ZIP, choose Extract All, then run pungkas.exe from the extracted folder.</figcaption></figure>
+    </div>
+    <p class="stop"><strong>If it still does not work:</strong> if System type says ARM, the x64 package may still run under emulation but has not been tested. Report it on the <a href="https://github.com/asqal90/Pungkas/issues">issue page</a> with your Windows version and system type.</p>
+    <p class="backtop"><a href="#symptoms">↑ Back to the symptom list</a></p>
+  </section>
+
+  <section class="issue" id="window-gone-to-tray">
+    <h2 class="issue-title"><span class="num">3.</span> <span>The Pungkas window disappears after closing it</span></h2>
+    <p class="symptom"><strong>Symptom:</strong> after pressing X, Pungkas is not on screen and does not show up in the taskbar app list.</p>
+    <p><strong>Why it happens:</strong> the <strong>Close window to tray</strong> option hides the window to the tray icon instead of closing it. Pungkas keeps running.</p>
+    <p><strong>Steps:</strong></p>
+    <ol class="steps">
+      <li>Click the <strong>^</strong> arrow at the right end of the taskbar to open hidden icons, then look for the Pungkas icon.</li>
+      <li>Right-click the Pungkas icon and choose <strong>Buka Pungkas / Open Pungkas</strong>. The window comes back.</li>
+      <li>If you do not want the window to hide on close, open <strong>Settings</strong> and turn off <strong>Close window to tray</strong>.</li>
+      <li>To stop Pungkas for real, right-click the tray icon and choose <strong>Keluar / Quit</strong>.</li>
+    </ol>
+    <div class="guide-figures">
+    <figure class="guide-figure"><img src="../guide/tray-hidden-en.svg" width="960" height="300" alt="Illustration of hidden tray icons: click the arrow on the taskbar, then the app icon" loading="lazy" decoding="async"><figcaption><strong>Illustration.</strong> The Pungkas icon can sit behind the ^ arrow on the taskbar.</figcaption></figure>
+    </div>
+    <p class="stop"><strong>If it still does not work:</strong> if there is no tray icon at all, open <code>pungkas.exe</code> again. If two icons show up, quit the old one with <strong>Keluar / Quit</strong>.</p>
+    <p class="backtop"><a href="#symptoms">↑ Back to the symptom list</a></p>
+  </section>
+
+  <section class="issue" id="dnd-does-not-come-back">
+    <h2 class="issue-title"><span class="num">4.</span> <span>Notifications stay silent after the timer ends</span></h2>
+    <p class="symptom"><strong>Symptom:</strong> the timer has ended or Pungkas was closed, but notifications from Windows, Teams, WhatsApp, or other apps do not appear again.</p>
+    <p><strong>Why it happens:</strong> while a timer runs, Pungkas turns on Windows Do Not Disturb, switches notifications off, and disables notifications from popular apps. Every change is recorded so it can be restored. If Pungkas was force-closed or Windows had a problem, the restore is unfinished.</p>
+    <p><strong>Steps:</strong></p>
+    <ol class="steps">
+      <li>Look at the banner above the board while the timer runs. If it says <strong>DND atau pengaturan notifikasi belum aktif.</strong>, automatic mode did not apply.</li>
+      <li>Open Pungkas again if it was force-closed or crashed. On launch, Pungkas tries to restore settings from the unfinished timer. Then finish or stop any timer still running.</li>
+      <li>In the timer banner, tick <strong>Automatic</strong> if you want Pungkas to manage DND itself. Its tooltip calls this mode experimental and says it uses the undocumented quiet hours API.</li>
+      <li>If <strong>Automatic</strong> is unchecked, Pungkas does not change DND. While the timer runs, turn Do Not Disturb on yourself through <strong>Open settings</strong> or the <strong>Win + N</strong> (Windows 11) / <strong>Win + A</strong> (Windows 10) shortcut, then turn it off after the timer ends.</li>
+      <li>If automatic mode still leaves notifications off, open <strong>Settings</strong> → <strong>System</strong> → <strong>Notifications</strong> in Windows. Turn <strong>Do not disturb</strong> off, turn <strong>Notifications</strong> on, then check the popular apps that were disabled and turn their notifications back on.</li>
+    </ol>
+    <div class="guide-figures">
+    <figure class="guide-figure shot"><img src="../shots/timer.webp" width="429" height="650" alt="Pungkas focus timer running with the automatic DND banner and the Automatic checkbox" loading="lazy" decoding="async"><figcaption><strong>Real screenshot.</strong> While the timer runs, the banner above the board shows the DND state and the Automatic checkbox.</figcaption></figure>
+    </div>
+    <p class="stop"><strong>If it still does not work:</strong> if Windows settings are locked by a work or school policy, you may not be able to change Do Not Disturb yourself; ask your IT admin. Avoid force-closing Pungkas while a timer is running.</p>
+    <p class="backtop"><a href="#symptoms">↑ Back to the symptom list</a></p>
+  </section>
+
+  <section class="issue" id="teams-still-notifies">
+    <h2 class="issue-title"><span class="num">5.</span> <span>Microsoft Teams still notifies you, or the Teams guide never appears</span></h2>
+    <p class="symptom"><strong>Symptom:</strong> Teams notifications still appear while a timer runs, or the Teams setup guide never appears even though Teams is installed.</p>
+    <p><strong>Why it happens:</strong> Teams uses its own notification settings. Pungkas only checks and shows the guide when a timer starts while Microsoft Teams is already running; if Teams opens later, the check waits for the next timer.</p>
+    <p><strong>Steps:</strong></p>
+    <ol class="steps">
+      <li>Start a timer while Microsoft Teams is already running. The guide is only checked when a timer starts.</li>
+      <li>In the guide, click <strong>Enable automatically</strong>. If that fails because Teams changed its layout, follow the manual steps: open Teams, click the three-dot menu (<strong>Settings and more</strong>) at the top right, then choose <strong>Settings</strong>.</li>
+      <li>Choose <strong>Notifications and activity</strong> (the bell icon), then turn on <strong>When Windows Do not disturb is on, don't show Teams notifications</strong>. Leave it on; it only applies while Windows Do Not Disturb is active.</li>
+      <li>If you close the guide while a timer runs and the Teams setting is not confirmed yet, Pungkas asks whether to <strong>Continue timer</strong> or <strong>Postpone</strong>.</li>
+      <li>If Teams restarts and its state is not confirmed, the guide may appear again on the next timer. Repeat these steps.</li>
+    </ol>
+    <p class="stop"><strong>If it still does not work:</strong> if <strong>Mute all</strong> is on in Teams, Pungkas treats Teams as safe and stops showing the guide. If a work policy locks Teams notification settings, ask your IT admin.</p>
+    <p class="backtop"><a href="#symptoms">↑ Back to the symptom list</a></p>
+  </section>
+
+  <section class="issue" id="updates">
+    <h2 class="issue-title"><span class="num">6.</span> <span>Updates are not found or fail</span></h2>
+    <p class="symptom"><strong>Symptom:</strong> under <strong>Settings</strong> → <strong>Updates</strong> you see <strong>Could not check for updates. Try again.</strong>, or automatic updates do not run from an old version.</p>
+    <p><strong>Why it happens:</strong> the check needs a connection to GitHub. Versions 0.1.0 and 0.1.1 have a broken automatic updater that 0.1.2 fixed.</p>
+    <p><strong>Steps:</strong></p>
+    <ol class="steps">
+      <li>Open <strong>Settings</strong> and click <strong>Check for updates</strong>. Make sure the computer is online and can reach GitHub.</li>
+      <li>If the failure message appears again, click <strong>Clear cache</strong>. The cache holds logs and temporary downloads; your board, history, and settings are kept. Then try again.</li>
+      <li>If you still use 0.1.0 or 0.1.1, download the latest ZIP once by hand. Quit Pungkas from the tray icon → <strong>Keluar / Quit</strong>, then replace the old files with the extracted ZIP.</li>
+      <li>Once 0.1.2 is installed, later updates work normally from <strong>Settings</strong> → <strong>Updates</strong>.</li>
+      <li>Tick <strong>Check for updates automatically</strong> so Pungkas checks at launch and every 24 hours.</li>
+    </ol>
+    <div class="guide-figures">
+    <figure class="guide-figure shot"><img src="../shots/pengaturan.webp" width="431" height="654" alt="Pungkas settings page with the Updates and Data sections" loading="lazy" decoding="async"><figcaption><strong>Real screenshot.</strong> The Check for updates button, Check for updates automatically, and Clear cache live on the Settings page.</figcaption></figure>
+    </div>
+    <p class="stop"><strong>If it still does not work:</strong> if the check keeps failing on several networks, try another network or download the release by hand from the <a href="https://github.com/asqal90/Pungkas/releases">releases page</a>. Your board and history are not deleted when the app files are replaced.</p>
+    <p class="backtop"><a href="#symptoms">↑ Back to the symptom list</a></p>
+  </section>
+
+  <section class="issue" id="data-seems-lost">
+    <h2 class="issue-title"><span class="num">7.</span> <span>Tasks, history, or settings seem to be gone</span></h2>
+    <p class="symptom"><strong>Symptom:</strong> the board is empty, history suddenly disappeared, or settings went back to defaults.</p>
+    <p><strong>Why it happens:</strong> all Pungkas data lives in <code>%APPDATA%\Pungkas\</code>, not in the app folder. A damaged or oversized file is moved aside with a <code>.corrupt-…</code> suffix and the app starts with default data. <strong>Delete history</strong> removes history permanently.</p>
+    <p><strong>Steps:</strong></p>
+    <ol class="steps">
+      <li>Quit Pungkas from the tray icon → <strong>Keluar / Quit</strong> before checking files.</li>
+      <li>Press <strong>Win + R</strong>, type <code>%APPDATA%\Pungkas</code>, and press Enter. You will find <code>board.json</code> (board), <code>history.json</code> (history), <code>settings.json</code> (settings), and recovery files.</li>
+      <li>Copy the whole folder somewhere else as a backup. If a file ends in <code>.corrupt-…</code>, that file was damaged and Pungkas already moved it aside.</li>
+      <li>If you have a healthy backup, copy it back under its original name (without the <code>.corrupt-…</code> suffix) while Pungkas is closed, then open Pungkas.</li>
+      <li>If data seems gone after moving the app folder: Pungkas reads data from <code>%APPDATA%\Pungkas</code>, not from the ZIP folder. The app folder can move, but the data folder has to stay where it is.</li>
+    </ol>
+    <p class="stop"><strong>If it still does not work:</strong> Pungkas cannot repair the contents of a damaged file by itself. Keep any <code>.corrupt-…</code> file if it matters to you, and do not press <strong>Delete history</strong> before backing up the old data.</p>
+    <p class="backtop"><a href="#symptoms">↑ Back to the symptom list</a></p>
+  </section>
+
+  <section class="issue" id="startup">
+    <h2 class="issue-title"><span class="num">8.</span> <span>Pungkas does not open when Windows starts</span></h2>
+    <p class="symptom"><strong>Symptom:</strong> after signing in to Windows, Pungkas is not running. Ticking the option shows <strong>Windows startup could not be changed. Please try again.</strong></p>
+    <p><strong>Why it happens:</strong> Pungkas registers itself for Windows startup without administrator rights. If registration fails or is disabled, Pungkas does not start with Windows.</p>
+    <p><strong>Steps:</strong></p>
+    <ol class="steps">
+      <li>Open <strong>Settings</strong> in Pungkas, tick <strong>Run at Windows startup</strong>, and try again if the failure message appears.</li>
+      <li>If it still fails, create a shortcut by hand: right-click <code>pungkas.exe</code> → <strong>Create shortcut</strong> (<strong>Buat pintasan</strong>). On Windows 11, choose <strong>Show more options</strong> (<strong>Tampilkan opsi lainnya</strong>) first if the option is not visible.</li>
+      <li>Press <strong>Win + R</strong>, type <code>shell:startup</code>, and press Enter. Paste the Pungkas shortcut into the folder that opens.</li>
+      <li>Sign in to Windows again or restart the computer to test. Pungkas will appear in the tray.</li>
+    </ol>
+    <div class="guide-figures">
+    <figure class="guide-figure"><img src="../guide/startup-folder-en.svg" width="960" height="360" alt="Illustration of the Startup folder: press Win+R, type shell:startup, paste a Pungkas shortcut" loading="lazy" decoding="async"><figcaption><strong>Illustration.</strong> Paste the Pungkas shortcut into the Startup folder via Win+R → shell:startup.</figcaption></figure>
+    </div>
+    <p class="stop"><strong>If it still does not work:</strong> if the shortcut in the Startup folder does not run, open <strong>Task Manager</strong> → <strong>Startup</strong> and make sure it is not disabled. Also make sure <code>pungkas.exe</code> was not moved after the shortcut was created.</p>
+    <p class="backtop"><a href="#symptoms">↑ Back to the symptom list</a></p>
+  </section>
+  <section id="faq">
+    <h2>More questions</h2>
+    <p>Questions that come up outside the symptom list above.</p>
+    <details>
+      <summary>Do I need to install Pungkas?</summary>
+      <p>No. Pungkas is a portable ZIP: extract it into its own folder and run <code>pungkas.exe</code>. There is no installer and nothing is written to system folders besides the data in <code>%APPDATA%\Pungkas</code>.</p>
+    </details>
+    <details>
+      <summary>Which download do I need, 64-bit or 32-bit?</summary>
+      <p>Choose 64-bit for 64-bit Windows, including every Windows 11 PC. The 32-bit package is only for 32-bit Windows. Check <strong>Settings</strong> → <strong>System</strong> → <strong>About</strong> on the <strong>System type</strong> line.</p>
+    </details>
+    <details>
+      <summary>Why does Windows show a SmartScreen warning?</summary>
+      <p>The Pungkas build is not code-signed yet. Choose <strong>More info</strong> (<strong>Info selengkapnya</strong>), then <strong>Run anyway</strong> (<strong>Jalankan saja</strong>). The illustrated steps are in the SmartScreen section above.</p>
+    </details>
+    <details>
+      <summary>Is my data sent to the internet?</summary>
+      <p>No. The board, history, and settings stay on your computer. Pungkas only connects to the internet to check for updates on GitHub.</p>
+    </details>
+    <details>
+      <summary>Why is Pungkas missing from the taskbar after I close it?</summary>
+      <p><strong>Close window to tray</strong> is on. Open it from the Pungkas icon in the notification area: right-click and choose <strong>Buka Pungkas / Open Pungkas</strong>. To stop it, choose <strong>Keluar / Quit</strong>.</p>
+    </details>
+    <details>
+      <summary>How do I back up Pungkas data?</summary>
+      <p>Quit Pungkas from the tray → <strong>Keluar / Quit</strong>, then copy <code>%APPDATA%\Pungkas</code> to a USB drive or another folder. To restore, copy it back while Pungkas is closed.</p>
+    </details>
+    <details>
+      <summary>Which Windows versions does Pungkas support?</summary>
+      <p>Windows 10 and Windows 11. Windows 11 is 64-bit only; 32-bit Windows 10 uses the <code>windows-x86</code> package.</p>
+    </details>
+    <details>
+      <summary>Does the timer have to run to the end?</summary>
+      <p>No. You can pause or stop it. If Pungkas was force-closed while a timer was running, open Pungkas again so pending DND and notification settings are restored.</p>
+    </details>
+    <details>
+      <summary>Why do other apps still show no notifications after the timer ends?</summary>
+      <p>Pungkas tries to restore the DND and app notification settings it changed. If something is still off, check <strong>Settings</strong> → <strong>System</strong> → <strong>Notifications</strong> in Windows and turn it back on. The Do Not Disturb section above has the full steps.</p>
+    </details>
+    <details>
+      <summary>How do I update to the latest version?</summary>
+      <p>Open <strong>Settings</strong> → <strong>Updates</strong> → <strong>Check for updates</strong>. If you still use 0.1.0 or 0.1.1, download the latest version once by hand because automatic updates from those two versions do not work.</p>
+    </details>
+  </section>
+
+  <section id="bantuan">
+    <h2>Still need help?</h2>
+    <p>If the steps above did not solve it, open the <a href="https://github.com/asqal90/Pungkas/issues">Pungkas issue page</a> and describe what happens. Include your Pungkas version (shown in <strong>Settings</strong> → <strong>Updates</strong>), your Windows version, the message you see, and what you already tried.</p>
+    <p>More documentation: <a href="https://github.com/asqal90/Pungkas#readme">README</a> · <a href="https://github.com/asqal90/Pungkas/releases">releases</a> · <a href="https://github.com/asqal90/Pungkas">source code</a>.</p>
+  </section>
+
+  <footer>
+    <span>Pungkas — a focus sticky board for Windows.</span>
+    <a href="../">Home</a> ·
+    <a href="https://asqal90.github.io/">ASQAL90</a> ·
+    <a href="https://asqal90.github.io/PrayerAutomation/">Ayo Jama'ah!</a> ·
+    <a href="https://asqal90.github.io/TileKeeper/">TileKeeper</a>
+  </footer>
+</main>
+</body>
+</html>
