@@ -122,7 +122,7 @@
   .portal-home:hover { background:var(--hover); border-color:var(--border-strong); color:var(--fg); }
   .portal-home:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
   .portal-home svg { width:14px; height:14px; fill:currentColor; display:block; flex:none; }
-  .topbar { justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px; }
   header .portal-home { position:absolute; top:0; left:0; }
   @media (max-width:560px) { header .portal-home { position:static; margin:0 auto 10px; } }
   /* manual theme toggle */
@@ -225,12 +225,14 @@
   </g>
 </svg>
 <main class="wrap">
-  <header>
+  <div class="topbar">
     <a class="portal-home" href="https://asqal90.github.io/en/" aria-label="Back to the ASQAL90 home page" title="Back to the ASQAL90 home page"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>ASQAL90</span></a>
     <div class="top-actions"><button type="button" class="theme-toggle" data-theme-toggle data-label-light="Switch to light theme" data-label-dark="Switch to dark theme" aria-label="Switch to light theme" title="Switch to light theme"><svg class="theme-icon icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M19.07 4.93l-1.41 1.41M6.34 17.66l-1.41 1.41M2 12h2M20 12h2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="theme-icon icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26 5.4 5.4 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg></button><nav class="langswitch" aria-label="Bahasa / Language">
       <a href="../" hreflang="id" lang="id">ID</a>
       <a href="./" class="active" hreflang="en" lang="en">EN</a>
     </nav></div>
+  </div>
+  <header>
     <img class="logo" src="../icon-256.png" width="256" height="256" alt="Pungkas icon">
     <h1>Pungkas</h1>
     <p class="tagline">Sticky notes on your desktop. Write eight tasks, pick the most important one, and work through them one at a time. For Windows, with no account, no telemetry, and all data kept on your own computer.</p>
